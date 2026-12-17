@@ -178,12 +178,21 @@ function convertFlippItems(rawItems: FlippItem[], fallbackFrom?: string, fallbac
 }
 
 async function fetchJson(url: string, fetchImpl: typeof fetch): Promise<unknown> {
+  const headers: Record<string, string> = {
+    Accept: "application/json"
+  };
+  if (typeof window === "undefined") {
+    headers["User-Agent"] = "CheapChef/1.0 (+https://github.com/cheapchef)";
+  }
+
+  const signal =
+    typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+      ? AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+      : undefined;
+
   const response = await fetchImpl(url, {
-    headers: {
-      Accept: "application/json",
-      "User-Agent": "CheapChef/1.0 (+https://github.com/cheapchef)"
-    },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    headers,
+    signal
   });
 
   if (!response.ok) {

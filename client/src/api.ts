@@ -5,6 +5,12 @@ import type {
   HealthResponse,
   MealPlanPreferences
 } from "../../shared/types";
+import { SAMPLE_VALID_RANGE, getSampleBogos } from "../../server/data/sampleBogos";
+import { fetchPublixBogosByZip } from "../../server/services/bogoFetcher";
+import { parsePastedBogos as parsePastedBogosText } from "../../server/services/bogoParser";
+import { generateLocalWeeklyMenu } from "../../server/services/localMenuService";
+
+const IS_STATIC_MODE = import.meta.env.VITE_STATIC_MODE === "true";
 
 async function handleJson<T>(res: Response): Promise<T> {
   const data = await res.json().catch(() => ({}));
@@ -17,6 +23,13 @@ async function handleJson<T>(res: Response): Promise<T> {
 }
 
 export async function getHealth(): Promise<HealthResponse> {
+  if (IS_STATIC_MODE) {
+    return {
+      status: "ok",
+      geminiAvailable: false,
+      defaultModel: "local"
+    };
+  }
   const res = await fetch("/api/health");
   return handleJson<HealthResponse>(res);
 }
@@ -25,6 +38,9 @@ export async function fetchBogosByZip(
   zipCode: string,
   refresh = false
 ): Promise<BogoFetchResponse> {
+  if (IS_STATIC_MODE) {
+    return fetchPublixBogosByZip(zipCode, { refresh });
+  }
   const params = new URLSearchParams({ zip: zipCode.trim() });
   if (refresh) params.set("refresh", "true");
   const res = await fetch(`/api/bogos?${params.toString()}`);
@@ -32,11 +48,32 @@ export async function fetchBogosByZip(
 }
 
 export async function fetchSampleBogos(): Promise<BogoFetchResponse> {
+  if (IS_STATIC_MODE) {
+    return {
+      storeName: "Publix (Sample Weekly Ad)",
+      validRange: SAMPLE_VALID_RANGE,
+      source: "sample",
+      items: getSampleBogos()
+    };
+  }
   const res = await fetch("/api/bogos/sample");
   return handleJson<BogoFetchResponse>(res);
 }
 
 export async function parsePastedBogos(rawText: string): Promise<BogoFetchResponse> {
+  if (IS_STATIC_MODE) {
+    const items = parsePastedBogosText(rawText);
+    if (items.length === 0) {
+      throw new Error(
+        "No recognizable BOGO item names were found. Try pasting one product per line (e.g., 'Chicken Breasts' or 'Rao's Marinara Sauce')."
+      );
+    }
+    return {
+      storeName: "Publix (Pasted Deals)",
+      source: "manual",
+      items
+    };
+  }
   const res = await fetch("/api/bogos/parse", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -52,6 +89,15 @@ export async function generateMenu(payload: {
   validRange?: string;
   mode?: "auto" | "gemini" | "local";
 }): Promise<GenerateMenuResponse> {
+  if (IS_STATIC_MODE) {
+    const selectedCount = payload.bogoItems.filter((item) => item.selected).length;
+    if (selectedCount === 0) {
+      throw new Error("Select at least one BOGO item before generating your weekly menu.");
+    }
+    return {
+      menu: generateLocalWeeklyMenu(payload)
+    };
+  }
   const res = await fetch("/api/menu/generate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

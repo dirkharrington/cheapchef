@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import {
   DAYS_OF_WEEK,
   type BogoItem,
@@ -411,8 +410,15 @@ export function generateLocalWeeklyMenu(input: {
       (a, b) => AISLE_ORDER.indexOf(a.aisle) - AISLE_ORDER.indexOf(b.aisle)
     );
 
+function createId(): string {
+  if (typeof globalThis.crypto?.randomUUID === "function") {
+    return globalThis.crypto.randomUUID();
+  }
+  return `menu-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
   return {
-    id: randomUUID(),
+    id: createId(),
     createdAt: new Date().toISOString(),
     zipCode: input.zipCode,
     validRange: input.validRange,
