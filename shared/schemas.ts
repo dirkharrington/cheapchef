@@ -69,11 +69,25 @@ export const ParseBogosRequestSchema = z.object({
   rawText: z.string().trim().min(2, "Please paste at least one Publix BOGO item.")
 });
 
+export const PriceSourceSchema = z.enum(["circular", "estimated", "pantry"]);
+
 export const RecipeIngredientSchema = z.object({
   name: z.string().min(1),
   amount: z.string().min(1),
   isBogo: z.boolean(),
-  isPantryStaple: z.boolean()
+  isPantryStaple: z.boolean(),
+  regularCost: z.number().nonnegative(),
+  finalCost: z.number().nonnegative(),
+  bogoSavings: z.number().nonnegative(),
+  priceSource: PriceSourceSchema
+});
+
+export const MealCostBreakdownSchema = z.object({
+  estimatedCost: z.number().nonnegative(),
+  regularCost: z.number().nonnegative(),
+  bogoSavings: z.number().nonnegative(),
+  costPerServing: z.number().nonnegative(),
+  hasEstimatedPrices: z.boolean()
 });
 
 export const DayRecipeSchema = z.object({
@@ -87,7 +101,8 @@ export const DayRecipeSchema = z.object({
   bogoItemsUsed: z.array(z.string()),
   ingredients: z.array(RecipeIngredientSchema).min(1),
   steps: z.array(z.string().min(1)).min(1),
-  chefTip: z.string().optional()
+  chefTip: z.string().optional(),
+  costBreakdown: MealCostBreakdownSchema.optional()
 });
 
 export const ShoppingListItemSchema = z.object({

@@ -682,6 +682,63 @@ select {
   border: 1px solid var(--green-border);
 }
 
+.weekly-cost-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.card-cost-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.card-cost-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.card-cost-value {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--text);
+}
+
+.card-cost-regular {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.card-cost-serving {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.savings-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  border: 1px solid var(--green-border);
+}
+
 /* Modal */
 .modal-backdrop {
   position: fixed;
@@ -733,6 +790,56 @@ select {
   margin-bottom: 16px;
 }
 
+.modal-cost-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  margin-bottom: 18px;
+}
+
+.modal-cost-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.modal-cost-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.modal-cost-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.modal-cost-number {
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.modal-cost-number.muted {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.modal-cost-number.savings {
+  color: var(--green-dark);
+}
+
+.modal-cost-note {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 0.77rem;
+  color: var(--text-muted);
+}
+
 .ingredient-list {
   list-style: none;
   padding: 0;
@@ -744,6 +851,7 @@ select {
 
 .ingredient-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
@@ -752,6 +860,52 @@ select {
   background: var(--bg);
   border: 1px solid var(--border);
   font-size: 0.92rem;
+}
+
+.ingredient-main {
+  flex: 1;
+  min-width: 180px;
+}
+
+.ingredient-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ingredient-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+}
+
+.price-strike {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.price-final {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.price-save {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--green-dark);
+}
+
+.price-pantry {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 560px) {
+  .modal-cost-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .steps-list {

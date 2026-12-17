@@ -10,6 +10,11 @@ import {
   type WeeklyMenu
 } from "../../shared/types.js";
 import { RECIPE_CATALOG, type CatalogIngredient, type CatalogRecipe } from "../data/recipeCatalog.js";
+import {
+  calculateIngredientPricing,
+  summarizeDayCost,
+  summarizeWeeklyCost
+} from "./pricingService.js";
 
 const SYNONYM_GROUPS: string[][] = [
   ["marinara", "tomato sauce", "red pasta sauce"],
@@ -422,6 +427,13 @@ const AISLE_ORDER: ShoppingAisle[] = [
   "Other"
 ];
 
+function createId(): string {
+  if (typeof globalThis.crypto?.randomUUID === "function") {
+    return globalThis.crypto.randomUUID();
+  }
+  return `menu-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 function formatMatchedIngredientName(baseName: string, bogoName: string): string {
   const prepMatch = baseName.match(/\(([^)]+)\)\s*$/);
   if (!prepMatch) return bogoName;
@@ -539,13 +551,26 @@ export function generateLocalWeeklyMenu(input: {
         ? formatMatchedIngredientName(ing.name, matchedBogo.name)
         : ing.name;
 
+      const pricing = calculateIngredientPricing({
+        name: displayName,
+        quantityNum: ing.quantityNum,
+        unit: ing.unit,
+        aisle: ing.aisle,
+        scaleFactor,
+        matchedBogo,
+        isPantryStaple: isPantry
+      });
+
       return {
         name: displayName,
         amount,
         isBogo,
-        isPantryStaple: isPantry
+        isPantryStaple: isPantry,
+        ...pricing
       };
     });
+
+    const costBreakdown = summarizeDayCost(ingredients, input.preferences.servings);
 
     return {
       day,
@@ -558,7 +583,8 @@ export function generateLocalWeeklyMenu(input: {
       bogoItemsUsed: Array.from(bogoNamesForDay),
       ingredients,
       steps: recipe.steps,
-      chefTip: recipe.chefTip
+      chefTip: recipe.chefTip,
+      costBreakdown
     };
   });
 
@@ -609,13 +635,6 @@ export function generateLocalWeeklyMenu(input: {
       (a, b) => AISLE_ORDER.indexOf(a.aisle) - AISLE_ORDER.indexOf(b.aisle)
     );
 
-function createId(): string {
-  if (typeof globalThis.crypto?.randomUUID === "function") {
-    return globalThis.crypto.randomUUID();
-  }
-  return `menu-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
   return {
     id: createId(),
     createdAt: new Date().toISOString(),
@@ -625,6 +644,7 @@ function createId(): string {
     summary: `Built a 7-night dinner menu for ${input.preferences.servings} using ${bogoList.length} Publix BOGO deals, keeping extra filler groceries down to ${fillerList.length} items.`,
     estimatedBogoCount: bogoList.length,
     days,
+    costSummary: summarizeWeeklyCost(days),
     shoppingList: {
       bogo: bogoList,
       filler: fillerList,

@@ -141,7 +141,6 @@ function convertFlippItems(rawItems: FlippItem[], fallbackFrom?: string, fallbac
     seen.add(key);
 
     const { category, isCookingIngredient } = classifyBogoItem(name, raw.description ?? "");
-    const price = parsePrice(raw.current_price);
     const story =
       raw.sale_story?.trim() ||
       [raw.pre_price_text, raw.price_text, raw.post_price_text]
@@ -150,12 +149,23 @@ function convertFlippItems(rawItems: FlippItem[], fallbackFrom?: string, fallbac
         .trim() ||
       "Buy 1 Get 1 Free";
 
+    let price = parsePrice(raw.current_price);
+    if (price === null) {
+      const storyDollarMatch = story.match(/\$\s*(\d+(?:\.\d{2})?)/);
+      if (storyDollarMatch) {
+        const extracted = Number(storyDollarMatch[1]);
+        if (Number.isFinite(extracted) && extracted > 0) {
+          price = extracted;
+        }
+      }
+    }
+
     const priceText =
       price !== null
-        ? `BOGO · $${price.toFixed(2)}`
-        : /save/i.test(story)
+        ? /save/i.test(story)
           ? `BOGO · ${story}`
-          : "BOGO";
+          : `BOGO · $${price.toFixed(2)}`
+        : "BOGO";
 
     results.push({
       id: raw.id ? `flipp-${raw.id}` : slugifyId("flipp", name, results.length + 1),

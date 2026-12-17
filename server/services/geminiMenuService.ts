@@ -2,6 +2,12 @@ import { randomUUID } from "node:crypto";
 import { GoogleGenAI, Type } from "@google/genai";
 import { WeeklyMenuOutputSchema } from "../../shared/schemas.js";
 import type { BogoItem, MealPlanPreferences, WeeklyMenu } from "../../shared/types.js";
+import {
+  estimateFallbackRegularUnitPrice,
+  roundCurrency,
+  summarizeDayCost,
+  summarizeWeeklyCost
+} from "./pricingService.js";
 
 const DEFAULT_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
 
@@ -40,9 +46,25 @@ const MENU_RESPONSE_SCHEMA = {
                 name: { type: Type.STRING },
                 amount: { type: Type.STRING },
                 isBogo: { type: Type.BOOLEAN },
-                isPantryStaple: { type: Type.BOOLEAN }
+                isPantryStaple: { type: Type.BOOLEAN },
+                regularCost: { type: Type.NUMBER },
+                finalCost: { type: Type.NUMBER },
+                bogoSavings: { type: Type.NUMBER },
+                priceSource: {
+                  type: Type.STRING,
+                  enum: ["circular", "estimated", "pantry"]
+                }
               },
-              required: ["name", "amount", "isBogo", "isPantryStaple"]
+              required: [
+                "name",
+                "amount",
+                "isBogo",
+                "isPantryStaple",
+                "regularCost",
+                "finalCost",
+                "bogoSavings",
+                "priceSource"
+              ]
             }
           },
           steps: {
@@ -216,6 +238,7 @@ export async function generateGeminiWeeklyMenu(input: {
     "- Keep non-BOGO 'filler' ingredients minimal, practical, and shared across multiple recipes where possible.",
     "- Avoid repeating the exact same protein or flavor profile on consecutive nights.",
     "- Each day must include accurate prepMinutes, cookMinutes, totalMinutes, clear step-by-step instructions, and a concise chefTip about BOGO reuse.",
+    "- Estimate ingredient costs in USD for the portion used in that meal: set regularCost (retail price before BOGO), bogoSavings (50% of regularCost when isBogo is true, 0 otherwise), finalCost (regularCost - bogoSavings, or 0 for pantry staples), and priceSource ('circular' if using a listed BOGO price, 'pantry' for pantry staples, or 'estimated' for typical Publix retail estimates).",
     "- Group the consolidated weekly shopping list cleanly into shoppingList.bogo (BOGO items used), shoppingList.filler (non-BOGO groceries to buy), and shoppingList.pantry (pantry staples to check)."
   ].join("\n");
 
@@ -236,7 +259,31 @@ export async function generateGeminiWeeklyMenu(input: {
   const parsed = WeeklyMenuOutputSchema.parse(JSON.parse(response.text));
 
   const reconciledDays = parsed.days.map((day) => {
-    const bogoIngredients = day.ingredients.filter((ing) => ing.isBogo);
+    const reconciledIngredients = day.ingredients.map((ing) => {
+      if (ing.isPantryStaple) {
+        return {
+          ...ing,
+          regularCost: 0,
+          finalCost: 0,
+          bogoSavings: 0,
+          priceSource: "pantry" as const
+        };
+      }
+      const regularCost =
+        ing.regularCost > 0
+          ? roundCurrency(ing.regularCost)
+          : estimateFallbackRegularUnitPrice(ing.name, "Other");
+      const bogoSavings = ing.isBogo ? roundCurrency(regularCost * 0.5) : 0;
+      const finalCost = roundCurrency(Math.max(0, regularCost - bogoSavings));
+      return {
+        ...ing,
+        regularCost,
+        finalCost,
+        bogoSavings
+      };
+    });
+
+    const bogoIngredients = reconciledIngredients.filter((ing) => ing.isBogo);
     const verifiedUsed = day.bogoItemsUsed.filter((usedName) => {
       const normUsed = usedName.toLowerCase();
       return bogoIngredients.some((ing) => {
@@ -247,10 +294,12 @@ export async function generateGeminiWeeklyMenu(input: {
 
     return {
       ...day,
+      ingredients: reconciledIngredients,
       bogoItemsUsed:
         verifiedUsed.length > 0
           ? verifiedUsed
-          : bogoIngredients.map((ing) => ing.name)
+          : bogoIngredients.map((ing) => ing.name),
+      costBreakdown: summarizeDayCost(reconciledIngredients, day.servings)
     };
   });
 
@@ -264,6 +313,7 @@ export async function generateGeminiWeeklyMenu(input: {
     summary: parsed.summary,
     estimatedBogoCount: parsed.shoppingList.bogo.length,
     days: reconciledDays,
+    costSummary: summarizeWeeklyCost(reconciledDays),
     shoppingList: parsed.shoppingList
   };
 }

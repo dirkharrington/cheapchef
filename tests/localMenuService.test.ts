@@ -30,6 +30,19 @@ describe("generateLocalWeeklyMenu", () => {
     expect(menu.shoppingList.bogo.every((i) => i.kind === "bogo")).toBe(true);
     expect(menu.shoppingList.filler.every((i) => i.kind === "filler")).toBe(true);
     expect(menu.shoppingList.pantry.every((i) => i.kind === "pantry")).toBe(true);
+
+    // Verifies meal cost and BOGO savings totals match ingredient sums
+    expect(menu.costSummary.totalEstimatedCost).toBeGreaterThan(0);
+    expect(menu.costSummary.totalBogoSavings).toBeGreaterThan(0);
+    const sumDaysCost = Number(
+      menu.days.reduce((s, d) => s + d.costBreakdown.estimatedCost, 0).toFixed(2)
+    );
+    expect(menu.costSummary.totalEstimatedCost).toBe(sumDaysCost);
+    for (const day of menu.days) {
+      expect(day.costBreakdown.estimatedCost).toBeGreaterThan(0);
+      expect(day.costBreakdown.bogoSavings).toBeGreaterThan(0);
+      expect(day.costBreakdown.regularCost).toBeGreaterThan(day.costBreakdown.estimatedCost);
+    }
   });
 
   it("respects vegetarian dietary tag and scales servings", () => {

@@ -1,10 +1,14 @@
 import { useEffect } from "react";
-import { Clock, Sparkles, Users, X } from "lucide-react";
+import { Clock, DollarSign, Sparkles, Users, X } from "lucide-react";
 import type { DayRecipe } from "../../../shared/types";
 
 interface RecipeModalProps {
   recipe: DayRecipe | null;
   onClose: () => void;
+}
+
+function formatMoney(value: number): string {
+  return `$${value.toFixed(2)}`;
 }
 
 export function RecipeModal({ recipe, onClose }: RecipeModalProps) {
@@ -18,6 +22,8 @@ export function RecipeModal({ recipe, onClose }: RecipeModalProps) {
   }, [recipe, onClose]);
 
   if (!recipe) return null;
+
+  const cost = recipe.costBreakdown;
 
   return (
     <div
@@ -61,24 +67,81 @@ export function RecipeModal({ recipe, onClose }: RecipeModalProps) {
           </span>
         </div>
 
+        {cost && (
+          <div className="modal-cost-box">
+            <div className="modal-cost-grid">
+              <div className="modal-cost-stat">
+                <span className="modal-cost-label">Est. Meal Cost</span>
+                <strong className="modal-cost-number">
+                  {formatMoney(cost.estimatedCost)}
+                </strong>
+              </div>
+              <div className="modal-cost-stat">
+                <span className="modal-cost-label">Regular Price</span>
+                <strong className="modal-cost-number muted">
+                  {formatMoney(cost.regularCost)}
+                </strong>
+              </div>
+              <div className="modal-cost-stat">
+                <span className="modal-cost-label">BOGO Savings</span>
+                <strong className="modal-cost-number savings">
+                  -{formatMoney(cost.bogoSavings)}
+                </strong>
+              </div>
+              <div className="modal-cost-stat">
+                <span className="modal-cost-label">Per Serving</span>
+                <strong className="modal-cost-number">
+                  {formatMoney(cost.costPerServing)}
+                </strong>
+              </div>
+            </div>
+            {cost.hasEstimatedPrices && (
+              <div className="modal-cost-note">
+                <DollarSign size={12} style={{ verticalAlign: "middle", marginRight: 3 }} />
+                Includes typical Publix retail estimates where circular prices aren&apos;t listed; BOGO reflects 50% savings per unit.
+              </div>
+            )}
+          </div>
+        )}
+
         <h3 style={{ fontSize: "1.05rem", marginBottom: 10 }}>Ingredients</h3>
         <ul className="ingredient-list">
-          {recipe.ingredients.map((ing, idx) => (
-            <li key={`${ing.name}-${idx}`} className="ingredient-row">
-              <div>
-                <strong>{ing.amount}</strong> {ing.name}
-              </div>
-              {ing.isBogo ? (
-                <span className="bogo-tag deal">BOGO</span>
-              ) : ing.isPantryStaple ? (
-                <span className="bogo-tag">Pantry</span>
-              ) : (
-                <span className="bogo-tag" style={{ background: "var(--accent-soft)", color: "#9b430e" }}>
-                  Filler
-                </span>
-              )}
-            </li>
-          ))}
+          {recipe.ingredients.map((ing, idx) => {
+            const hasPricing = typeof ing.finalCost === "number";
+            return (
+              <li key={`${ing.name}-${idx}`} className="ingredient-row">
+                <div className="ingredient-main">
+                  <strong>{ing.amount}</strong> {ing.name}
+                </div>
+                <div className="ingredient-right">
+                  {hasPricing && (
+                    <span className="ingredient-price">
+                      {ing.isPantryStaple ? (
+                        <span className="price-pantry">On hand ($0.00)</span>
+                      ) : ing.isBogo && ing.bogoSavings > 0 ? (
+                        <>
+                          <span className="price-strike">{formatMoney(ing.regularCost)}</span>
+                          <span className="price-final">{formatMoney(ing.finalCost)}</span>
+                          <span className="price-save">Save {formatMoney(ing.bogoSavings)}</span>
+                        </>
+                      ) : (
+                        <span className="price-final">{formatMoney(ing.finalCost)}</span>
+                      )}
+                    </span>
+                  )}
+                  {ing.isBogo ? (
+                    <span className="bogo-tag deal">BOGO</span>
+                  ) : ing.isPantryStaple ? (
+                    <span className="bogo-tag">Pantry</span>
+                  ) : (
+                    <span className="bogo-tag" style={{ background: "var(--accent-soft)", color: "#9b430e" }}>
+                      Filler
+                    </span>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
 
         <h3 style={{ fontSize: "1.05rem", marginBottom: 10 }}>Instructions</h3>

@@ -59,6 +59,9 @@ describe("CheapChef API", () => {
     expect(menuRes.status).toBe(200);
     expect(menuRes.body.menu.days).toHaveLength(7);
     expect(menuRes.body.menu.shoppingList.bogo.length).toBeGreaterThan(0);
+    expect(menuRes.body.menu.costSummary.totalEstimatedCost).toBeGreaterThan(0);
+    expect(menuRes.body.menu.costSummary.totalBogoSavings).toBeGreaterThan(0);
+    expect(menuRes.body.menu.days[0].costBreakdown.estimatedCost).toBeGreaterThan(0);
 
     const unselected = items.map((item: { selected: boolean }) => ({
       ...item,

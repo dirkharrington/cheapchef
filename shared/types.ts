@@ -73,11 +73,25 @@ export interface MealPlanPreferences {
   pantryStaples: string[];
 }
 
+export type PriceSource = "circular" | "estimated" | "pantry";
+
 export interface RecipeIngredient {
   name: string;
   amount: string;
   isBogo: boolean;
   isPantryStaple: boolean;
+  regularCost: number;
+  finalCost: number;
+  bogoSavings: number;
+  priceSource: PriceSource;
+}
+
+export interface MealCostBreakdown {
+  estimatedCost: number;
+  regularCost: number;
+  bogoSavings: number;
+  costPerServing: number;
+  hasEstimatedPrices: boolean;
 }
 
 export interface DayRecipe {
@@ -92,6 +106,7 @@ export interface DayRecipe {
   ingredients: RecipeIngredient[];
   steps: string[];
   chefTip?: string;
+  costBreakdown: MealCostBreakdown;
 }
 
 export interface ShoppingListItem {
@@ -101,6 +116,14 @@ export interface ShoppingListItem {
   kind: "bogo" | "filler" | "pantry";
   usedInDays: DayOfWeek[];
   dealNote?: string;
+}
+
+export interface WeeklyCostSummary {
+  totalEstimatedCost: number;
+  totalRegularCost: number;
+  totalBogoSavings: number;
+  averageCostPerMeal: number;
+  averageCostPerServing: number;
 }
 
 export interface WeeklyMenu {
@@ -113,6 +136,7 @@ export interface WeeklyMenu {
   summary: string;
   estimatedBogoCount: number;
   days: DayRecipe[];
+  costSummary: WeeklyCostSummary;
   shoppingList: {
     bogo: ShoppingListItem[];
     filler: ShoppingListItem[];

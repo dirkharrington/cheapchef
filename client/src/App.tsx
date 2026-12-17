@@ -292,6 +292,21 @@ export function App() {
                 <p style={{ margin: "4px 0 0", color: "var(--text-muted)", fontSize: "0.94rem" }}>
                   {menu.summary}
                 </p>
+                {menu.costSummary && (
+                  <div className="weekly-cost-pills">
+                    <span className="badge">
+                      Est. Week Total: <strong>${menu.costSummary.totalEstimatedCost.toFixed(2)}</strong>
+                    </span>
+                    {menu.costSummary.totalBogoSavings > 0 && (
+                      <span className="badge badge-green">
+                        BOGO Savings: <strong>${menu.costSummary.totalBogoSavings.toFixed(2)}</strong>
+                      </span>
+                    )}
+                    <span className="badge">
+                      Avg: <strong>${menu.costSummary.averageCostPerServing.toFixed(2)}/serving</strong>
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div className="view-tabs" role="tablist" aria-label="Plan views">

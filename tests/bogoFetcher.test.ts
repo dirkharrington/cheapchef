@@ -57,6 +57,12 @@ describe("fetchPublixBogosByZip", () => {
               name: "Bounty Paper Towels BOGO*",
               sale_story: "BOGO",
               current_price: "14.99"
+            },
+            {
+              id: 5,
+              name: "Bertolli Sauce BOGO*",
+              sale_story: "SAVE UP TO $6.49",
+              current_price: null
             }
           ]
         });
@@ -68,11 +74,14 @@ describe("fetchPublixBogosByZip", () => {
       fetchImpl: mockFetch as unknown as typeof fetch
     });
 
-    expect(first.items).toHaveLength(2);
+    expect(first.items).toHaveLength(3);
     expect(first.items[0].name).toBe("Publix Chicken Breasts");
     expect(first.items[0].selected).toBe(true);
-    expect(first.items[1].name).toBe("Bounty Paper Towels");
-    expect(first.items[1].selected).toBe(false);
+    expect(first.items[1].name).toBe("Bertolli Sauce");
+    expect(first.items[1].price).toBe(6.49);
+    expect(first.items[1].priceText).toContain("$6.49");
+    expect(first.items[2].name).toBe("Bounty Paper Towels");
+    expect(first.items[2].selected).toBe(false);
     expect(first.validRange).toContain("Dec 16");
     expect(mockFetch).toHaveBeenCalledTimes(2);
 
@@ -80,7 +89,7 @@ describe("fetchPublixBogosByZip", () => {
     const second = await fetchPublixBogosByZip("33101", {
       fetchImpl: mockFetch as unknown as typeof fetch
     });
-    expect(second.items).toHaveLength(2);
+    expect(second.items).toHaveLength(3);
     expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
