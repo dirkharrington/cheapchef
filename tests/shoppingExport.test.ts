@@ -65,13 +65,13 @@ describe("shoppingExport", () => {
     expect(text).not.toContain("- [ ]");
     expect(text).toContain("Est. Week Total: $42.50 · BOGO Savings: $25.50");
     expect(text).toContain(
-      `${toUnicodeBold("Publix BOGO Deals")}\nRao's Marinara & Garlic <Sauce>`
+      `${toUnicodeBold("Publix BOGO Deals")}\nRao's Marinara & Garlic <Sauce> — 2 packs/units (BOGO 1+1)`
     );
     expect(text).toContain(
-      `${toUnicodeBold("Filler Items (Non-BOGO)")}\n${toUnicodeBold("Produce")}\nFresh Lemon (1 whole)`
+      `${toUnicodeBold("Filler Items (Non-BOGO)")}\n${toUnicodeBold("Produce")}\nFresh Lemon — 1 whole`
     );
     expect(text).toContain(
-      `${toUnicodeBold("Pantry Check")}\nOlive oil (2 tbsp)`
+      `${toUnicodeBold("Pantry Check")}\nOlive oil — 2 tbsp`
     );
   });
 

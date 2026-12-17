@@ -113,11 +113,11 @@ export function ShoppingList({
   const handleExportGoogleKeep = async () => {
     const keepText = formatForGoogleKeep(menu, checkedKeys, uncheckedOnly);
     await navigator.clipboard.writeText(keepText);
-    window.open("https://keep.google.com/#LIST", "_blank", "noopener,noreferrer");
+    window.open("https://keep.new", "_blank", "noopener,noreferrer");
     setExportBanner({
       tone: "info",
       message:
-        "Copied checklist for Google Keep & opened a new Keep list — paste (⌘V / Ctrl+V) into 'List item' to create interactive checkboxes!"
+        "Copied for Google Keep & opened keep.new — 1) Paste (⌘V / Ctrl+V) into the note, then 2) click ⋮ → 'Show checkboxes' (or press L on Keep's home screen for a New List first) to turn every item into an interactive checklist!"
     });
   };
 

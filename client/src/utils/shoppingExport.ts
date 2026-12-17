@@ -120,7 +120,7 @@ export function formatForGoogleKeep(
     lines.push(toUnicodeBold("Publix BOGO Deals"));
     for (const item of bogo) {
       lines.push(
-        `${item.name} (${item.quantity})${item.dealNote ? ` — ${item.dealNote}` : ""}`
+        `${item.name} — ${item.quantity}${item.dealNote ? ` · ${item.dealNote}` : ""}`
       );
     }
   }
@@ -130,7 +130,7 @@ export function formatForGoogleKeep(
     for (const [aisle, aisleItems] of groupShoppingByAisle(filler)) {
       lines.push(toUnicodeBold(aisle));
       for (const item of aisleItems) {
-        lines.push(`${item.name} (${item.quantity})`);
+        lines.push(`${item.name} — ${item.quantity}`);
       }
     }
   }
@@ -138,7 +138,7 @@ export function formatForGoogleKeep(
   if (pantry.length > 0) {
     lines.push(toUnicodeBold("Pantry Check"));
     for (const item of pantry) {
-      lines.push(`${item.name} (${item.quantity})`);
+      lines.push(`${item.name} — ${item.quantity}`);
     }
   }
 
