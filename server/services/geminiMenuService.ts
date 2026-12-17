@@ -1,0 +1,248 @@
+import { randomUUID } from "node:crypto";
+import { GoogleGenAI, Type } from "@google/genai";
+import { WeeklyMenuOutputSchema } from "../../shared/schemas.js";
+import type { BogoItem, MealPlanPreferences, WeeklyMenu } from "../../shared/types.js";
+
+const DEFAULT_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+
+const MENU_RESPONSE_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    summary: {
+      type: Type.STRING,
+      description: "A 1-2 sentence overview highlighting how the BOGO deals anchor the week's dinners."
+    },
+    days: {
+      type: Type.ARRAY,
+      description: "Exactly 7 dinner recipes ordered Monday through Sunday.",
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          day: {
+            type: Type.STRING,
+            enum: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+          },
+          title: { type: Type.STRING },
+          summary: { type: Type.STRING },
+          prepMinutes: { type: Type.INTEGER },
+          cookMinutes: { type: Type.INTEGER },
+          totalMinutes: { type: Type.INTEGER },
+          servings: { type: Type.INTEGER },
+          bogoItemsUsed: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING }
+          },
+          ingredients: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                name: { type: Type.STRING },
+                amount: { type: Type.STRING },
+                isBogo: { type: Type.BOOLEAN },
+                isPantryStaple: { type: Type.BOOLEAN }
+              },
+              required: ["name", "amount", "isBogo", "isPantryStaple"]
+            }
+          },
+          steps: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING }
+          },
+          chefTip: { type: Type.STRING }
+        },
+        required: [
+          "day",
+          "title",
+          "summary",
+          "prepMinutes",
+          "cookMinutes",
+          "totalMinutes",
+          "servings",
+          "bogoItemsUsed",
+          "ingredients",
+          "steps"
+        ]
+      }
+    },
+    shoppingList: {
+      type: Type.OBJECT,
+      properties: {
+        bogo: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              name: { type: Type.STRING },
+              quantity: { type: Type.STRING },
+              aisle: {
+                type: Type.STRING,
+                enum: [
+                  "Produce",
+                  "Meat & Seafood",
+                  "Dairy & Eggs",
+                  "Pantry & Pasta",
+                  "Frozen",
+                  "Bakery",
+                  "Spices & Condiments",
+                  "Other"
+                ]
+              },
+              kind: { type: Type.STRING, enum: ["bogo"] },
+              usedInDays: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.STRING,
+                  enum: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+                }
+              },
+              dealNote: { type: Type.STRING }
+            },
+            required: ["name", "quantity", "aisle", "kind", "usedInDays"]
+          }
+        },
+        filler: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              name: { type: Type.STRING },
+              quantity: { type: Type.STRING },
+              aisle: {
+                type: Type.STRING,
+                enum: [
+                  "Produce",
+                  "Meat & Seafood",
+                  "Dairy & Eggs",
+                  "Pantry & Pasta",
+                  "Frozen",
+                  "Bakery",
+                  "Spices & Condiments",
+                  "Other"
+                ]
+              },
+              kind: { type: Type.STRING, enum: ["filler"] },
+              usedInDays: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.STRING,
+                  enum: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+                }
+              }
+            },
+            required: ["name", "quantity", "aisle", "kind", "usedInDays"]
+          }
+        },
+        pantry: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              name: { type: Type.STRING },
+              quantity: { type: Type.STRING },
+              aisle: {
+                type: Type.STRING,
+                enum: [
+                  "Produce",
+                  "Meat & Seafood",
+                  "Dairy & Eggs",
+                  "Pantry & Pasta",
+                  "Frozen",
+                  "Bakery",
+                  "Spices & Condiments",
+                  "Other"
+                ]
+              },
+              kind: { type: Type.STRING, enum: ["pantry"] },
+              usedInDays: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.STRING,
+                  enum: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+                }
+              }
+            },
+            required: ["name", "quantity", "aisle", "kind", "usedInDays"]
+          }
+        }
+      },
+      required: ["bogo", "filler", "pantry"]
+    }
+  },
+  required: ["summary", "days", "shoppingList"]
+};
+
+export async function generateGeminiWeeklyMenu(input: {
+  bogoItems: BogoItem[];
+  preferences: MealPlanPreferences;
+  zipCode?: string;
+  validRange?: string;
+}): Promise<WeeklyMenu> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY is not configured.");
+  }
+
+  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_MODEL;
+  const ai = new GoogleGenAI({ apiKey });
+
+  const selectedBogos = input.bogoItems
+    .filter((item) => item.selected)
+    .map((item) => `- ${item.name} (${item.category}${item.priceText ? `, ${item.priceText}` : ""})`);
+
+  const constraints = [
+    `Servings per dinner: ${input.preferences.servings}`,
+    input.preferences.dietaryTags.length > 0
+      ? `Strict dietary requirements: ${input.preferences.dietaryTags.join(", ")}`
+      : "Dietary requirements: None",
+    input.preferences.maxPrepMinutes
+      ? `Target total time per meal: ${input.preferences.maxPrepMinutes} minutes or less`
+      : "Target total time per meal: Practical weeknight cooking (20–45 minutes)",
+    input.preferences.pantryStaples.length > 0
+      ? `Assumed pantry staples at home: ${input.preferences.pantryStaples.join(", ")}`
+      : "Assumed pantry staples at home: olive oil, salt, black pepper, garlic, basic dried herbs"
+  ].join("\n");
+
+  const prompt = [
+    "You are CheapChef, an expert budget meal planner specializing in Publix Buy-One-Get-One (BOGO) weekly circulars.",
+    "Create a delicious, cohesive 7-day dinner menu (Monday through Sunday) built primarily around these Publix BOGO deals:",
+    selectedBogos.join("\n"),
+    "",
+    "Planning rules:",
+    constraints,
+    "- Maximize BOGO value: because BOGO gives 2 units for the price of 1, thoughtfully reuse key BOGO ingredients across 2 different cuisines/dishes in the week so nothing spoils.",
+    "- Keep non-BOGO 'filler' ingredients minimal, practical, and shared across multiple recipes where possible.",
+    "- Avoid repeating the exact same protein or flavor profile on consecutive nights.",
+    "- Each day must include accurate prepMinutes, cookMinutes, totalMinutes, clear step-by-step instructions, and a concise chefTip about BOGO reuse.",
+    "- Group the consolidated weekly shopping list cleanly into shoppingList.bogo (BOGO items used), shoppingList.filler (non-BOGO groceries to buy), and shoppingList.pantry (pantry staples to check)."
+  ].join("\n");
+
+  const response = await ai.models.generateContent({
+    model,
+    contents: prompt,
+    config: {
+      responseMimeType: "application/json",
+      responseSchema: MENU_RESPONSE_SCHEMA,
+      temperature: 0.5
+    }
+  });
+
+  if (!response.text) {
+    throw new Error("Gemini returned an empty response.");
+  }
+
+  const parsed = WeeklyMenuOutputSchema.parse(JSON.parse(response.text));
+
+  return {
+    id: randomUUID(),
+    createdAt: new Date().toISOString(),
+    zipCode: input.zipCode,
+    validRange: input.validRange,
+    generator: "gemini",
+    modelUsed: model,
+    summary: parsed.summary,
+    estimatedBogoCount: parsed.shoppingList.bogo.length,
+    days: parsed.days,
+    shoppingList: parsed.shoppingList
+  };
+}

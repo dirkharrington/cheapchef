@@ -1,0 +1,863 @@
+import type { ShoppingAisle } from "../../shared/types.js";
+
+export interface CatalogIngredient {
+  name: string;
+  quantityNum: number;
+  unit: string;
+  aisle: ShoppingAisle;
+  isPantryStaple: boolean;
+  matchKeywords: string[];
+  weight: number;
+}
+
+export interface CatalogRecipe {
+  id: string;
+  title: string;
+  summary: string;
+  cuisine: string;
+  primaryProtein: string;
+  baseServings: number;
+  prepMinutes: number;
+  cookMinutes: number;
+  dietaryTags: string[];
+  ingredients: CatalogIngredient[];
+  steps: string[];
+  chefTip: string;
+}
+
+export const RECIPE_CATALOG: CatalogRecipe[] = [
+  {
+    id: "skillet-chicken-marinara",
+    title: "Skillet Chicken Parmigiana Bake",
+    summary: "Pan-seared chicken breasts simmered in marinara and topped with melted mozzarella and fresh spinach.",
+    cuisine: "Italian",
+    primaryProtein: "chicken",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 22,
+    dietaryTags: ["gluten-free", "kid-friendly"],
+    ingredients: [
+      { name: "Boneless skinless chicken breasts", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken"], weight: 5 },
+      { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "pasta sauce", "tomato sauce"], weight: 4 },
+      { name: "Shredded mozzarella cheese", quantityNum: 1.5, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "italian cheese", "cheese"], weight: 3 },
+      { name: "Baby spinach", quantityNum: 2, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach", "greens"], weight: 2 },
+      { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 },
+      { name: "Italian seasoning & garlic powder", quantityNum: 2, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["seasoning"], weight: 0 }
+    ],
+    steps: [
+      "Pat chicken breasts dry, season with salt, pepper, and Italian seasoning, and sear in olive oil in an oven-safe skillet for 4 minutes per side.",
+      "Pour marinara sauce around the chicken and tuck baby spinach into the simmering sauce until wilted.",
+      "Scatter shredded mozzarella over the chicken, cover or broil 3–4 minutes until bubbly and chicken reaches 165°F."
+    ],
+    chefTip: "Save the second BOGO jar of marinara and extra chicken pack for baked penne or sheet-pan chicken later in the week."
+  },
+  {
+    id: "sausage-pepper-penne",
+    title: "Italian Sausage, Pepper & Spinach Penne",
+    summary: "Hearty pasta tossed with browned Italian sausage, sweet bell peppers, mushrooms, and rich marinara.",
+    cuisine: "Italian",
+    primaryProtein: "sausage",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 20,
+    dietaryTags: ["dairy-free", "kid-friendly"],
+    ingredients: [
+      { name: "Italian pork sausage links", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["italian sausage", "pork sausage", "sausage"], weight: 5 },
+      { name: "Penne or rigatoni pasta", quantityNum: 16, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["penne", "rigatoni", "pasta"], weight: 4 },
+      { name: "Sweet bell peppers", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
+      { name: "Sliced mushrooms", quantityNum: 8, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["mushroom", "baby bella"], weight: 2 },
+      { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "pasta sauce"], weight: 4 },
+      { name: "Baby spinach", quantityNum: 2, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 2 }
+    ],
+    steps: [
+      "Boil salted water and cook pasta until al dente; reserve 1/2 cup pasta water before draining.",
+      "Slice Italian sausage and brown in a large skillet with sliced bell peppers and mushrooms for 8 minutes.",
+      "Stir in marinara, spinach, and cooked pasta with a splash of pasta water until glossy and heated through."
+    ],
+    chefTip: "Uses up the second half of your BOGO marinara or spinach clamshell effortlessly."
+  },
+  {
+    id: "turkey-taco-skillet",
+    title: "15-Minute Ground Turkey & Black Bean Tacos",
+    summary: "Spiced ground turkey simmered with salsa and black beans, served in warm flour tortillas with sharp cheddar.",
+    cuisine: "Tex-Mex",
+    primaryProtein: "turkey",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 14,
+    dietaryTags: ["kid-friendly"],
+    ingredients: [
+      { name: "Lean ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey", "turkey"], weight: 5 },
+      { name: "Black beans (drained & rinsed)", quantityNum: 1, unit: "15 oz can", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 3 },
+      { name: "Chunky salsa", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa", "picante"], weight: 3 },
+      { name: "Flour tortillas", quantityNum: 8, unit: "tortillas", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["tortilla", "taco"], weight: 4 },
+      { name: "Shredded sharp cheddar", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "cheese"], weight: 3 },
+      { name: "Sour cream", quantityNum: 0.5, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["sour cream"], weight: 2 },
+      { name: "Cumin & chili powder", quantityNum: 2, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["chili powder", "cumin"], weight: 0 }
+    ],
+    steps: [
+      "Brown ground turkey in a skillet over medium-high heat with cumin, chili powder, and a pinch of salt.",
+      "Stir in black beans and chunky salsa; simmer 4 minutes until thickened.",
+      "Warm flour tortillas and fill with the turkey mixture, sharp cheddar, and a dollop of sour cream."
+    ],
+    chefTip: "Keep the second pack of tortillas and black beans on hand for veggie quesadillas later this week."
+  },
+  {
+    id: "garlic-butter-shrimp-scampi",
+    title: "Garlic Butter Shrimp & Spinach Pasta",
+    summary: "Juicy white shrimp tossed with spaghetti, Irish butter, garlic, lemon, and wilted baby spinach.",
+    cuisine: "Seafood",
+    primaryProtein: "shrimp",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 12,
+    dietaryTags: ["kid-friendly"],
+    ingredients: [
+      { name: "Large white shrimp (peeled & deveined)", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["shrimp"], weight: 5 },
+      { name: "Spaghetti or linguine", quantityNum: 12, unit: "oz", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["spaghetti", "linguine", "pasta"], weight: 4 },
+      { name: "Unsalted butter", quantityNum: 4, unit: "tbsp", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["butter", "kerrygold"], weight: 3 },
+      { name: "Baby spinach", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 2 },
+      { name: "Grape tomatoes (halved)", quantityNum: 1, unit: "cup", aisle: "Produce", isPantryStaple: false, matchKeywords: ["tomato", "grape tomatoes"], weight: 2 },
+      { name: "Garlic & lemon", quantityNum: 4, unit: "cloves + 1 lemon", aisle: "Produce", isPantryStaple: true, matchKeywords: ["garlic", "lemon"], weight: 0 }
+    ],
+    steps: [
+      "Cook spaghetti in salted water until al dente, reserving 1/2 cup cooking water.",
+      "Melt butter in a large skillet, saute minced garlic 30 seconds, then sear shrimp 2 minutes per side until pink.",
+      "Toss in halved tomatoes, spinach, cooked pasta, lemon juice, and a splash of pasta water."
+    ],
+    chefTip: "BOGO shrimp bags keep great in the freezer—thaw one overnight for tonight and save the second for shrimp rice bowls."
+  },
+  {
+    id: "honey-butter-salmon-rice",
+    title: "Sheet-Pan Herb Butter Salmon & Broccoli",
+    summary: "Roasted Atlantic salmon fillets glazed with garlic herb butter alongside crispy broccoli and jasmine rice.",
+    cuisine: "Seafood",
+    primaryProtein: "salmon",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 16,
+    dietaryTags: ["gluten-free", "kid-friendly"],
+    ingredients: [
+      { name: "Atlantic salmon fillets", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["salmon"], weight: 5 },
+      { name: "Broccoli crowns or florets", quantityNum: 1, unit: "lb", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli"], weight: 3 },
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
+      { name: "Irish butter", quantityNum: 3, unit: "tbsp", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["butter", "kerrygold"], weight: 3 },
+      { name: "Olive oil", quantityNum: 1, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 },
+      { name: "Garlic powder & lemon", quantityNum: 1, unit: "tsp + 1 lemon", aisle: "Produce", isPantryStaple: true, matchKeywords: ["lemon"], weight: 0 }
+    ],
+    steps: [
+      "Cook jasmine rice according to package directions. Preheat oven to 425°F.",
+      "Toss broccoli on a sheet pan with olive oil, salt, and pepper; push to the edges and place salmon fillets in the center.",
+      "Top salmon with sliced butter, garlic powder, and lemon slices; roast 12–14 minutes until flaky."
+    ],
+    chefTip: "Cook an extra cup of jasmine rice tonight so you have chilled day-old rice ready for quick fried rice."
+  },
+  {
+    id: "creamy-chicken-alfredo-broccoli",
+    title: "Chicken & Broccoli Alfredo Skillet",
+    summary: "Tender seared chicken and steamed broccoli tossed with penne pasta in velvety Alfredo sauce.",
+    cuisine: "Comfort",
+    primaryProtein: "chicken",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 18,
+    dietaryTags: ["kid-friendly"],
+    ingredients: [
+      { name: "Chicken breasts (cubed)", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken"], weight: 5 },
+      { name: "Alfredo pasta sauce", quantityNum: 15, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["alfredo"], weight: 4 },
+      { name: "Penne or fettuccine pasta", quantityNum: 12, unit: "oz", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["pasta", "penne", "fettuccine"], weight: 4 },
+      { name: "Frozen or fresh broccoli florets", quantityNum: 12, unit: "oz", aisle: "Frozen", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 3 },
+      { name: "Olive oil", quantityNum: 1, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 }
+    ],
+    steps: [
+      "Boil pasta; add broccoli florets during the last 3 minutes of cooking, then drain.",
+      "Meanwhile, sear seasoned chicken cubes in olive oil for 6–7 minutes until golden and cooked through.",
+      "Stir Alfredo sauce into the chicken skillet, fold in pasta and broccoli, and simmer 2 minutes."
+    ],
+    chefTip: "Using frozen steam-in-bag broccoli saves prep time and guarantees zero spoilage later in the week."
+  },
+  {
+    id: "sheet-pan-sausage-potatoes",
+    title: "Sheet-Pan Sausage, Peppers & Roasted Potatoes",
+    summary: "Crispy roasted russet potatoes, smoky Italian sausage, and sweet bell peppers caramelized on one pan.",
+    cuisine: "American",
+    primaryProtein: "sausage",
+    baseServings: 4,
+    prepMinutes: 12,
+    cookMinutes: 28,
+    dietaryTags: ["gluten-free", "dairy-free", "kid-friendly"],
+    ingredients: [
+      { name: "Italian sausage links (sliced)", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["italian sausage", "sausage"], weight: 5 },
+      { name: "Russet potatoes (diced)", quantityNum: 2, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 4 },
+      { name: "Sweet bell peppers (sliced)", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
+      { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 },
+      { name: "Smoked paprika & garlic powder", quantityNum: 2, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["paprika"], weight: 0 }
+    ],
+    steps: [
+      "Heat oven to 425°F. Toss diced potatoes with olive oil, paprika, garlic powder, salt, and pepper on a large baking sheet.",
+      "Roast potatoes 12 minutes first, then scatter sliced sausage and bell peppers across the pan.",
+      "Roast another 15–18 minutes until sausage is browned and potatoes are crisp."
+    ],
+    chefTip: "A 5 lb BOGO bag of russet potatoes easily stretches across sheet-pan dinners and baked potato nights."
+  },
+  {
+    id: "creamy-gnocchi-sausage-spinach",
+    title: "One-Pan Tomato Gnocchi with Sausage & Spinach",
+    summary: "Pillow-soft potato gnocchi simmered in marinara and chicken broth with browned sausage and melted mozzarella.",
+    cuisine: "Italian",
+    primaryProtein: "sausage",
+    baseServings: 4,
+    prepMinutes: 5,
+    cookMinutes: 18,
+    dietaryTags: ["kid-friendly"],
+    ingredients: [
+      { name: "Potato gnocchi", quantityNum: 16, unit: "oz package", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["gnocchi"], weight: 5 },
+      { name: "Italian sausage (casings removed)", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["italian sausage", "sausage"], weight: 5 },
+      { name: "Marinara sauce", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "pasta sauce"], weight: 4 },
+      { name: "Chicken broth", quantityNum: 0.75, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chicken broth", "broth", "stock"], weight: 2 },
+      { name: "Baby spinach", quantityNum: 2, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 2 },
+      { name: "Shredded mozzarella", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "cheese"], weight: 3 }
+    ],
+    steps: [
+      "Brown crumbled sausage in a deep skillet for 6 minutes; drain excess fat if needed.",
+      "Stir in marinara, chicken broth, and uncooked gnocchi; cover and simmer 5–6 minutes until tender.",
+      "Fold in spinach until wilted, top with mozzarella, cover 2 minutes to melt, and serve."
+    ],
+    chefTip: "No separate pasta pot needed—gnocchi cooks directly in the broth and marinara."
+  },
+  {
+    id: "turkey-chili-baked-potatoes",
+    title: "Loaded Turkey Chili Baked Potatoes",
+    summary: "Fluffy baked russet potatoes piled high with smoky turkey-black bean chili, cheddar, and sour cream.",
+    cuisine: "Comfort",
+    primaryProtein: "turkey",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 35,
+    dietaryTags: ["gluten-free", "kid-friendly"],
+    ingredients: [
+      { name: "Russet potatoes", quantityNum: 4, unit: "large", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 4 },
+      { name: "Ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey", "turkey"], weight: 5 },
+      { name: "Black beans", quantityNum: 1, unit: "15 oz can", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 3 },
+      { name: "Chunky salsa", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa"], weight: 3 },
+      { name: "Shredded sharp cheddar", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "cheese"], weight: 3 },
+      { name: "Sour cream", quantityNum: 0.5, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["sour cream"], weight: 2 }
+    ],
+    steps: [
+      "Prick potatoes and microwave 8 minutes, then crisp in a 425°F oven for 15 minutes (or bake 45 minutes total).",
+      "Meanwhile, brown ground turkey with chili powder, cumin, and salt; stir in black beans and salsa and simmer 10 minutes.",
+      "Split baked potatoes open, fluff with a fork, and top with turkey chili, cheddar, and sour cream."
+    ],
+    chefTip: "Pairs the second pack of ground turkey and russet potatoes from your BOGO haul."
+  },
+  {
+    id: "chopped-salad-crispy-chicken",
+    title: "Loaded Chopped Salad Bowls with Seared Chicken",
+    summary: "Quick weeknight salad bowls topped with herb-seared chicken breasts, grape tomatoes, and toasted sourdough.",
+    cuisine: "American",
+    primaryProtein: "chicken",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 12,
+    dietaryTags: ["kid-friendly"],
+    ingredients: [
+      { name: "Chicken breasts", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken"], weight: 5 },
+      { name: "Chopped salad kits", quantityNum: 2, unit: "bags", aisle: "Produce", isPantryStaple: false, matchKeywords: ["chopped salad", "salad kit", "salad"], weight: 5 },
+      { name: "Grape tomatoes", quantityNum: 1, unit: "cup", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 2 },
+      { name: "Sourdough bread (for garlic toast)", quantityNum: 4, unit: "slices", aisle: "Bakery", isPantryStaple: false, matchKeywords: ["sourdough", "bread"], weight: 3 },
+      { name: "Olive oil", quantityNum: 1, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 }
+    ],
+    steps: [
+      "Season sliced chicken breasts and sear in olive oil 5 minutes per side until golden and cooked through.",
+      "Toss chopped salad kits with their included dressing and toppings, adding halved grape tomatoes.",
+      "Slice chicken over the bowls and serve alongside toasted sourdough."
+    ],
+    chefTip: "BOGO salad kits give you zero-chop sides or main-dish bowls in under 20 minutes."
+  },
+  {
+    id: "chicken-broccoli-rice-teriyaki",
+    title: "Garlic Honey Chicken & Broccoli Rice Bowls",
+    summary: "Golden seared chicken and tender-crisp broccoli glazed in sweet soy-garlic sauce over steamed jasmine rice.",
+    cuisine: "Asian",
+    primaryProtein: "chicken",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 15,
+    dietaryTags: ["dairy-free", "kid-friendly"],
+    ingredients: [
+      { name: "Chicken breasts (bite-size)", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken"], weight: 5 },
+      { name: "Broccoli crowns or florets", quantityNum: 1, unit: "lb", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 3 },
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
+      { name: "Soy sauce & honey", quantityNum: 4, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["soy sauce", "teriyaki"], weight: 0 },
+      { name: "Garlic & olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil", "garlic"], weight: 1 }
+    ],
+    steps: [
+      "Steam jasmine rice. Whisk 3 tbsp soy sauce, 2 tbsp honey, minced garlic, and 2 tbsp water.",
+      "Sear chicken pieces in hot oil 5–6 minutes; add broccoli florets and 2 tbsp water, cover 3 minutes to steam.",
+      "Pour sauce into the skillet and simmer 2 minutes until glossy; serve over jasmine rice."
+    ],
+    chefTip: "Swap soy sauce for tamari to make this bowl 100% gluten-free."
+  },
+  {
+    id: "shrimp-fajita-rice-bowls",
+    title: "Sizzling Shrimp & Bell Pepper Fajita Bowls",
+    summary: "Cumin-spiced white shrimp and caramelized bell peppers served over jasmine rice with black beans and salsa.",
+    cuisine: "Tex-Mex",
+    primaryProtein: "shrimp",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 12,
+    dietaryTags: ["gluten-free", "dairy-free"],
+    ingredients: [
+      { name: "Large white shrimp", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["shrimp"], weight: 5 },
+      { name: "Sweet bell peppers (sliced)", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
+      { name: "Black beans", quantityNum: 1, unit: "15 oz can", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 3 },
+      { name: "Chunky salsa", quantityNum: 0.75, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa"], weight: 3 },
+      { name: "Olive oil & taco spices", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 }
+    ],
+    steps: [
+      "Cook jasmine rice and warm drained black beans in a small saucepan.",
+      "Saute sliced bell peppers in olive oil 4 minutes until charred at the edges; add seasoned shrimp and cook 3 minutes.",
+      "Assemble bowls with rice, black beans, shrimp and peppers, and chunky salsa."
+    ],
+    chefTip: "Uses the second pack of BOGO shrimp and bell peppers without repeating Monday's pasta."
+  },
+  {
+    id: "turkey-brioche-burgers",
+    title: "Cheddar Turkey Burgers on Brioche Buns",
+    summary: "Juicy seasoned turkey burgers melted with sharp cheddar on toasted brioche buns with crispy roasted potatoes.",
+    cuisine: "American",
+    primaryProtein: "turkey",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 16,
+    dietaryTags: ["kid-friendly"],
+    ingredients: [
+      { name: "Ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey", "turkey"], weight: 5 },
+      { name: "Brioche hamburger buns", quantityNum: 4, unit: "buns", aisle: "Bakery", isPantryStaple: false, matchKeywords: ["brioche", "buns", "bun"], weight: 4 },
+      { name: "Shredded or sliced sharp cheddar", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "cheese"], weight: 3 },
+      { name: "Russet potatoes (cut into wedges)", quantityNum: 1.5, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 3 },
+      { name: "Baby spinach (for topping)", quantityNum: 1, unit: "cup", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach", "lettuce"], weight: 1 }
+    ],
+    steps: [
+      "Toss potato wedges with oil, salt, and pepper; roast at 425°F for 22–25 minutes.",
+      "Form ground turkey into 4 patties, season well, and sear 5 minutes per side; top with cheddar to melt.",
+      "Toast brioche buns lightly and build burgers with baby spinach and your favorite condiments."
+    ],
+    chefTip: "Extra brioche buns freeze cleanly or double for pulled-chicken sandwiches."
+  },
+  {
+    id: "mushroom-spinach-gnocchi",
+    title: "Brown Butter Mushroom & Spinach Gnocchi",
+    summary: "Pan-crisped potato gnocchi tossed with caramelized baby bella mushrooms, Irish butter, and fresh spinach.",
+    cuisine: "Vegetarian",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 14,
+    dietaryTags: ["vegetarian", "kid-friendly"],
+    ingredients: [
+      { name: "Potato gnocchi", quantityNum: 16, unit: "oz package", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["gnocchi"], weight: 5 },
+      { name: "Sliced baby bella mushrooms", quantityNum: 8, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["mushroom", "baby bella"], weight: 4 },
+      { name: "Baby spinach", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 3 },
+      { name: "Irish butter", quantityNum: 3, unit: "tbsp", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["butter", "kerrygold"], weight: 3 },
+      { name: "Shredded mozzarella or parmesan", quantityNum: 0.75, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "parmesan", "cheese"], weight: 2 },
+      { name: "Garlic & black pepper", quantityNum: 3, unit: "cloves", aisle: "Produce", isPantryStaple: true, matchKeywords: ["garlic"], weight: 0 }
+    ],
+    steps: [
+      "Saute mushrooms in 1 tbsp butter over medium-high heat for 6 minutes until browned; transfer to a plate.",
+      "In the same skillet, melt remaining butter until nutty and golden, then pan-sear gnocchi directly (no boiling!) for 5 minutes until crisp.",
+      "Toss mushrooms, garlic, and spinach back in until wilted, then finish with cheese."
+    ],
+    chefTip: "Pan-searing shelf-stable gnocchi in butter gives crispy edges and chewy centers in 15 minutes."
+  },
+  {
+    id: "black-bean-pepper-quesadillas",
+    title: "Crispy Black Bean, Pepper & Cheddar Quesadillas",
+    summary: "Skillet-toasted flour tortillas stuffed with spiced black beans, sweet bell peppers, spinach, and sharp cheddar.",
+    cuisine: "Tex-Mex",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 12,
+    dietaryTags: ["vegetarian", "kid-friendly"],
+    ingredients: [
+      { name: "Flour tortillas", quantityNum: 8, unit: "tortillas", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["tortilla"], weight: 5 },
+      { name: "Black beans", quantityNum: 1, unit: "15 oz can", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 4 },
+      { name: "Sweet bell peppers (diced)", quantityNum: 1.5, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
+      { name: "Shredded sharp cheddar", quantityNum: 2, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "mozzarella", "cheese"], weight: 4 },
+      { name: "Chunky salsa", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa"], weight: 3 },
+      { name: "Sour cream", quantityNum: 0.5, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["sour cream"], weight: 2 }
+    ],
+    steps: [
+      "Saute diced bell peppers 3 minutes; stir in drained black beans and 1/4 cup salsa.",
+      "Fill tortillas with cheddar and bean-pepper mixture; fold and griddle in a dry or lightly oiled skillet 2–3 minutes per side.",
+      "Slice into wedges and serve with remaining salsa and sour cream."
+    ],
+    chefTip: "Meatless Tuesday/Wednesday staple that wipes out leftover tortillas, beans, salsa, and cheese."
+  },
+  {
+    id: "tuscan-salmon-spinach-tomato",
+    title: "Creamy Tuscan Salmon with Grape Tomatoes",
+    summary: "Pan-seared salmon fillets in a light garlic, grape tomato, and spinach cream sauce.",
+    cuisine: "Mediterranean",
+    primaryProtein: "salmon",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 15,
+    dietaryTags: ["gluten-free"],
+    ingredients: [
+      { name: "Atlantic salmon fillets", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["salmon"], weight: 5 },
+      { name: "Grape tomatoes", quantityNum: 1.5, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 3 },
+      { name: "Baby spinach", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 3 },
+      { name: "Chicken or vegetable broth", quantityNum: 0.5, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["broth", "stock"], weight: 2 },
+      { name: "Irish butter or cream", quantityNum: 2, unit: "tbsp", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["butter", "cream"], weight: 2 },
+      { name: "Olive oil & garlic", quantityNum: 1, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 }
+    ],
+    steps: [
+      "Sear seasoned salmon fillets in olive oil 4 minutes per side; set aside on a plate.",
+      "Saute garlic and grape tomatoes until tomatoes blister, then add broth and butter to create a pan sauce.",
+      "Wilt spinach into the sauce and nestle salmon back in for 2 minutes."
+    ],
+    chefTip: "Serve with crusty sourdough slices from your bakery BOGO to soak up every drop of pan sauce."
+  },
+  {
+    id: "sourdough-caprese-chicken-melts",
+    title: "Sourdough Marinara Chicken & Mozzarella Melts",
+    summary: "Grilled chicken and warm marinara layered on toasted Publix sourdough with melted mozzarella and side salad.",
+    cuisine: "American",
+    primaryProtein: "chicken",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 14,
+    dietaryTags: ["kid-friendly"],
+    ingredients: [
+      { name: "Publix sourdough bread", quantityNum: 8, unit: "slices", aisle: "Bakery", isPantryStaple: false, matchKeywords: ["sourdough", "bread"], weight: 4 },
+      { name: "Chicken breasts (thinly sliced)", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken"], weight: 5 },
+      { name: "Shredded mozzarella", quantityNum: 1.5, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "cheese"], weight: 3 },
+      { name: "Marinara sauce", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "pasta sauce"], weight: 3 },
+      { name: "Chopped salad kit", quantityNum: 1, unit: "bag", aisle: "Produce", isPantryStaple: false, matchKeywords: ["chopped salad", "salad"], weight: 3 }
+    ],
+    steps: [
+      "Season and sear thin chicken cutlets 3–4 minutes per side until cooked through.",
+      "Butter sourdough slices, layer with chicken, warm marinara, and mozzarella, and toast in a skillet or broiler until melted.",
+      "Toss the salad kit and serve alongside the hot melts."
+    ],
+    chefTip: "Perfect Friday night low-effort dinner using the second sourdough loaf and leftover marinara."
+  },
+  {
+    id: "chicken-rice-soup-greens",
+    title: "Cozy Lemon Chicken, Spinach & Rice Soup",
+    summary: "Comforting one-pot chicken soup simmered with jasmine rice, sweet peppers, and fresh baby spinach.",
+    cuisine: "Comfort",
+    primaryProtein: "chicken",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 22,
+    dietaryTags: ["gluten-free", "dairy-free", "kid-friendly"],
+    ingredients: [
+      { name: "Chicken broth", quantityNum: 64, unit: "oz (2 cartons)", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chicken broth", "broth", "stock"], weight: 5 },
+      { name: "Chicken breasts (diced)", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken"], weight: 5 },
+      { name: "Jasmine rice", quantityNum: 0.75, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
+      { name: "Baby spinach", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 2 },
+      { name: "Olive oil, onion & lemon", quantityNum: 1, unit: "tbsp + 1 onion", aisle: "Produce", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 }
+    ],
+    steps: [
+      "Saute diced onion and chicken in olive oil for 4 minutes in a Dutch oven.",
+      "Pour in chicken broth and rinsed jasmine rice; bring to a boil, then simmer 15 minutes until rice is tender.",
+      "Stir in baby spinach and a squeeze of fresh lemon juice before serving."
+    ],
+    chefTip: "Ideal way to use both cartons of BOGO Swanson chicken broth in one comforting batch."
+  },
+  {
+    id: "veggie-marinara-baked-pasta",
+    title: "Cheesy Roasted Veggie & Mushroom Baked Penne",
+    summary: "Bubbling baked pasta packed with bell peppers, mushrooms, spinach, marinara, and golden mozzarella.",
+    cuisine: "Italian",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 12,
+    cookMinutes: 22,
+    dietaryTags: ["vegetarian", "kid-friendly"],
+    ingredients: [
+      { name: "Penne or rigatoni pasta", quantityNum: 16, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["pasta", "penne", "rigatoni"], weight: 4 },
+      { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "pasta sauce"], weight: 4 },
+      { name: "Sliced mushrooms", quantityNum: 8, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["mushroom"], weight: 3 },
+      { name: "Sweet bell peppers (diced)", quantityNum: 1.5, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
+      { name: "Baby spinach", quantityNum: 2, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 2 },
+      { name: "Shredded mozzarella", quantityNum: 2, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "cheese"], weight: 3 }
+    ],
+    steps: [
+      "Cook pasta 2 minutes shy of package time. Saute mushrooms and bell peppers in olive oil 6 minutes.",
+      "Toss pasta with sautéed veggies, spinach, marinara, and half the mozzarella in a baking dish.",
+      "Top with remaining mozzarella and bake at 400°F for 15 minutes until golden."
+    ],
+    chefTip: "Makes generous leftovers for next-day lunches using BOGO pasta and marinara."
+  },
+  {
+    id: "garlic-shrimp-fried-rice",
+    title: "15-Minute Shrimp & Broccoli Fried Rice",
+    summary: "Quick takeout-style jasmine fried rice with plump shrimp, crisp broccoli florets, peppers, and scrambled eggs.",
+    cuisine: "Asian",
+    primaryProtein: "shrimp",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 12,
+    dietaryTags: ["dairy-free", "kid-friendly"],
+    ingredients: [
+      { name: "Large white shrimp", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["shrimp"], weight: 5 },
+      { name: "Cooked jasmine rice", quantityNum: 4, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
+      { name: "Frozen or fresh broccoli", quantityNum: 2, unit: "cups", aisle: "Frozen", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 3 },
+      { name: "Sweet bell pepper (diced)", quantityNum: 1, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 2 },
+      { name: "Large eggs", quantityNum: 3, unit: "eggs", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["eggs", "egg"], weight: 2 },
+      { name: "Soy sauce & sesame/olive oil", quantityNum: 3, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["olive oil", "soy sauce"], weight: 0 }
+    ],
+    steps: [
+      "Sear seasoned shrimp 2–3 minutes in a hot wok or skillet; transfer out.",
+      "Stir-fry diced pepper and broccoli 3 minutes, push aside, scramble eggs, then add rice and soy sauce.",
+      "Toss rice over high heat for 3 minutes until lightly toasted, then fold shrimp back in."
+    ],
+    chefTip: "Day-old jasmine rice from earlier in the week makes the fluffiest fried rice."
+  },
+  {
+    id: "vegetarian-burrito-bowls",
+    title: "Loaded Black Bean & Pepper Fajita Rice Bowls",
+    summary: "Colorful Tex-Mex bowls with cumin black beans, blistered peppers, jasmine rice, salsa, cheddar, and sour cream.",
+    cuisine: "Tex-Mex",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 15,
+    dietaryTags: ["vegetarian", "gluten-free", "kid-friendly"],
+    ingredients: [
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
+      { name: "Black beans", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 4 },
+      { name: "Sweet bell peppers (sliced)", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
+      { name: "Chunky salsa", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa"], weight: 3 },
+      { name: "Shredded sharp cheddar", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "cheese"], weight: 3 },
+      { name: "Sour cream", quantityNum: 0.5, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["sour cream"], weight: 2 }
+    ],
+    steps: [
+      "Cook jasmine rice. Warm black beans with cumin, garlic powder, and a pinch of salt.",
+      "Saute sliced bell peppers in olive oil 5 minutes until tender-charred.",
+      "Build bowls with rice, beans, peppers, salsa, cheddar, and sour cream."
+    ],
+    chefTip: "Doubles your BOGO black bean cans into a super budget-friendly vegetarian night."
+  },
+  {
+    id: "mediterranean-chicken-potatoes",
+    title: "Lemon Herb Chicken & Crispy Potato Skillet",
+    summary: "Roasted chicken breasts, baby potatoes, grape tomatoes, and spinach finished with olive oil and oregano.",
+    cuisine: "Mediterranean",
+    primaryProtein: "chicken",
+    baseServings: 4,
+    prepMinutes: 12,
+    cookMinutes: 25,
+    dietaryTags: ["gluten-free", "dairy-free"],
+    ingredients: [
+      { name: "Chicken breasts", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken"], weight: 5 },
+      { name: "Russet potatoes (1-inch cubes)", quantityNum: 1.5, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 4 },
+      { name: "Grape tomatoes", quantityNum: 1, unit: "cup", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 3 },
+      { name: "Baby spinach", quantityNum: 2, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 2 },
+      { name: "Extra virgin olive oil", quantityNum: 3, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 2 }
+    ],
+    steps: [
+      "Toss cubed potatoes with olive oil, oregano, salt, and pepper; roast at 425°F for 15 minutes.",
+      "Add seasoned chicken breasts and grape tomatoes to the sheet pan and roast 15 more minutes.",
+      "Toss hot pan juices with baby spinach right on the tray before serving."
+    ],
+    chefTip: "One-pan cleanup with zero dairy and high protein."
+  },
+  {
+    id: "spinach-mushroom-alfredo-pasta",
+    title: "Garlic Mushroom & Spinach Alfredo Pasta",
+    summary: "Rich vegetarian pasta loaded with browned baby bella mushrooms, tender spinach, and creamy Alfredo sauce.",
+    cuisine: "Vegetarian",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 15,
+    dietaryTags: ["vegetarian", "kid-friendly"],
+    ingredients: [
+      { name: "Fettuccine or penne pasta", quantityNum: 16, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["pasta", "penne", "spaghetti", "fettuccine"], weight: 4 },
+      { name: "Alfredo pasta sauce", quantityNum: 15, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["alfredo"], weight: 5 },
+      { name: "Sliced mushrooms", quantityNum: 8, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["mushroom"], weight: 4 },
+      { name: "Baby spinach", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 3 },
+      { name: "Irish butter", quantityNum: 1, unit: "tbsp", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["butter"], weight: 2 }
+    ],
+    steps: [
+      "Boil pasta in salted water until al dente; reserve 1/3 cup pasta water.",
+      "Saute mushrooms in butter 6 minutes until deeply browned; stir in Alfredo sauce and spinach.",
+      "Toss cooked pasta with the mushroom cream sauce, thinning with pasta water as needed."
+    ],
+    chefTip: "Uses your second BOGO jar of Alfredo sauce for an effortless 20-minute dinner."
+  },
+  {
+    id: "sausage-spinach-mushroom-skillet",
+    title: "One-Pan Sausage, Mushrooms & Creamy Potatoes",
+    summary: "Savory browned Italian sausage and mushrooms over pan-fried diced potatoes with a splash of broth.",
+    cuisine: "Comfort",
+    primaryProtein: "sausage",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 22,
+    dietaryTags: ["gluten-free", "dairy-free"],
+    ingredients: [
+      { name: "Italian pork sausage", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["italian sausage", "sausage"], weight: 5 },
+      { name: "Russet potatoes (small dice)", quantityNum: 1.5, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 4 },
+      { name: "Sliced mushrooms", quantityNum: 8, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["mushroom"], weight: 3 },
+      { name: "Chicken broth", quantityNum: 0.5, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chicken broth", "broth"], weight: 2 },
+      { name: "Baby spinach", quantityNum: 2, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 2 }
+    ],
+    steps: [
+      "Brown sliced sausage in a large skillet and remove to a bowl.",
+      "Add diced potatoes to the pan with a splash of oil, cover and cook 10 minutes until tender.",
+      "Add mushrooms for 4 minutes, deglaze with chicken broth, and fold sausage and spinach back in."
+    ],
+    chefTip: "Gluten-free and dairy-free skillet hash that uses BOGO potatoes and sausage."
+  },
+  {
+    id: "turkey-pasta-primavera",
+    title: "Ground Turkey & Garden Veggie Marinara",
+    summary: "Lean ground turkey simmered in marinara with bell peppers, broccoli, and pasta.",
+    cuisine: "Italian",
+    primaryProtein: "turkey",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 18,
+    dietaryTags: ["dairy-free", "kid-friendly"],
+    ingredients: [
+      { name: "Ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey", "turkey"], weight: 5 },
+      { name: "Spaghetti or penne pasta", quantityNum: 16, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["pasta", "spaghetti", "penne"], weight: 4 },
+      { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "pasta sauce"], weight: 4 },
+      { name: "Sweet bell pepper (diced)", quantityNum: 1, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 2 },
+      { name: "Broccoli florets (chopped)", quantityNum: 2, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 2 }
+    ],
+    steps: [
+      "Cook pasta until al dente. Brown ground turkey with diced bell pepper in a skillet.",
+      "Pour in marinara and chopped broccoli; simmer covered 6 minutes until broccoli is tender.",
+      "Toss with drained pasta and serve hot."
+    ],
+    chefTip: "Great way to stretch 1 lb of lean BOGO ground turkey across a big family pasta pot."
+  },
+  {
+    id: "grilled-salmon-chopped-salad",
+    title: "Herb-Seared Salmon & Chopped Salad Plates",
+    summary: "Crispy-skinned Atlantic salmon served atop a crisp chopped salad with toasted sourdough croutons.",
+    cuisine: "Seafood",
+    primaryProtein: "salmon",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 10,
+    dietaryTags: ["kid-friendly"],
+    ingredients: [
+      { name: "Atlantic salmon fillets", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["salmon"], weight: 5 },
+      { name: "Chopped salad kits", quantityNum: 2, unit: "bags", aisle: "Produce", isPantryStaple: false, matchKeywords: ["chopped salad", "salad"], weight: 5 },
+      { name: "Grape tomatoes", quantityNum: 1, unit: "cup", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 2 },
+      { name: "Sourdough bread", quantityNum: 4, unit: "slices", aisle: "Bakery", isPantryStaple: false, matchKeywords: ["sourdough", "bread"], weight: 3 },
+      { name: "Olive oil", quantityNum: 1, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 }
+    ],
+    steps: [
+      "Season salmon with salt, pepper, and garlic powder; sear in olive oil 4 minutes per side.",
+      "Toss chopped salad kits with halved grape tomatoes.",
+      "Serve salmon right over the greens with toasted sourdough."
+    ],
+    chefTip: "18-minute dinner from fridge to table using your second BOGO salad kit."
+  },
+  {
+    id: "coconut-chickpea-spinach-curry",
+    title: "15-Minute Chickpea & Pepper Skillet over Rice",
+    summary: "Warm spiced black beans or chickpeas simmered with sweet peppers, tomatoes, and spinach over jasmine rice.",
+    cuisine: "Vegetarian",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 15,
+    dietaryTags: ["vegetarian", "gluten-free", "dairy-free"],
+    ingredients: [
+      { name: "Black beans or chickpeas", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "chickpeas", "beans"], weight: 4 },
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
+      { name: "Sweet bell peppers (diced)", quantityNum: 1.5, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
+      { name: "Grape tomatoes", quantityNum: 1, unit: "cup", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 2 },
+      { name: "Baby spinach", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 3 },
+      { name: "Olive oil & curry/cumin spices", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 }
+    ],
+    steps: [
+      "Cook jasmine rice. Saute diced bell peppers and halved tomatoes in olive oil with curry powder or cumin.",
+      "Add drained beans and 1/2 cup water; simmer 6 minutes, lightly mashing a few beans to thicken.",
+      "Stir in spinach to wilt and serve over warm jasmine rice."
+    ],
+    chefTip: "Hearty plant-based dinner that fits vegan, vegetarian, and gluten-free preferences."
+  },
+  {
+    id: "garlic-shrimp-sourdough-toast",
+    title: "Crispy Garlic Shrimp & Tomato Sourdough Toasts",
+    summary: "Buttery garlic shrimp and blistered grape tomatoes spooned over thick toasted sourdough with fresh greens.",
+    cuisine: "Mediterranean",
+    primaryProtein: "shrimp",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 10,
+    dietaryTags: [],
+    ingredients: [
+      { name: "Large white shrimp", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["shrimp"], weight: 5 },
+      { name: "Publix sourdough loaf", quantityNum: 8, unit: "thick slices", aisle: "Bakery", isPantryStaple: false, matchKeywords: ["sourdough", "bread"], weight: 4 },
+      { name: "Grape tomatoes", quantityNum: 1.5, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 3 },
+      { name: "Irish butter", quantityNum: 3, unit: "tbsp", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["butter"], weight: 3 },
+      { name: "Chopped salad kit or baby spinach", quantityNum: 1, unit: "bag", aisle: "Produce", isPantryStaple: false, matchKeywords: ["salad", "spinach"], weight: 2 }
+    ],
+    steps: [
+      "Toast sourdough slices with a thin swipe of butter until golden and crisp.",
+      "In a skillet, melt remaining butter with garlic, blister tomatoes 3 minutes, then cook shrimp 3 minutes.",
+      "Spoon shrimp and pan butter onto the toasts and serve with a crisp salad."
+    ],
+    chefTip: "Feels like bistro tapas on a Wednesday night using BOGO sourdough and shrimp."
+  },
+  {
+    id: "sheet-pan-gnocchi-peppers",
+    title: "Sheet-Pan Pesto/Marinara Gnocchi & Peppers",
+    summary: "Roasted potato gnocchi, sweet bell peppers, mushrooms, and grape tomatoes baked with melted mozzarella.",
+    cuisine: "Vegetarian",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 20,
+    dietaryTags: ["vegetarian", "kid-friendly"],
+    ingredients: [
+      { name: "Potato gnocchi", quantityNum: 16, unit: "oz package", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["gnocchi"], weight: 5 },
+      { name: "Sweet bell peppers (chopped)", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
+      { name: "Grape tomatoes", quantityNum: 1, unit: "pint", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 3 },
+      { name: "Sliced mushrooms", quantityNum: 8, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["mushroom"], weight: 2 },
+      { name: "Shredded mozzarella", quantityNum: 1.5, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "cheese"], weight: 3 },
+      { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 }
+    ],
+    steps: [
+      "Heat oven to 425°F. Toss uncooked gnocchi, peppers, tomatoes, and mushrooms on a sheet pan with olive oil and Italian seasoning.",
+      "Roast 16 minutes until veggies blister and gnocchi puffs up.",
+      "Scatter mozzarella over the tray and roast 3 more minutes until melted."
+    ],
+    chefTip: "Zero boiling required—everything roasts together on one sheet pan."
+  },
+  {
+    id: "turkey-stuffed-pepper-skillet",
+    title: "Unstuffed Turkey & Jasmine Rice Pepper Skillet",
+    summary: "All the flavor of stuffed bell peppers in a single skillet with ground turkey, rice, salsa, and cheddar.",
+    cuisine: "American",
+    primaryProtein: "turkey",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 20,
+    dietaryTags: ["gluten-free", "kid-friendly"],
+    ingredients: [
+      { name: "Ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey", "turkey"], weight: 5 },
+      { name: "Sweet bell peppers (diced)", quantityNum: 3, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 4 },
+      { name: "Jasmine rice", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
+      { name: "Chicken broth", quantityNum: 2, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chicken broth", "broth"], weight: 3 },
+      { name: "Chunky salsa or marinara", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa", "marinara"], weight: 3 },
+      { name: "Shredded cheddar or mozzarella", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "mozzarella", "cheese"], weight: 3 }
+    ],
+    steps: [
+      "Brown ground turkey and diced bell peppers in a deep skillet for 6 minutes.",
+      "Stir in uncooked rice, chicken broth, and salsa; cover and simmer 15 minutes until rice is tender.",
+      "Top with shredded cheese, cover 2 minutes to melt, and serve."
+    ],
+    chefTip: "Uses a full 3-pack of BOGO bell peppers and cleans up in a single pan."
+  },
+  {
+    id: "chicken-salsa-baked-potatoes",
+    title: "BBQ/Salsa Shredded Chicken Stuffed Potatoes",
+    summary: "Tender salsa-simmered chicken piled onto crisp baked potatoes with sharp cheddar and sour cream.",
+    cuisine: "Tex-Mex",
+    primaryProtein: "chicken",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 30,
+    dietaryTags: ["gluten-free", "kid-friendly"],
+    ingredients: [
+      { name: "Chicken breasts", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken"], weight: 5 },
+      { name: "Russet potatoes", quantityNum: 4, unit: "large", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 4 },
+      { name: "Chunky salsa", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa"], weight: 3 },
+      { name: "Shredded sharp cheddar", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "cheese"], weight: 3 },
+      { name: "Sour cream", quantityNum: 0.5, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["sour cream"], weight: 2 }
+    ],
+    steps: [
+      "Bake or microwave-and-crisp russet potatoes until fluffy inside.",
+      "Simmer chicken breasts in chunky salsa and 1/4 cup water in a covered skillet for 14 minutes, then shred with two forks.",
+      "Split potatoes, fluff, and pile high with shredded salsa chicken, cheddar, and sour cream."
+    ],
+    chefTip: "Shredding chicken straight in the salsa makes it ridiculously juicy with zero extra effort."
+  },
+  {
+    id: "veggie-mushroom-rice-bowl",
+    title: "Sesame Mushroom, Broccoli & Rice Bowls",
+    summary: "Savory soy-glazed mushrooms and steamed broccoli tossed over jasmine rice with toasted sesame.",
+    cuisine: "Asian",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 15,
+    dietaryTags: ["vegetarian", "dairy-free", "kid-friendly"],
+    ingredients: [
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
+      { name: "Sliced baby bella mushrooms", quantityNum: 12, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["mushroom"], weight: 5 },
+      { name: "Broccoli florets", quantityNum: 1, unit: "lb", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 4 },
+      { name: "Sweet bell pepper (sliced)", quantityNum: 1, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 2 },
+      { name: "Olive oil & soy sauce", quantityNum: 3, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["olive oil", "soy sauce"], weight: 1 }
+    ],
+    steps: [
+      "Cook jasmine rice according to package directions.",
+      "Sear mushrooms in oil over high heat 5 minutes until browned; add broccoli and bell pepper with 2 tbsp water and steam 3 minutes.",
+      "Glaze with soy sauce and garlic, then serve over jasmine rice."
+    ],
+    chefTip: "Mushrooms bring deep umami flavor without needing meat or dairy."
+  },
+  {
+    id: "mediterranean-black-bean-salad",
+    title: "Warm Black Bean, Tomato & Spinach Skillet Bowl",
+    summary: "Quick protein-packed vegetarian bowl with seasoned black beans, roasted potatoes, tomatoes, and spinach.",
+    cuisine: "Vegetarian",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 20,
+    dietaryTags: ["vegetarian", "gluten-free", "dairy-free"],
+    ingredients: [
+      { name: "Russet potatoes (diced)", quantityNum: 1.5, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 4 },
+      { name: "Black beans", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 4 },
+      { name: "Grape tomatoes", quantityNum: 1, unit: "cup", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 3 },
+      { name: "Baby spinach", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 3 },
+      { name: "Olive oil & smoked paprika", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 }
+    ],
+    steps: [
+      "Pan-roast diced potatoes in olive oil and smoked paprika for 14 minutes until golden.",
+      "Fold in drained black beans and halved grape tomatoes for 4 minutes.",
+      "Toss in baby spinach off the heat until wilted and season with lime or lemon."
+    ],
+    chefTip: "Crispy potatoes and warm beans make a super filling plant-based dinner."
+  },
+  {
+    id: "broccoli-cheddar-potato-soup",
+    title: "Creamy Broccoli Cheddar Potato Soup",
+    summary: "Velvety comfort soup made with russet potatoes, broccoli florets, chicken/veggie broth, and sharp cheddar.",
+    cuisine: "Vegetarian",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 22,
+    dietaryTags: ["vegetarian", "gluten-free", "kid-friendly"],
+    ingredients: [
+      { name: "Russet potatoes (peeled & cubed)", quantityNum: 1.5, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 4 },
+      { name: "Broccoli florets", quantityNum: 12, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 4 },
+      { name: "Vegetable broth", quantityNum: 32, unit: "oz carton", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["vegetable broth", "broth", "stock"], weight: 4 },
+      { name: "Shredded sharp cheddar", quantityNum: 1.5, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "cheese"], weight: 4 },
+      { name: "Sour cream or butter", quantityNum: 0.25, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["sour cream", "butter"], weight: 2 }
+    ],
+    steps: [
+      "Simmer cubed potatoes in broth for 12 minutes until fork-tender; add broccoli for the final 4 minutes.",
+      "Lightly mash half the potatoes right in the pot to thicken naturally without flour.",
+      "Remove from heat and stir in cheddar and sour cream until smooth; serve with crusty sourdough."
+    ],
+    chefTip: "Mashing the potatoes thickens the soup naturally so it stays gluten-free."
+  }
+];
