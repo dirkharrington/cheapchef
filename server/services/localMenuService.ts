@@ -12,20 +12,30 @@ import {
 import { RECIPE_CATALOG, type CatalogIngredient, type CatalogRecipe } from "../data/recipeCatalog.js";
 
 const SYNONYM_GROUPS: string[][] = [
-  ["marinara", "tomato sauce"],
-  ["bell pepper", "peppers", "sweet pepper"],
+  ["marinara", "tomato sauce", "red pasta sauce"],
+  ["bell pepper", "bell peppers", "sweet pepper", "sweet peppers"],
   ["pasta", "penne", "spaghetti", "rigatoni", "linguine", "fettuccine"],
-  ["tortilla", "taco"],
-  ["chicken breast", "chicken tenderloin", "chicken thigh"],
-  ["ground turkey", "turkey"],
-  ["italian sausage", "pork sausage", "sausage"],
-  ["russet potatoes", "potatoes", "potato"],
-  ["broccoli", "steamfresh"],
-  ["grape tomatoes", "tomato", "tomatoes"],
-  ["cheddar", "sharp cheddar"],
-  ["mozzarella", "italian cheese"],
-  ["chopped salad", "salad kit", "salad"],
-  ["black beans", "beans"],
+  ["tortilla", "tortillas", "taco shell", "taco shells"],
+  ["chicken breast", "chicken breasts", "chicken tenderloin", "chicken tenderloins", "chicken thigh", "chicken thighs"],
+  ["ground turkey"],
+  ["italian sausage", "italian pork sausage"],
+  ["smoked sausage", "kielbasa"],
+  ["russet potato", "russet potatoes", "idaho potato", "idaho potatoes", "yukon gold", "red potatoes", "potatoes"],
+  ["mashed potatoes", "idahoan", "instant mashed potatoes", "instant potatoes"],
+  ["ore ida", "frozen potatoes", "tater tots", "french fries"],
+  ["meatball", "meatballs"],
+  ["broccoli", "broccoli florets", "broccoli crowns", "steamfresh broccoli"],
+  ["grape tomatoes", "cherry tomatoes"],
+  ["cheddar", "sharp cheddar", "mexican blend", "colby jack"],
+  ["mozzarella", "italian blend", "italian cheese", "provolone"],
+  ["chopped salad", "salad kit", "salad kits"],
+  ["black bean", "black beans"],
+  ["chickpea", "chickpeas", "garbanzo"],
+  ["mushroom", "mushrooms", "baby bella"],
+  ["egg", "eggs"],
+  ["gnocchi", "potato gnocchi"],
+  ["brioche", "brioche buns", "hamburger buns"],
+  ["sourdough", "sourdough bread", "sourdough loaf"],
   ["jasmine rice", "rice"]
 ];
 
@@ -35,6 +45,15 @@ function normalizeText(value: string): string {
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function matchesKeywordBoundary(text: string, variant: string): boolean {
+  if (!variant) return false;
+  return new RegExp(`(?:^|\\s)${escapeRegex(variant)}(?:$|\\s)`).test(text);
 }
 
 function expandKeywordVariants(keyword: string): string[] {
@@ -50,6 +69,185 @@ function expandKeywordVariants(keyword: string): string[] {
   return Array.from(variants);
 }
 
+function isCompatibleBogoMatch(
+  ingredient: CatalogIngredient,
+  bogo: BogoItem
+): boolean {
+  const rawBogoText = `${bogo.name} ${bogo.description ?? ""}`;
+  const kws = ingredient.matchKeywords.map((k) => normalizeText(k));
+  const hasKw = (...targets: string[]) => targets.some((t) => kws.includes(t));
+
+  // Fresh/whole potatoes on Produce aisle must never match instant, frozen, or processed potatoes
+  if (
+    ingredient.aisle === "Produce" &&
+    hasKw("russet potato", "russet potatoes", "potato", "potatoes")
+  ) {
+    if (bogo.category !== "produce") return false;
+    if (
+      /\b(mashed|instant|idahoan|ore[\s-]*ida|fries|french fries|tater|tots|hash\s*brown|hashbrown|au gratin|scalloped|chips|salad|gnocchi|sweet potato|frozen|flake|mix)\b/i.test(
+        rawBogoText
+      )
+    ) {
+      return false;
+    }
+  }
+
+  // Instant mashed potatoes only match instant/mashed potato products
+  if (hasKw("mashed potatoes", "idahoan", "instant mashed potatoes", "instant potatoes")) {
+    if (!/\b(mashed|idahoan|instant\s+potato)\b/i.test(rawBogoText)) {
+      return false;
+    }
+  }
+
+  // Frozen potatoes only match frozen potato products
+  if (hasKw("ore ida", "frozen potatoes", "tater tots", "french fries")) {
+    if (
+      bogo.category !== "frozen" &&
+      !/\b(ore[\s-]*ida|fries|tater|tots|hash\s*brown|frozen\s+potato)\b/i.test(rawBogoText)
+    ) {
+      return false;
+    }
+  }
+
+  // Fresh chicken breasts / thighs
+  if (hasKw("chicken breast", "chicken breasts", "chicken")) {
+    if (
+      /\b(slider|sliders|nugget|nuggets|tender|tenders|wing|wings|patty|patties|dip|broth|stock|soup|salad|deli|rotisserie|burrito|pot pie|taquito|canned|buffalo|breaded|frozen)\b/i.test(
+        rawBogoText
+      )
+    ) {
+      return false;
+    }
+  }
+
+  // Ground turkey must actually be ground turkey (not whole young turkey or deli turkey)
+  if (hasKw("ground turkey")) {
+    if (!/\bground\s+turkey\b/i.test(rawBogoText)) {
+      return false;
+    }
+  }
+
+  // Dinner sausage checks
+  if (hasKw("italian sausage", "pork sausage", "smoked sausage", "sausage")) {
+    if (
+      /\b(summer sausage|snack stick|breakfast|brown\s*n\s*serve|vienna|biscuit|pigs in a blanket|dip)\b/i.test(
+        rawBogoText
+      )
+    ) {
+      return false;
+    }
+    if (hasKw("italian sausage") && !hasKw("smoked sausage") && /\bsmoked\s+sausage\b/i.test(rawBogoText)) {
+      return false;
+    }
+    if (hasKw("smoked sausage") && !hasKw("italian sausage") && /\bitalian\b/i.test(rawBogoText)) {
+      return false;
+    }
+  }
+
+  // Frozen meatballs
+  if (hasKw("meatball", "meatballs")) {
+    if (!/\bmeatball/i.test(rawBogoText)) {
+      return false;
+    }
+  }
+
+  // Fresh shrimp / salmon
+  if (hasKw("shrimp", "salmon")) {
+    if (
+      /\b(ramen|noodle|chips|crackers|dip|sauce|breaded|popcorn|canned|pouch|lox|smoked salmon|cat|dog)\b/i.test(
+        rawBogoText
+      )
+    ) {
+      return false;
+    }
+  }
+
+  // Fresh produce exclusions
+  if (ingredient.aisle === "Produce") {
+    if (
+      /\b(ketchup|soup|juice|chips|dip|sauce|paste|salsa|jam|jelly|canned|pie|cake|cookie|mix|bread|dressing|potato salad|chicken salad|macaroni salad|pepperoni|pepperidge|pepper jack|black pepper|red pepper|cayenne|jalapeno)\b/i.test(
+        rawBogoText
+      )
+    ) {
+      return false;
+    }
+  }
+
+  // Butter
+  if (hasKw("butter", "kerrygold")) {
+    if (
+      /\b(peanut butter|almond butter|apple butter|cashew butter|sunflower butter|butterbread|buttermilk|butterscotch|butterball|cookie|cracker|popcorn)\b/i.test(
+        rawBogoText
+      )
+    ) {
+      return false;
+    }
+  }
+
+  // Dry pasta
+  if (hasKw("pasta", "penne", "spaghetti", "rigatoni", "linguine", "fettuccine")) {
+    if (
+      /\b(pasta sauce|marinara|alfredo|velveeta|mac and cheese|macaroni and cheese|ravioli|gnocchi|salad|canned|soup)\b/i.test(
+        rawBogoText
+      )
+    ) {
+      return false;
+    }
+  }
+
+  // Broth / stock
+  if (hasKw("broth", "chicken broth", "vegetable broth", "stock")) {
+    if (/\b(breast|thigh|wing|slider|nugget|dip)\b/i.test(rawBogoText)) {
+      return false;
+    }
+  }
+
+  // Marinara / tomato sauce
+  if (hasKw("marinara", "tomato sauce")) {
+    if (
+      /\b(alfredo|bbq|barbecue|soy|worcestershire|hot sauce|tartar|teriyaki|dipping|wing|apple|ketchup|salsa)\b/i.test(
+        rawBogoText
+      )
+    ) {
+      return false;
+    }
+  }
+
+  // Black beans
+  if (hasKw("black bean", "black beans", "beans")) {
+    if (/\b(green bean|jelly bean|coffee bean|vanilla bean|baked bean)\b/i.test(rawBogoText)) {
+      return false;
+    }
+  }
+
+  // Flour tortillas
+  if (hasKw("tortilla", "tortillas")) {
+    if (/\b(tortilla chip|chips|soup)\b/i.test(rawBogoText)) {
+      return false;
+    }
+  }
+
+  // Bread / buns
+  if (hasKw("sourdough", "brioche", "buns", "bread")) {
+    if (
+      /\b(breadcrumb|breadstick|gingerbread|cornbread|banana bread|pound cake|cookie|mix)\b/i.test(
+        rawBogoText
+      )
+    ) {
+      return false;
+    }
+  }
+
+  // Olive oil
+  if (hasKw("olive oil")) {
+    if (/\b(spray|olives|oil free)\b/i.test(rawBogoText)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 function findMatchingBogo(
   ingredient: CatalogIngredient,
   selectedBogos: BogoItem[]
@@ -60,31 +258,12 @@ function findMatchingBogo(
   let bestScore = 0;
 
   for (const bogo of selectedBogos) {
+    if (!isCompatibleBogoMatch(ingredient, bogo)) continue;
     const bogoText = normalizeText(`${bogo.name} ${bogo.description ?? ""}`);
-    // Avoid false-positive substring matches on prepared dips/condiments for fresh meats or produce
-    if (
-      ingredient.aisle === "Meat & Seafood" &&
-      /\b(dip|broth|stock|seasoning|flavor|soup|crackers|chips)\b/.test(bogoText)
-    ) {
-      continue;
-    }
-    if (
-      ingredient.aisle === "Produce" &&
-      /\b(ketchup|soup|juice|chips|dip|sauce|jam|jelly)\b/.test(bogoText)
-    ) {
-      continue;
-    }
-    if (
-      ingredient.matchKeywords.includes("marinara") &&
-      /\balfredo\b/.test(bogoText)
-    ) {
-      continue;
-    }
     for (const rawKw of ingredient.matchKeywords) {
       const variants = expandKeywordVariants(rawKw);
       for (const variant of variants) {
-        if (!variant) continue;
-        if (bogoText.includes(variant)) {
+        if (matchesKeywordBoundary(bogoText, variant)) {
           const score = variant.length;
           if (score > bestScore) {
             bestScore = score;
@@ -243,6 +422,16 @@ const AISLE_ORDER: ShoppingAisle[] = [
   "Other"
 ];
 
+function formatMatchedIngredientName(baseName: string, bogoName: string): string {
+  const prepMatch = baseName.match(/\(([^)]+)\)\s*$/);
+  if (!prepMatch) return bogoName;
+  const prepNote = prepMatch[1].trim();
+  if (bogoName.toLowerCase().includes(prepNote.toLowerCase())) {
+    return bogoName;
+  }
+  return `${bogoName} (${prepNote})`;
+}
+
 export function generateLocalWeeklyMenu(input: {
   bogoItems: BogoItem[];
   preferences: MealPlanPreferences;
@@ -346,8 +535,12 @@ export function generateLocalWeeklyMenu(input: {
         fillerMap.set(key, existing);
       }
 
+      const displayName = matchedBogo
+        ? formatMatchedIngredientName(ing.name, matchedBogo.name)
+        : ing.name;
+
       return {
-        name: ing.name,
+        name: displayName,
         amount,
         isBogo,
         isPantryStaple: isPantry

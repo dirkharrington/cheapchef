@@ -77,7 +77,14 @@ const BEVERAGE_KEYWORDS = [
   "fruit punch",
   "beer",
   "wine",
-  "hard seltzer"
+  "hard seltzer",
+  "cocktail",
+  "tequila",
+  "vodka",
+  "whiskey",
+  "rum",
+  "nectar",
+  "juice"
 ];
 
 const SNACK_DESSERT_KEYWORDS = [
@@ -94,6 +101,12 @@ const SNACK_DESSERT_KEYWORDS = [
   "crackers",
   "oreo",
   "cookies",
+  "cookie mix",
+  "cake mix",
+  "pound cake",
+  "pie",
+  "macaron",
+  "marshmallow",
   "brownie",
   "candy",
   "chocolate bar",
@@ -105,7 +118,15 @@ const SNACK_DESSERT_KEYWORDS = [
   "frozen yogurt",
   "granola bar",
   "protein bar",
-  "cereal"
+  "cereal",
+  "snack sticks",
+  "summer sausage",
+  "dip mix",
+  "buffalo-style chicken",
+  "chicken breast dip",
+  "sliders",
+  "nuggets",
+  "popcorn shrimp"
 ];
 
 const PROTEIN_KEYWORDS = [
@@ -225,7 +246,24 @@ const FROZEN_COOKING_KEYWORDS = [
   "tortellini",
   "pierogi",
   "potsticker",
-  "dumpling"
+  "dumpling",
+  "ore-ida",
+  "french fries",
+  "tater tots",
+  "hash brown",
+  "frozen potatoes",
+  "meatball"
+];
+
+const PANTRY_PRIORITY_KEYWORDS = [
+  "mashed potatoes",
+  "idahoan",
+  "instant potato",
+  "scalloped potato",
+  "au gratin",
+  "peanut butter",
+  "almond butter",
+  "ketchup"
 ];
 
 const PANTRY_KEYWORDS = [
@@ -314,6 +352,10 @@ export function classifyBogoItem(
 
   if (includesKeyword(combined, FROZEN_COOKING_KEYWORDS)) {
     return { category: "frozen", isCookingIngredient: true };
+  }
+
+  if (includesKeyword(combined, PANTRY_PRIORITY_KEYWORDS)) {
+    return { category: "pantry", isCookingIngredient: true };
   }
 
   if (includesKeyword(combined, PROTEIN_KEYWORDS)) {

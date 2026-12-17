@@ -55,6 +55,33 @@ describe("classifyBogoItem", () => {
       category: "snacks",
       isCookingIngredient: false
     });
+    expect(classifyBogoItem("Old Wisconsin Snack Sticks Or Summer Sausage")).toEqual({
+      category: "snacks",
+      isCookingIngredient: false
+    });
+    expect(classifyBogoItem("Publix Buffalo-Style Chicken Breast Dip")).toEqual({
+      category: "snacks",
+      isCookingIngredient: false
+    });
+    expect(classifyBogoItem("Tyson Chicken Sliders")).toEqual({
+      category: "snacks",
+      isCookingIngredient: false
+    });
+  });
+
+  it("distinguishes instant/frozen potatoes from fresh produce", () => {
+    expect(classifyBogoItem("Idahoan Mashed Potatoes")).toEqual({
+      category: "pantry",
+      isCookingIngredient: true
+    });
+    expect(classifyBogoItem("Ore-Ida Potatoes")).toEqual({
+      category: "frozen",
+      isCookingIngredient: true
+    });
+    expect(classifyBogoItem("Peter Pan Peanut Butter")).toEqual({
+      category: "pantry",
+      isCookingIngredient: true
+    });
   });
 });
 

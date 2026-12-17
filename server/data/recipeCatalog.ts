@@ -37,9 +37,9 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     cookMinutes: 22,
     dietaryTags: ["gluten-free", "kid-friendly"],
     ingredients: [
-      { name: "Boneless skinless chicken breasts", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken"], weight: 5 },
-      { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "pasta sauce", "tomato sauce"], weight: 4 },
-      { name: "Shredded mozzarella cheese", quantityNum: 1.5, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "italian cheese", "cheese"], weight: 3 },
+      { name: "Boneless skinless chicken breasts", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
+      { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "tomato sauce", "red pasta sauce"], weight: 4 },
+      { name: "Shredded mozzarella cheese", quantityNum: 1.5, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "italian blend", "italian cheese", "provolone"], weight: 3 },
       { name: "Baby spinach", quantityNum: 2, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach", "greens"], weight: 2 },
       { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 },
       { name: "Italian seasoning & garlic powder", quantityNum: 2, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["seasoning"], weight: 0 }
@@ -66,7 +66,7 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
       { name: "Penne or rigatoni pasta", quantityNum: 16, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["penne", "rigatoni", "pasta"], weight: 4 },
       { name: "Sweet bell peppers", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
       { name: "Sliced mushrooms", quantityNum: 8, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["mushroom", "baby bella"], weight: 2 },
-      { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "pasta sauce"], weight: 4 },
+      { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "tomato sauce", "red pasta sauce"], weight: 4 },
       { name: "Baby spinach", quantityNum: 2, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 2 }
     ],
     steps: [
@@ -87,11 +87,11 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     cookMinutes: 14,
     dietaryTags: ["kid-friendly"],
     ingredients: [
-      { name: "Lean ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey", "turkey"], weight: 5 },
+      { name: "Lean ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey"], weight: 5 },
       { name: "Black beans (drained & rinsed)", quantityNum: 1, unit: "15 oz can", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 3 },
       { name: "Chunky salsa", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa", "picante"], weight: 3 },
       { name: "Flour tortillas", quantityNum: 8, unit: "tortillas", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["tortilla", "taco"], weight: 4 },
-      { name: "Shredded sharp cheddar", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "cheese"], weight: 3 },
+      { name: "Shredded sharp cheddar", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "sharp cheddar", "mexican blend", "colby jack"], weight: 3 },
       { name: "Sour cream", quantityNum: 0.5, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["sour cream"], weight: 2 },
       { name: "Cumin & chili powder", quantityNum: 2, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["chili powder", "cumin"], weight: 0 }
     ],
@@ -163,7 +163,7 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     cookMinutes: 18,
     dietaryTags: ["kid-friendly"],
     ingredients: [
-      { name: "Chicken breasts (cubed)", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken"], weight: 5 },
+      { name: "Chicken breasts (cubed)", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
       { name: "Alfredo pasta sauce", quantityNum: 15, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["alfredo"], weight: 4 },
       { name: "Penne or fettuccine pasta", quantityNum: 12, unit: "oz", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["pasta", "penne", "fettuccine"], weight: 4 },
       { name: "Frozen or fresh broccoli florets", quantityNum: 12, unit: "oz", aisle: "Frozen", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 3 },
@@ -213,10 +213,10 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     ingredients: [
       { name: "Potato gnocchi", quantityNum: 16, unit: "oz package", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["gnocchi"], weight: 5 },
       { name: "Italian sausage (casings removed)", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["italian sausage", "sausage"], weight: 5 },
-      { name: "Marinara sauce", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "pasta sauce"], weight: 4 },
+      { name: "Marinara sauce", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "tomato sauce", "red pasta sauce"], weight: 4 },
       { name: "Chicken broth", quantityNum: 0.75, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chicken broth", "broth", "stock"], weight: 2 },
       { name: "Baby spinach", quantityNum: 2, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 2 },
-      { name: "Shredded mozzarella", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "cheese"], weight: 3 }
+      { name: "Shredded mozzarella", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "italian blend", "italian cheese", "provolone"], weight: 3 }
     ],
     steps: [
       "Brown crumbled sausage in a deep skillet for 6 minutes; drain excess fat if needed.",
@@ -237,10 +237,10 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     dietaryTags: ["gluten-free", "kid-friendly"],
     ingredients: [
       { name: "Russet potatoes", quantityNum: 4, unit: "large", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 4 },
-      { name: "Ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey", "turkey"], weight: 5 },
+      { name: "Ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey"], weight: 5 },
       { name: "Black beans", quantityNum: 1, unit: "15 oz can", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 3 },
       { name: "Chunky salsa", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa"], weight: 3 },
-      { name: "Shredded sharp cheddar", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "cheese"], weight: 3 },
+      { name: "Shredded sharp cheddar", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "sharp cheddar", "mexican blend", "colby jack"], weight: 3 },
       { name: "Sour cream", quantityNum: 0.5, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["sour cream"], weight: 2 }
     ],
     steps: [
@@ -261,7 +261,7 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     cookMinutes: 12,
     dietaryTags: ["kid-friendly"],
     ingredients: [
-      { name: "Chicken breasts", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken"], weight: 5 },
+      { name: "Chicken breasts", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
       { name: "Chopped salad kits", quantityNum: 2, unit: "bags", aisle: "Produce", isPantryStaple: false, matchKeywords: ["chopped salad", "salad kit", "salad"], weight: 5 },
       { name: "Grape tomatoes", quantityNum: 1, unit: "cup", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 2 },
       { name: "Sourdough bread (for garlic toast)", quantityNum: 4, unit: "slices", aisle: "Bakery", isPantryStaple: false, matchKeywords: ["sourdough", "bread"], weight: 3 },
@@ -285,7 +285,7 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     cookMinutes: 15,
     dietaryTags: ["dairy-free", "kid-friendly"],
     ingredients: [
-      { name: "Chicken breasts (bite-size)", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken"], weight: 5 },
+      { name: "Chicken breasts (bite-size)", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
       { name: "Broccoli crowns or florets", quantityNum: 1, unit: "lb", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 3 },
       { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
       { name: "Soy sauce & honey", quantityNum: 4, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["soy sauce", "teriyaki"], weight: 0 },
@@ -334,9 +334,9 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     cookMinutes: 16,
     dietaryTags: ["kid-friendly"],
     ingredients: [
-      { name: "Ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey", "turkey"], weight: 5 },
+      { name: "Ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey"], weight: 5 },
       { name: "Brioche hamburger buns", quantityNum: 4, unit: "buns", aisle: "Bakery", isPantryStaple: false, matchKeywords: ["brioche", "buns", "bun"], weight: 4 },
-      { name: "Shredded or sliced sharp cheddar", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "cheese"], weight: 3 },
+      { name: "Shredded or sliced sharp cheddar", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "sharp cheddar", "mexican blend", "colby jack"], weight: 3 },
       { name: "Russet potatoes (cut into wedges)", quantityNum: 1.5, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 3 },
       { name: "Baby spinach (for topping)", quantityNum: 1, unit: "cup", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach", "lettuce"], weight: 1 }
     ],
@@ -362,7 +362,7 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
       { name: "Sliced baby bella mushrooms", quantityNum: 8, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["mushroom", "baby bella"], weight: 4 },
       { name: "Baby spinach", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 3 },
       { name: "Irish butter", quantityNum: 3, unit: "tbsp", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["butter", "kerrygold"], weight: 3 },
-      { name: "Shredded mozzarella or parmesan", quantityNum: 0.75, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "parmesan", "cheese"], weight: 2 },
+      { name: "Shredded mozzarella or parmesan", quantityNum: 0.75, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "parmesan", "italian cheese"], weight: 2 },
       { name: "Garlic & black pepper", quantityNum: 3, unit: "cloves", aisle: "Produce", isPantryStaple: true, matchKeywords: ["garlic"], weight: 0 }
     ],
     steps: [
@@ -386,7 +386,7 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
       { name: "Flour tortillas", quantityNum: 8, unit: "tortillas", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["tortilla"], weight: 5 },
       { name: "Black beans", quantityNum: 1, unit: "15 oz can", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 4 },
       { name: "Sweet bell peppers (diced)", quantityNum: 1.5, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
-      { name: "Shredded sharp cheddar", quantityNum: 2, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "mozzarella", "cheese"], weight: 4 },
+      { name: "Shredded sharp cheddar", quantityNum: 2, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "sharp cheddar", "mozzarella", "mexican blend"], weight: 4 },
       { name: "Chunky salsa", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa"], weight: 3 },
       { name: "Sour cream", quantityNum: 0.5, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["sour cream"], weight: 2 }
     ],
@@ -434,9 +434,9 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     dietaryTags: ["kid-friendly"],
     ingredients: [
       { name: "Publix sourdough bread", quantityNum: 8, unit: "slices", aisle: "Bakery", isPantryStaple: false, matchKeywords: ["sourdough", "bread"], weight: 4 },
-      { name: "Chicken breasts (thinly sliced)", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken"], weight: 5 },
-      { name: "Shredded mozzarella", quantityNum: 1.5, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "cheese"], weight: 3 },
-      { name: "Marinara sauce", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "pasta sauce"], weight: 3 },
+      { name: "Chicken breasts (thinly sliced)", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
+      { name: "Shredded mozzarella", quantityNum: 1.5, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "italian blend", "italian cheese", "provolone"], weight: 3 },
+      { name: "Marinara sauce", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "tomato sauce", "red pasta sauce"], weight: 3 },
       { name: "Chopped salad kit", quantityNum: 1, unit: "bag", aisle: "Produce", isPantryStaple: false, matchKeywords: ["chopped salad", "salad"], weight: 3 }
     ],
     steps: [
@@ -458,7 +458,7 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     dietaryTags: ["gluten-free", "dairy-free", "kid-friendly"],
     ingredients: [
       { name: "Chicken broth", quantityNum: 64, unit: "oz (2 cartons)", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chicken broth", "broth", "stock"], weight: 5 },
-      { name: "Chicken breasts (diced)", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken"], weight: 5 },
+      { name: "Chicken breasts (diced)", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
       { name: "Jasmine rice", quantityNum: 0.75, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
       { name: "Baby spinach", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 2 },
       { name: "Olive oil, onion & lemon", quantityNum: 1, unit: "tbsp + 1 onion", aisle: "Produce", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 }
@@ -482,11 +482,11 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     dietaryTags: ["vegetarian", "kid-friendly"],
     ingredients: [
       { name: "Penne or rigatoni pasta", quantityNum: 16, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["pasta", "penne", "rigatoni"], weight: 4 },
-      { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "pasta sauce"], weight: 4 },
+      { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "tomato sauce", "red pasta sauce"], weight: 4 },
       { name: "Sliced mushrooms", quantityNum: 8, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["mushroom"], weight: 3 },
       { name: "Sweet bell peppers (diced)", quantityNum: 1.5, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
       { name: "Baby spinach", quantityNum: 2, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 2 },
-      { name: "Shredded mozzarella", quantityNum: 2, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "cheese"], weight: 3 }
+      { name: "Shredded mozzarella", quantityNum: 2, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "italian blend", "italian cheese", "provolone"], weight: 3 }
     ],
     steps: [
       "Cook pasta 2 minutes shy of package time. Saute mushrooms and bell peppers in olive oil 6 minutes.",
@@ -535,7 +535,7 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
       { name: "Black beans", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 4 },
       { name: "Sweet bell peppers (sliced)", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
       { name: "Chunky salsa", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa"], weight: 3 },
-      { name: "Shredded sharp cheddar", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "cheese"], weight: 3 },
+      { name: "Shredded sharp cheddar", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "sharp cheddar", "mexican blend", "colby jack"], weight: 3 },
       { name: "Sour cream", quantityNum: 0.5, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["sour cream"], weight: 2 }
     ],
     steps: [
@@ -556,7 +556,7 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     cookMinutes: 25,
     dietaryTags: ["gluten-free", "dairy-free"],
     ingredients: [
-      { name: "Chicken breasts", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken"], weight: 5 },
+      { name: "Chicken breasts", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
       { name: "Russet potatoes (1-inch cubes)", quantityNum: 1.5, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 4 },
       { name: "Grape tomatoes", quantityNum: 1, unit: "cup", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 3 },
       { name: "Baby spinach", quantityNum: 2, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 2 },
@@ -628,9 +628,9 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     cookMinutes: 18,
     dietaryTags: ["dairy-free", "kid-friendly"],
     ingredients: [
-      { name: "Ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey", "turkey"], weight: 5 },
+      { name: "Ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey"], weight: 5 },
       { name: "Spaghetti or penne pasta", quantityNum: 16, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["pasta", "spaghetti", "penne"], weight: 4 },
-      { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "pasta sauce"], weight: 4 },
+      { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "tomato sauce", "red pasta sauce"], weight: 4 },
       { name: "Sweet bell pepper (diced)", quantityNum: 1, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 2 },
       { name: "Broccoli florets (chopped)", quantityNum: 2, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 2 }
     ],
@@ -729,7 +729,7 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
       { name: "Sweet bell peppers (chopped)", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
       { name: "Grape tomatoes", quantityNum: 1, unit: "pint", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 3 },
       { name: "Sliced mushrooms", quantityNum: 8, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["mushroom"], weight: 2 },
-      { name: "Shredded mozzarella", quantityNum: 1.5, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "cheese"], weight: 3 },
+      { name: "Shredded mozzarella", quantityNum: 1.5, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "italian blend", "italian cheese", "provolone"], weight: 3 },
       { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 }
     ],
     steps: [
@@ -750,12 +750,12 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     cookMinutes: 20,
     dietaryTags: ["gluten-free", "kid-friendly"],
     ingredients: [
-      { name: "Ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey", "turkey"], weight: 5 },
+      { name: "Ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey"], weight: 5 },
       { name: "Sweet bell peppers (diced)", quantityNum: 3, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 4 },
       { name: "Jasmine rice", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
       { name: "Chicken broth", quantityNum: 2, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chicken broth", "broth"], weight: 3 },
       { name: "Chunky salsa or marinara", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa", "marinara"], weight: 3 },
-      { name: "Shredded cheddar or mozzarella", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "mozzarella", "cheese"], weight: 3 }
+      { name: "Shredded cheddar or mozzarella", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "sharp cheddar", "mozzarella", "mexican blend"], weight: 3 }
     ],
     steps: [
       "Brown ground turkey and diced bell peppers in a deep skillet for 6 minutes.",
@@ -775,10 +775,10 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     cookMinutes: 30,
     dietaryTags: ["gluten-free", "kid-friendly"],
     ingredients: [
-      { name: "Chicken breasts", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken"], weight: 5 },
+      { name: "Chicken breasts", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
       { name: "Russet potatoes", quantityNum: 4, unit: "large", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 4 },
       { name: "Chunky salsa", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa"], weight: 3 },
-      { name: "Shredded sharp cheddar", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "cheese"], weight: 3 },
+      { name: "Shredded sharp cheddar", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "sharp cheddar", "mexican blend", "colby jack"], weight: 3 },
       { name: "Sour cream", quantityNum: 0.5, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["sour cream"], weight: 2 }
     ],
     steps: [
@@ -850,7 +850,7 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
       { name: "Russet potatoes (peeled & cubed)", quantityNum: 1.5, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 4 },
       { name: "Broccoli florets", quantityNum: 12, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 4 },
       { name: "Vegetable broth", quantityNum: 32, unit: "oz carton", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["vegetable broth", "broth", "stock"], weight: 4 },
-      { name: "Shredded sharp cheddar", quantityNum: 1.5, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "cheese"], weight: 4 },
+      { name: "Shredded sharp cheddar", quantityNum: 1.5, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "sharp cheddar", "mexican blend", "colby jack"], weight: 4 },
       { name: "Sour cream or butter", quantityNum: 0.25, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["sour cream", "butter"], weight: 2 }
     ],
     steps: [
@@ -859,5 +859,126 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
       "Remove from heat and stir in cheddar and sour cream until smooth; serve with crusty sourdough."
     ],
     chefTip: "Mashing the potatoes thickens the soup naturally so it stays gluten-free."
+  },
+  {
+    id: "instant-potato-broccoli-cheddar-soup",
+    title: "15-Minute Broccoli Cheddar Mashed Potato Soup",
+    summary: "Velvety comfort soup thickened effortlessly with instant mashed potato flakes, broccoli florets, broth, and cheddar.",
+    cuisine: "Vegetarian",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 5,
+    cookMinutes: 12,
+    dietaryTags: ["vegetarian", "gluten-free", "kid-friendly"],
+    ingredients: [
+      { name: "Instant mashed potatoes", quantityNum: 4, unit: "oz pouch", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["mashed potatoes", "idahoan", "instant mashed potatoes"], weight: 5 },
+      { name: "Broccoli florets", quantityNum: 12, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 4 },
+      { name: "Vegetable broth", quantityNum: 32, unit: "oz carton", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["vegetable broth", "broth", "stock"], weight: 4 },
+      { name: "Shredded sharp cheddar", quantityNum: 1.5, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "sharp cheddar", "mexican blend"], weight: 4 },
+      { name: "Sour cream or butter", quantityNum: 0.25, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["sour cream", "butter"], weight: 2 }
+    ],
+    steps: [
+      "Bring vegetable broth to a simmer in a soup pot and cook chopped broccoli florets for 5 minutes until tender.",
+      "Reduce heat to low and whisk in the instant mashed potato flakes until smooth and creamy.",
+      "Remove from heat and stir in sharp cheddar and sour cream until melted; season with black pepper."
+    ],
+    chefTip: "Instant mashed potato pouches replace heavy cream and flour roux for a silky 15-minute soup."
+  },
+  {
+    id: "skillet-shepherds-pie-instant-mash",
+    title: "20-Minute Skillet Turkey Shepherd's Pie",
+    summary: "Savory ground turkey, sweet peppers, and broccoli simmered in broth and crowned with fluffy instant mashed potatoes.",
+    cuisine: "Comfort",
+    primaryProtein: "turkey",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 14,
+    dietaryTags: ["gluten-free", "kid-friendly"],
+    ingredients: [
+      { name: "Ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey"], weight: 5 },
+      { name: "Instant mashed potatoes", quantityNum: 4, unit: "oz pouch", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["mashed potatoes", "idahoan", "instant mashed potatoes"], weight: 5 },
+      { name: "Sweet bell pepper (diced)", quantityNum: 1, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
+      { name: "Broccoli or mixed veggies", quantityNum: 2, unit: "cups", aisle: "Frozen", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 3 },
+      { name: "Chicken broth", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chicken broth", "broth", "stock"], weight: 3 },
+      { name: "Shredded sharp cheddar", quantityNum: 0.75, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "sharp cheddar"], weight: 3 }
+    ],
+    steps: [
+      "Brown ground turkey and diced bell pepper in an oven-safe skillet; stir in chopped broccoli and broth and simmer 4 minutes.",
+      "Prepare instant mashed potatoes in a bowl using hot water and butter per pouch directions.",
+      "Spread the mashed potatoes over the turkey filling, sprinkle with cheddar, and broil 2–3 minutes until golden."
+    ],
+    chefTip: "Pouch mashed potatoes make weeknight shepherd's pie faster than boiling and mashing whole spuds."
+  },
+  {
+    id: "smoked-sausage-loaded-mashed-bowls",
+    title: "Smoked Sausage, Peppers & Loaded Mashed Bowls",
+    summary: "Crisp seared smoked sausage and caramelized bell peppers piled over buttery instant mashed potatoes with cheddar and sour cream.",
+    cuisine: "Comfort",
+    primaryProtein: "sausage",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 14,
+    dietaryTags: ["gluten-free", "kid-friendly"],
+    ingredients: [
+      { name: "Smoked sausage (sliced)", quantityNum: 14, unit: "oz package", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["smoked sausage", "kielbasa"], weight: 5 },
+      { name: "Instant mashed potatoes", quantityNum: 4, unit: "oz pouch", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["mashed potatoes", "idahoan", "instant mashed potatoes"], weight: 5 },
+      { name: "Sweet bell peppers (sliced)", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
+      { name: "Shredded sharp cheddar", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "sharp cheddar"], weight: 3 },
+      { name: "Sour cream", quantityNum: 0.5, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["sour cream"], weight: 2 }
+    ],
+    steps: [
+      "Sear sliced smoked sausage and bell peppers in a skillet over medium-high heat for 8 minutes until browned.",
+      "Prepare instant mashed potatoes per package instructions while the sausage finishes.",
+      "Spoon mashed potatoes into bowls and top with sausage, peppers, cheddar, and a dollop of sour cream."
+    ],
+    chefTip: "Uses both BOGO smoked sausage and instant mashed potatoes in one hearty 20-minute comfort meal."
+  },
+  {
+    id: "meatball-marinara-baked-pasta",
+    title: "Weeknight Baked Meatball & Marinara Pasta",
+    summary: "Tender frozen meatballs simmered in marinara and baked over penne pasta under bubbly melted mozzarella.",
+    cuisine: "Italian",
+    primaryProtein: "beef",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 22,
+    dietaryTags: ["kid-friendly"],
+    ingredients: [
+      { name: "Frozen meatballs", quantityNum: 16, unit: "oz bag", aisle: "Frozen", isPantryStaple: false, matchKeywords: ["meatball", "meatballs"], weight: 5 },
+      { name: "Penne or rigatoni pasta", quantityNum: 16, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["penne", "rigatoni", "pasta"], weight: 4 },
+      { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "tomato sauce", "red pasta sauce"], weight: 4 },
+      { name: "Baby spinach", quantityNum: 2, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 2 },
+      { name: "Shredded mozzarella", quantityNum: 1.5, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "italian blend", "italian cheese"], weight: 3 }
+    ],
+    steps: [
+      "Simmer frozen meatballs in marinara sauce in a covered saucepan for 10 minutes until heated through; boil pasta separately until al dente.",
+      "Toss drained pasta with baby spinach and the meatball marinara in a baking dish.",
+      "Top with mozzarella and bake or broil at 425°F for 6–8 minutes until melted and bubbling."
+    ],
+    chefTip: "Save the second BOGO bag of meatballs for easy meatball subs on sourdough or brioche."
+  },
+  {
+    id: "smoked-sausage-frozen-potato-skillet",
+    title: "Crispy Smoked Sausage & Ore-Ida Potato Skillet",
+    summary: "Golden pan-crisped frozen potatoes tossed with browned smoked sausage, sweet bell peppers, and melted cheddar.",
+    cuisine: "American",
+    primaryProtein: "sausage",
+    baseServings: 4,
+    prepMinutes: 5,
+    cookMinutes: 20,
+    dietaryTags: ["gluten-free", "kid-friendly"],
+    ingredients: [
+      { name: "Frozen diced or shredded potatoes", quantityNum: 24, unit: "oz bag", aisle: "Frozen", isPantryStaple: false, matchKeywords: ["ore ida", "frozen potatoes", "tater tots", "french fries"], weight: 5 },
+      { name: "Smoked sausage (sliced)", quantityNum: 14, unit: "oz package", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["smoked sausage", "kielbasa"], weight: 5 },
+      { name: "Sweet bell peppers (diced)", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
+      { name: "Shredded sharp cheddar", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "sharp cheddar"], weight: 3 },
+      { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 }
+    ],
+    steps: [
+      "Cook frozen potatoes in olive oil in a large nonstick or cast-iron skillet for 10–12 minutes until golden and crisp.",
+      "Add sliced smoked sausage and diced bell peppers; cook 6–8 minutes more until sausage browns and peppers soften.",
+      "Top with sharp cheddar, cover 1 minute to melt, and serve hot."
+    ],
+    chefTip: "Zero peeling or chopping spuds—frozen potatoes go straight from the bag into the skillet."
   }
 ];

@@ -210,6 +210,8 @@ export async function generateGeminiWeeklyMenu(input: {
     "",
     "Planning rules:",
     constraints,
+    "- STRICT PRODUCT-FORM FIDELITY: Every BOGO item in bogoItemsUsed MUST actually be used in its exact product form in that day's ingredients (isBogo: true) and steps. For example, if Idahoan Mashed Potatoes is on BOGO, write a recipe using instant mashed potato flakes/pouches—NEVER peel or boil whole russet potatoes; if Ore-Ida frozen potatoes are on BOGO, cook frozen potatoes; do NOT substitute fresh chicken breasts for breaded sliders or raw tomatoes for ketchup.",
+    "- Every item listed in a day's bogoItemsUsed array must appear in that day's ingredients array with isBogo: true and be explicitly referenced in that day's steps.",
     "- Maximize BOGO value: because BOGO gives 2 units for the price of 1, thoughtfully reuse key BOGO ingredients across 2 different cuisines/dishes in the week so nothing spoils.",
     "- Keep non-BOGO 'filler' ingredients minimal, practical, and shared across multiple recipes where possible.",
     "- Avoid repeating the exact same protein or flavor profile on consecutive nights.",
@@ -233,6 +235,25 @@ export async function generateGeminiWeeklyMenu(input: {
 
   const parsed = WeeklyMenuOutputSchema.parse(JSON.parse(response.text));
 
+  const reconciledDays = parsed.days.map((day) => {
+    const bogoIngredients = day.ingredients.filter((ing) => ing.isBogo);
+    const verifiedUsed = day.bogoItemsUsed.filter((usedName) => {
+      const normUsed = usedName.toLowerCase();
+      return bogoIngredients.some((ing) => {
+        const normIng = ing.name.toLowerCase();
+        return normIng.includes(normUsed) || normUsed.includes(normIng);
+      });
+    });
+
+    return {
+      ...day,
+      bogoItemsUsed:
+        verifiedUsed.length > 0
+          ? verifiedUsed
+          : bogoIngredients.map((ing) => ing.name)
+    };
+  });
+
   return {
     id: randomUUID(),
     createdAt: new Date().toISOString(),
@@ -242,7 +263,7 @@ export async function generateGeminiWeeklyMenu(input: {
     modelUsed: model,
     summary: parsed.summary,
     estimatedBogoCount: parsed.shoppingList.bogo.length,
-    days: parsed.days,
+    days: reconciledDays,
     shoppingList: parsed.shoppingList
   };
 }
