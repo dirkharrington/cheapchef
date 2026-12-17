@@ -78,8 +78,8 @@ export function formatForMarkdown(
 }
 
 /**
- * Google Keep turns plain lines pasted into a List note directly into native checkboxes.
- * Omitting "- [ ]" avoids duplicate literal brackets inside Keep checkboxes.
+ * Formats the shopping list for Google Keep using bold headings and bulleted lists
+ * (both in plain-text Markdown fallback and rich HTML for Google Keep's rich-text editor).
  */
 export function formatForGoogleKeep(
   menu: WeeklyMenu,
@@ -90,7 +90,7 @@ export function formatForGoogleKeep(
   const filler = filterShoppingItems(menu.shoppingList.filler, checkedKeys, uncheckedOnly);
   const pantry = filterShoppingItems(menu.shoppingList.pantry, checkedKeys, uncheckedOnly);
 
-  const blocks: string[] = [];
+  const blocks: string[] = [`**${buildShoppingExportTitle(menu)}**`];
   const costLine = formatCostLine(menu);
   if (costLine) {
     blocks.push(costLine);
@@ -99,18 +99,18 @@ export function formatForGoogleKeep(
   if (bogo.length > 0) {
     blocks.push(
       [
-        "=== PUBLIX BOGO DEALS ===",
-        ...bogo.map((item) => `${item.name} (${item.quantity})${item.dealNote ? ` - ${item.dealNote}` : ""}`)
+        "**Publix BOGO Deals**",
+        ...bogo.map((item) => `• ${item.name} (${item.quantity})${item.dealNote ? ` — ${item.dealNote}` : ""}`)
       ].join("\n")
     );
   }
 
   if (filler.length > 0) {
-    const aisleLines: string[] = ["=== FILLER ITEMS ==="];
+    const aisleLines: string[] = ["**Filler Items (Non-BOGO)**"];
     for (const [aisle, aisleItems] of groupShoppingByAisle(filler)) {
-      aisleLines.push(`[${aisle}]`);
+      aisleLines.push(`**${aisle}**`);
       for (const item of aisleItems) {
-        aisleLines.push(`${item.name} (${item.quantity})`);
+        aisleLines.push(`• ${item.name} (${item.quantity})`);
       }
     }
     blocks.push(aisleLines.join("\n"));
@@ -119,13 +119,59 @@ export function formatForGoogleKeep(
   if (pantry.length > 0) {
     blocks.push(
       [
-        "=== PANTRY CHECK ===",
-        ...pantry.map((item) => `${item.name} (${item.quantity})`)
+        "**Pantry Check**",
+        ...pantry.map((item) => `• ${item.name} (${item.quantity})`)
       ].join("\n")
     );
   }
 
   return blocks.join("\n\n");
+}
+
+export function formatForGoogleKeepHtml(
+  menu: WeeklyMenu,
+  checkedKeys: Record<string, boolean>,
+  uncheckedOnly = false
+): string {
+  const bogo = filterShoppingItems(menu.shoppingList.bogo, checkedKeys, uncheckedOnly);
+  const filler = filterShoppingItems(menu.shoppingList.filler, checkedKeys, uncheckedOnly);
+  const pantry = filterShoppingItems(menu.shoppingList.pantry, checkedKeys, uncheckedOnly);
+
+  const renderBullet = (item: ShoppingListItem) =>
+    `<li>${escapeHtml(item.name)} (${escapeHtml(item.quantity)})${item.dealNote ? ` — ${escapeHtml(item.dealNote)}` : ""}</li>`;
+
+  const parts: string[] = [
+    `<p><strong>${escapeHtml(buildShoppingExportTitle(menu))}</strong></p>`
+  ];
+
+  const costLine = formatCostLine(menu);
+  if (costLine) {
+    parts.push(`<p><em>${escapeHtml(costLine)}</em></p>`);
+  }
+
+  if (bogo.length > 0) {
+    parts.push(
+      `<p><strong>Publix BOGO Deals</strong></p><ul>${bogo.map(renderBullet).join("")}</ul>`
+    );
+  }
+
+  if (filler.length > 0) {
+    const aisleBlocks = groupShoppingByAisle(filler)
+      .map(
+        ([aisle, aisleItems]) =>
+          `<p><strong>${escapeHtml(aisle)}</strong></p><ul>${aisleItems.map(renderBullet).join("")}</ul>`
+      )
+      .join("");
+    parts.push(`<p><strong>Filler Items (Non-BOGO)</strong></p>${aisleBlocks}`);
+  }
+
+  if (pantry.length > 0) {
+    parts.push(
+      `<p><strong>Pantry Check</strong></p><ul>${pantry.map(renderBullet).join("")}</ul>`
+    );
+  }
+
+  return parts.join("");
 }
 
 export function formatForAppleNotesText(

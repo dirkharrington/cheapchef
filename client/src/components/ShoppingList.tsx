@@ -17,6 +17,7 @@ import {
   formatForAppleNotesHtml,
   formatForAppleNotesText,
   formatForGoogleKeep,
+  formatForGoogleKeepHtml,
   formatForMarkdown,
   groupShoppingByAisle,
   makeShoppingItemKey
@@ -111,13 +112,14 @@ export function ShoppingList({
   };
 
   const handleExportGoogleKeep = async () => {
+    const keepHtml = formatForGoogleKeepHtml(menu, checkedKeys, uncheckedOnly);
     const keepText = formatForGoogleKeep(menu, checkedKeys, uncheckedOnly);
-    await navigator.clipboard.writeText(keepText);
-    window.open("https://keep.google.com/#LIST", "_blank", "noopener,noreferrer");
+    await copyRichOrPlain(keepHtml, keepText);
+    window.open("https://keep.google.com/#NOTE", "_blank", "noopener,noreferrer");
     setExportBanner({
       tone: "info",
       message:
-        "Copied checklist for Google Keep & opened keep.google.com — paste (⌘V / Ctrl+V) into your new list!"
+        "Copied bulleted list with bold section headings for Google Keep & opened keep.google.com — paste (⌘V / Ctrl+V) into your new note!"
     });
   };
 
@@ -199,7 +201,7 @@ export function ShoppingList({
               type="button"
               className="btn btn-sm btn-keep"
               onClick={handleExportGoogleKeep}
-              title="Copy checklist and open a new Google Keep list"
+              title="Copy bulleted list with bold section headings and open Google Keep"
             >
               <ListChecks size={15} />
               Google Keep
