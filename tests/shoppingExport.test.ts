@@ -58,18 +58,19 @@ const MOCK_MENU: WeeklyMenu = {
 };
 
 describe("shoppingExport", () => {
-  it("formats Google Keep export with bold headings and bulleted lists in both HTML and text", () => {
+  it("formats Google Keep export with bold headings and explicit bullet lines", () => {
     const html = formatForGoogleKeepHtml(MOCK_MENU, {});
-    expect(html).toContain("<p><strong>Publix BOGO Deals</strong></p><ul><li>Rao&#39;s Marinara &amp; Garlic &lt;Sauce&gt;");
-    expect(html).toContain("<p><strong>Filler Items (Non-BOGO)</strong></p>");
-    expect(html).toContain("<p><strong>Produce</strong></p><ul><li>Fresh Lemon (1 whole)</li></ul>");
-    expect(html).toContain("<p><strong>Pantry Check</strong></p><ul><li>Olive oil (2 tbsp)</li></ul>");
+    expect(html).not.toContain("<ul>");
+    expect(html).toContain("<div><b>Publix BOGO Deals</b></div><div>• Rao&#39;s Marinara &amp; Garlic &lt;Sauce&gt;");
+    expect(html).toContain("<div><b>Filler Items (Non-BOGO)</b></div>");
+    expect(html).toContain("<div><b>Produce</b></div><div>• Fresh Lemon (1 whole)</div>");
+    expect(html).toContain("<div><b>Pantry Check</b></div><div>• Olive oil (2 tbsp)</div>");
 
     const text = formatForGoogleKeep(MOCK_MENU, {});
     expect(text).toContain("Est. Week Total: $42.50 · BOGO Savings: $25.50");
-    expect(text).toContain("**Publix BOGO Deals**\n• Rao's Marinara & Garlic <Sauce>");
-    expect(text).toContain("**Filler Items (Non-BOGO)**\n**Produce**\n• Fresh Lemon (1 whole)");
-    expect(text).toContain("**Pantry Check**\n• Olive oil (2 tbsp)");
+    expect(text).toContain("Publix BOGO Deals\n• Rao's Marinara & Garlic <Sauce>");
+    expect(text).toContain("Filler Items (Non-BOGO)\nProduce\n• Fresh Lemon (1 whole)");
+    expect(text).toContain("Pantry Check\n• Olive oil (2 tbsp)");
   });
 
   it("filters out checked items when uncheckedOnly is true across formats", () => {

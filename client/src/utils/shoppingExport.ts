@@ -78,8 +78,7 @@ export function formatForMarkdown(
 }
 
 /**
- * Formats the shopping list for Google Keep using bold headings and bulleted lists
- * (both in plain-text Markdown fallback and rich HTML for Google Keep's rich-text editor).
+ * Formats the shopping list for Google Keep using clean section headings and bulleted lines.
  */
 export function formatForGoogleKeep(
   menu: WeeklyMenu,
@@ -90,7 +89,7 @@ export function formatForGoogleKeep(
   const filler = filterShoppingItems(menu.shoppingList.filler, checkedKeys, uncheckedOnly);
   const pantry = filterShoppingItems(menu.shoppingList.pantry, checkedKeys, uncheckedOnly);
 
-  const blocks: string[] = [`**${buildShoppingExportTitle(menu)}**`];
+  const blocks: string[] = [buildShoppingExportTitle(menu)];
   const costLine = formatCostLine(menu);
   if (costLine) {
     blocks.push(costLine);
@@ -99,16 +98,16 @@ export function formatForGoogleKeep(
   if (bogo.length > 0) {
     blocks.push(
       [
-        "**Publix BOGO Deals**",
+        "Publix BOGO Deals",
         ...bogo.map((item) => `• ${item.name} (${item.quantity})${item.dealNote ? ` — ${item.dealNote}` : ""}`)
       ].join("\n")
     );
   }
 
   if (filler.length > 0) {
-    const aisleLines: string[] = ["**Filler Items (Non-BOGO)**"];
+    const aisleLines: string[] = ["Filler Items (Non-BOGO)"];
     for (const [aisle, aisleItems] of groupShoppingByAisle(filler)) {
-      aisleLines.push(`**${aisle}**`);
+      aisleLines.push(aisle);
       for (const item of aisleItems) {
         aisleLines.push(`• ${item.name} (${item.quantity})`);
       }
@@ -119,7 +118,7 @@ export function formatForGoogleKeep(
   if (pantry.length > 0) {
     blocks.push(
       [
-        "**Pantry Check**",
+        "Pantry Check",
         ...pantry.map((item) => `• ${item.name} (${item.quantity})`)
       ].join("\n")
     );
@@ -128,6 +127,11 @@ export function formatForGoogleKeep(
   return blocks.join("\n\n");
 }
 
+/**
+ * Google Keep's web editor strips <ul>/<li> tags from pasted HTML while preserving <b>.
+ * Emitting explicit <div>• ...</div> lines under <div><b>...</b></div> ensures both
+ * bold headings and visible bullets survive paste cleanly.
+ */
 export function formatForGoogleKeepHtml(
   menu: WeeklyMenu,
   checkedKeys: Record<string, boolean>,
@@ -138,20 +142,20 @@ export function formatForGoogleKeepHtml(
   const pantry = filterShoppingItems(menu.shoppingList.pantry, checkedKeys, uncheckedOnly);
 
   const renderBullet = (item: ShoppingListItem) =>
-    `<li>${escapeHtml(item.name)} (${escapeHtml(item.quantity)})${item.dealNote ? ` — ${escapeHtml(item.dealNote)}` : ""}</li>`;
+    `<div>• ${escapeHtml(item.name)} (${escapeHtml(item.quantity)})${item.dealNote ? ` — ${escapeHtml(item.dealNote)}` : ""}</div>`;
 
-  const parts: string[] = [
-    `<p><strong>${escapeHtml(buildShoppingExportTitle(menu))}</strong></p>`
+  const sections: string[] = [
+    `<div><b>${escapeHtml(buildShoppingExportTitle(menu))}</b></div>`
   ];
 
   const costLine = formatCostLine(menu);
   if (costLine) {
-    parts.push(`<p><em>${escapeHtml(costLine)}</em></p>`);
+    sections.push(`<div><i>${escapeHtml(costLine)}</i></div>`);
   }
 
   if (bogo.length > 0) {
-    parts.push(
-      `<p><strong>Publix BOGO Deals</strong></p><ul>${bogo.map(renderBullet).join("")}</ul>`
+    sections.push(
+      `<div><b>Publix BOGO Deals</b></div>${bogo.map(renderBullet).join("")}`
     );
   }
 
@@ -159,19 +163,19 @@ export function formatForGoogleKeepHtml(
     const aisleBlocks = groupShoppingByAisle(filler)
       .map(
         ([aisle, aisleItems]) =>
-          `<p><strong>${escapeHtml(aisle)}</strong></p><ul>${aisleItems.map(renderBullet).join("")}</ul>`
+          `<div><b>${escapeHtml(aisle)}</b></div>${aisleItems.map(renderBullet).join("")}`
       )
       .join("");
-    parts.push(`<p><strong>Filler Items (Non-BOGO)</strong></p>${aisleBlocks}`);
+    sections.push(`<div><b>Filler Items (Non-BOGO)</b></div>${aisleBlocks}`);
   }
 
   if (pantry.length > 0) {
-    parts.push(
-      `<p><strong>Pantry Check</strong></p><ul>${pantry.map(renderBullet).join("")}</ul>`
+    sections.push(
+      `<div><b>Pantry Check</b></div>${pantry.map(renderBullet).join("")}`
     );
   }
 
-  return parts.join("");
+  return sections.join("<div><br></div>");
 }
 
 export function formatForAppleNotesText(
