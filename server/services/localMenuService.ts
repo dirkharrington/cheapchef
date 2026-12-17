@@ -12,11 +12,11 @@ import {
 import { RECIPE_CATALOG, type CatalogIngredient, type CatalogRecipe } from "../data/recipeCatalog.js";
 
 const SYNONYM_GROUPS: string[][] = [
-  ["marinara", "pasta sauce", "tomato sauce"],
+  ["marinara", "tomato sauce"],
   ["bell pepper", "peppers", "sweet pepper"],
   ["pasta", "penne", "spaghetti", "rigatoni", "linguine", "fettuccine"],
   ["tortilla", "taco"],
-  ["chicken breast", "chicken", "tenderloin", "thigh"],
+  ["chicken breast", "chicken tenderloin", "chicken thigh"],
   ["ground turkey", "turkey"],
   ["italian sausage", "pork sausage", "sausage"],
   ["russet potatoes", "potatoes", "potato"],
@@ -41,7 +41,7 @@ function expandKeywordVariants(keyword: string): string[] {
   const norm = normalizeText(keyword);
   const variants = new Set<string>([norm]);
   for (const group of SYNONYM_GROUPS) {
-    if (group.some((term) => norm.includes(term) || term.includes(norm))) {
+    if (group.includes(norm)) {
       for (const term of group) {
         variants.add(term);
       }
@@ -71,6 +71,12 @@ function findMatchingBogo(
     if (
       ingredient.aisle === "Produce" &&
       /\b(ketchup|soup|juice|chips|dip|sauce|jam|jelly)\b/.test(bogoText)
+    ) {
+      continue;
+    }
+    if (
+      ingredient.matchKeywords.includes("marinara") &&
+      /\balfredo\b/.test(bogoText)
     ) {
       continue;
     }
