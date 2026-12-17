@@ -1,35 +1,71 @@
 import { useMemo, useState } from "react";
-import { Check, Copy, Printer, RotateCcw } from "lucide-react";
-import type { ShoppingListItem, WeeklyMenu } from "../../../shared/types";
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  FileText,
+  ListChecks,
+  Loader2,
+  Printer,
+  RotateCcw,
+  Share2
+} from "lucide-react";
+import type { WeeklyMenu } from "../../../shared/types";
+import { exportToAppleNotes } from "../api";
+import {
+  buildShoppingExportTitle,
+  formatForAppleNotesHtml,
+  formatForAppleNotesText,
+  formatForGoogleKeep,
+  formatForMarkdown,
+  groupShoppingByAisle,
+  makeShoppingItemKey
+} from "../utils/shoppingExport";
 
 interface ShoppingListProps {
   menu: WeeklyMenu;
   checkedKeys: Record<string, boolean>;
+  appleNotesAvailable?: boolean;
   onToggleKey: (key: string) => void;
   onClearChecks: () => void;
 }
 
-function makeItemKey(kind: string, name: string): string {
-  return `${kind}:${name.toLowerCase()}`;
+interface ExportBannerState {
+  tone: "info" | "warning";
+  message: string;
+  showNotesDeepLink?: boolean;
 }
 
-function groupByAisle(items: ShoppingListItem[]): Array<[string, ShoppingListItem[]]> {
-  const map = new Map<string, ShoppingListItem[]>();
-  for (const item of items) {
-    const list = map.get(item.aisle) ?? [];
-    list.push(item);
-    map.set(item.aisle, list);
+async function copyRichOrPlain(html: string, plainText: string): Promise<void> {
+  if (
+    typeof ClipboardItem !== "undefined" &&
+    typeof navigator.clipboard?.write === "function"
+  ) {
+    try {
+      const item = new ClipboardItem({
+        "text/html": new Blob([html], { type: "text/html" }),
+        "text/plain": new Blob([plainText], { type: "text/plain" })
+      });
+      await navigator.clipboard.write([item]);
+      return;
+    } catch {
+      // Fallback to plain text below
+    }
   }
-  return Array.from(map.entries());
+  await navigator.clipboard.writeText(plainText);
 }
 
 export function ShoppingList({
   menu,
   checkedKeys,
+  appleNotesAvailable = false,
   onToggleKey,
   onClearChecks
 }: ShoppingListProps) {
   const [copied, setCopied] = useState(false);
+  const [uncheckedOnly, setUncheckedOnly] = useState(false);
+  const [exportingNotes, setExportingNotes] = useState(false);
+  const [exportBanner, setExportBanner] = useState<ExportBannerState | null>(null);
 
   const allItems = useMemo(
     () => [
@@ -42,66 +78,191 @@ export function ShoppingList({
 
   const checkedCount = useMemo(
     () =>
-      allItems.filter((item) => checkedKeys[makeItemKey(item.kind, item.name)]).length,
+      allItems.filter((item) => checkedKeys[makeShoppingItemKey(item.kind, item.name)]).length,
     [allItems, checkedKeys]
   );
 
   const fillerByAisle = useMemo(
-    () => groupByAisle(menu.shoppingList.filler),
+    () => groupShoppingByAisle(menu.shoppingList.filler),
     [menu.shoppingList.filler]
   );
 
+  const isAppleDevice = useMemo(
+    () =>
+      typeof navigator !== "undefined" &&
+      /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent),
+    []
+  );
+
+  const canWebShare =
+    typeof navigator !== "undefined" && typeof navigator.share === "function";
+
   const handleCopy = async () => {
-    const formatSection = (title: string, items: ShoppingListItem[]) => {
-      if (items.length === 0) return "";
-      const lines = items.map(
-        (item) =>
-          `- [ ] ${item.name} (${item.quantity})${item.dealNote ? ` — ${item.dealNote}` : ""}`
-      );
-      return `${title}\n${lines.join("\n")}`;
-    };
-
-    const text = [
-      `CheapChef Publix Shopping List (${menu.validRange || "This Week"})`,
-      formatSection("PUBLIX BOGO DEALS", menu.shoppingList.bogo),
-      formatSection("FILLER ITEMS (NON-BOGO)", menu.shoppingList.filler),
-      formatSection("PANTRY CHECK", menu.shoppingList.pantry)
-    ]
-      .filter(Boolean)
-      .join("\n\n");
-
+    const text = formatForMarkdown(menu, checkedKeys, uncheckedOnly);
     await navigator.clipboard.writeText(text);
     setCopied(true);
+    setExportBanner({
+      tone: "info",
+      message: uncheckedOnly
+        ? "Copied unchecked items as a Markdown checklist."
+        : "Copied full shopping list as a Markdown checklist."
+    });
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleExportGoogleKeep = async () => {
+    const keepText = formatForGoogleKeep(menu, checkedKeys, uncheckedOnly);
+    await navigator.clipboard.writeText(keepText);
+    window.open("https://keep.google.com/#LIST", "_blank", "noopener,noreferrer");
+    setExportBanner({
+      tone: "info",
+      message:
+        "Copied checklist for Google Keep & opened keep.google.com — paste (⌘V / Ctrl+V) into your new list!"
+    });
+  };
+
+  const handleExportAppleNotes = async () => {
+    const title = buildShoppingExportTitle(menu);
+    const htmlBody = formatForAppleNotesHtml(menu, checkedKeys, uncheckedOnly);
+    const plainText = formatForAppleNotesText(menu, checkedKeys, uncheckedOnly);
+
+    if (appleNotesAvailable) {
+      setExportingNotes(true);
+      try {
+        await exportToAppleNotes(title, htmlBody);
+        setExportBanner({
+          tone: "info",
+          message: `Created "${title}" directly in Apple Notes!`
+        });
+        return;
+      } catch (error) {
+        await copyRichOrPlain(htmlBody, plainText);
+        const reason =
+          error instanceof Error ? error.message : "Automation permission unavailable";
+        setExportBanner({
+          tone: "warning",
+          message: `Couldn't open Apple Notes directly (${reason}) — copied formatted list to clipboard instead. Open Apple Notes and paste (⌘V)!`,
+          showNotesDeepLink: isAppleDevice
+        });
+        return;
+      } finally {
+        setExportingNotes(false);
+      }
+    }
+
+    await copyRichOrPlain(htmlBody, plainText);
+    setExportBanner({
+      tone: "info",
+      message:
+        "Copied formatted shopping list for Apple Notes — open Notes and paste!",
+      showNotesDeepLink: isAppleDevice
+    });
+  };
+
+  const handleNativeShare = async () => {
+    if (!canWebShare) return;
+    try {
+      await navigator.share({
+        title: buildShoppingExportTitle(menu),
+        text: formatForAppleNotesText(menu, checkedKeys, uncheckedOnly)
+      });
+    } catch {
+      // User dismissed native share sheet
+    }
   };
 
   return (
     <div className="stack">
-      <div className="card no-print" style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "14px 18px" }}>
-        <div>
-          <strong>
-            {checkedCount} of {allItems.length} items checked
-          </strong>
-          <div style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>
-            BOGO deals are separated from non-BOGO filler items and pantry staples.
+      <div className="card no-print export-card">
+        <div className="export-toolbar-top">
+          <div>
+            <strong>
+              {checkedCount} of {allItems.length} items checked
+            </strong>
+            <div style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>
+              Export to Google Keep, Apple Notes, clipboard, or print before heading to Publix.
+            </div>
+          </div>
+
+          <div className="export-toolbar">
+            {checkedCount > 0 && (
+              <button
+                type="button"
+                className={`chip-btn ${uncheckedOnly ? "active" : ""}`}
+                onClick={() => setUncheckedOnly((prev) => !prev)}
+                title="Export or copy only items not yet checked off"
+              >
+                Unchecked only
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn btn-sm btn-keep"
+              onClick={handleExportGoogleKeep}
+              title="Copy checklist and open a new Google Keep list"
+            >
+              <ListChecks size={15} />
+              Google Keep
+              <ExternalLink size={12} />
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-apple"
+              disabled={exportingNotes}
+              onClick={handleExportAppleNotes}
+              title={
+                appleNotesAvailable
+                  ? "Create note directly in Apple Notes"
+                  : "Copy formatted shopping list for Apple Notes"
+              }
+            >
+              {exportingNotes ? (
+                <Loader2 size={15} className="spin" />
+              ) : (
+                <FileText size={15} />
+              )}
+              {exportingNotes ? "Saving..." : "Apple Notes"}
+            </button>
+            {canWebShare && (
+              <button type="button" className="btn btn-sm" onClick={handleNativeShare}>
+                <Share2 size={15} />
+                Share
+              </button>
+            )}
+            <button type="button" className="btn btn-sm" onClick={handleCopy}>
+              {copied ? <Check size={15} /> : <Copy size={15} />}
+              {copied ? "Copied!" : "Copy List"}
+            </button>
+            <button type="button" className="btn btn-sm" onClick={() => window.print()}>
+              <Printer size={15} />
+              Print
+            </button>
+            {checkedCount > 0 && (
+              <button type="button" className="btn btn-sm" onClick={onClearChecks}>
+                <RotateCcw size={15} />
+                Clear Checks
+              </button>
+            )}
           </div>
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <button type="button" className="btn btn-sm" onClick={handleCopy}>
-            {copied ? <Check size={15} /> : <Copy size={15} />}
-            {copied ? "Copied!" : "Copy List"}
-          </button>
-          <button type="button" className="btn btn-sm" onClick={() => window.print()}>
-            <Printer size={15} />
-            Print
-          </button>
-          {checkedCount > 0 && (
-            <button type="button" className="btn btn-sm" onClick={onClearChecks}>
-              <RotateCcw size={15} />
-              Clear Checks
-            </button>
-          )}
-        </div>
+
+        {exportBanner && (
+          <div
+            className={`alert ${exportBanner.tone === "warning" ? "alert-warning" : "alert-info"} export-banner`}
+            role="status"
+          >
+            <div className="alert-content">
+              <span>{exportBanner.message}</span>
+            </div>
+            {exportBanner.showNotesDeepLink && (
+              <div className="alert-actions">
+                <a className="btn btn-sm" href="mobilenotes://">
+                  Open Notes
+                </a>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="shopping-columns">
@@ -114,7 +275,7 @@ export function ShoppingList({
             Grab 2-for-1 packs — meals are planned to use them efficiently.
           </p>
           {menu.shoppingList.bogo.map((item) => {
-            const key = makeItemKey(item.kind, item.name);
+            const key = makeShoppingItemKey(item.kind, item.name);
             const checked = Boolean(checkedKeys[key]);
             return (
               <label key={key} className={`check-row ${checked ? "checked" : ""}`}>
@@ -152,7 +313,7 @@ export function ShoppingList({
               <div key={aisle}>
                 <div className="aisle-heading">{aisle}</div>
                 {aisleItems.map((item) => {
-                  const key = makeItemKey(item.kind, item.name);
+                  const key = makeShoppingItemKey(item.kind, item.name);
                   const checked = Boolean(checkedKeys[key]);
                   return (
                     <label key={key} className={`check-row ${checked ? "checked" : ""}`}>
@@ -184,7 +345,7 @@ export function ShoppingList({
             Staples you likely already have — check before heading to Publix.
           </p>
           {menu.shoppingList.pantry.map((item) => {
-            const key = makeItemKey(item.kind, item.name);
+            const key = makeShoppingItemKey(item.kind, item.name);
             const checked = Boolean(checkedKeys[key]);
             return (
               <label key={key} className={`check-row ${checked ? "checked" : ""}`}>

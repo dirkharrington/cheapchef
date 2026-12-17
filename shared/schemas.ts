@@ -123,3 +123,8 @@ export const WeeklyMenuOutputSchema = z.object({
     pantry: z.array(ShoppingListItemSchema)
   })
 });
+
+export const ExportAppleNotesRequestSchema = z.object({
+  title: z.string().trim().min(1, "Note title is required.").max(200),
+  htmlBody: z.string().trim().min(1, "Note body is required.").max(100000)
+});

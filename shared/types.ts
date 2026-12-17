@@ -152,5 +152,6 @@ export interface GenerateMenuResponse {
 export interface HealthResponse {
   status: "ok";
   geminiAvailable: boolean;
+  appleNotesAvailable: boolean;
   defaultModel: string;
 }

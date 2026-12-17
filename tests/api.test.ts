@@ -13,6 +13,7 @@ describe("CheapChef API", () => {
       defaultModel: expect.any(String)
     });
     expect(typeof res.body.geminiAvailable).toBe("boolean");
+    expect(typeof res.body.appleNotesAvailable).toBe("boolean");
   });
 
   it("GET /api/bogos rejects invalid ZIP codes with 400", async () => {
@@ -74,5 +75,12 @@ describe("CheapChef API", () => {
         preferences: { servings: 4, dietaryTags: [], pantryStaples: [] }
       });
     expect(badRes.status).toBe(400);
+  });
+
+  it("POST /api/export/apple-notes validates empty payloads with 400", async () => {
+    const res = await request(app)
+      .post("/api/export/apple-notes")
+      .send({ title: "", htmlBody: "" });
+    expect(res.status).toBe(400);
   });
 });

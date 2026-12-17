@@ -1003,6 +1003,50 @@ select {
   color: var(--text-muted);
 }
 
+.export-card {
+  padding: 14px 18px;
+}
+
+.export-toolbar-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.export-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.export-banner {
+  margin-top: 12px;
+}
+
+.btn-keep {
+  background: #fef7d6;
+  border-color: #eed47a;
+  color: #5c4500;
+}
+
+.btn-keep:hover:not(:disabled) {
+  background: #fcefa9;
+  border-color: #e2c155;
+}
+
+.btn-apple {
+  background: #f4f4f6;
+  border-color: #d6d6dc;
+  color: #1f2328;
+}
+
+.btn-apple:hover:not(:disabled) {
+  background: #e9e9ee;
+}
+
 .empty-state {
   text-align: center;
   padding: 40px 20px;

@@ -74,14 +74,21 @@ export function App() {
   const [menuNotice, setMenuNotice] = useState<string | undefined>();
   const [menuError, setMenuError] = useState<string | undefined>();
   const [geminiAvailable, setGeminiAvailable] = useState(false);
+  const [appleNotesAvailable, setAppleNotesAvailable] = useState(false);
   const [mode, setMode] = useState<"auto" | "gemini" | "local">("auto");
   const [activeView, setActiveView] = useState<"menu" | "shopping">("menu");
   const [selectedRecipe, setSelectedRecipe] = useState<DayRecipe | null>(null);
 
   useEffect(() => {
     getHealth()
-      .then((res) => setGeminiAvailable(res.geminiAvailable))
-      .catch(() => setGeminiAvailable(false));
+      .then((res) => {
+        setGeminiAvailable(res.geminiAvailable);
+        setAppleNotesAvailable(res.appleNotesAvailable);
+      })
+      .catch(() => {
+        setGeminiAvailable(false);
+        setAppleNotesAvailable(false);
+      });
   }, []);
 
   useEffect(() => {
@@ -342,6 +349,7 @@ export function App() {
               <ShoppingList
                 menu={menu}
                 checkedKeys={checkedKeys}
+                appleNotesAvailable={appleNotesAvailable}
                 onToggleKey={handleToggleCheck}
                 onClearChecks={() => setCheckedKeys({})}
               />

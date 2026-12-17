@@ -27,6 +27,7 @@ export async function getHealth(): Promise<HealthResponse> {
     return {
       status: "ok",
       geminiAvailable: false,
+      appleNotesAvailable: false,
       defaultModel: "local"
     };
   }
@@ -104,4 +105,19 @@ export async function generateMenu(payload: {
     body: JSON.stringify(payload)
   });
   return handleJson<GenerateMenuResponse>(res);
+}
+
+export async function exportToAppleNotes(
+  title: string,
+  htmlBody: string
+): Promise<{ ok: true; title: string }> {
+  if (IS_STATIC_MODE) {
+    throw new Error("Direct Apple Notes creation is only available on the local macOS server.");
+  }
+  const res = await fetch("/api/export/apple-notes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, htmlBody })
+  });
+  return handleJson<{ ok: true; title: string }>(res);
 }

@@ -1,5 +1,9 @@
 import { Router } from "express";
-import { GenerateMenuRequestSchema } from "../../shared/schemas.js";
+import {
+  ExportAppleNotesRequestSchema,
+  GenerateMenuRequestSchema
+} from "../../shared/schemas.js";
+import { createAppleNote, isAppleNotesSupported } from "../services/appleNotesService.js";
 import {
   generateWeeklyMenu,
   getDefaultGeminiModel,
@@ -12,6 +16,7 @@ menuRouter.get("/health", (_req, res) => {
   res.json({
     status: "ok",
     geminiAvailable: isGeminiConfigured(),
+    appleNotesAvailable: isAppleNotesSupported(),
     defaultModel: getDefaultGeminiModel()
   });
 });
@@ -39,6 +44,32 @@ menuRouter.post("/menu/generate", async (req, res) => {
     res.json(result);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Menu generation failed.";
+    res.status(500).json({ error: message });
+  }
+});
+
+menuRouter.post("/export/apple-notes", async (req, res) => {
+  const parsed = ExportAppleNotesRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: parsed.error.issues[0]?.message || "Invalid Apple Notes export payload."
+    });
+    return;
+  }
+
+  if (!isAppleNotesSupported()) {
+    res.status(501).json({
+      error: "Direct Apple Notes creation is only available when running locally on macOS."
+    });
+    return;
+  }
+
+  try {
+    await createAppleNote(parsed.data.title, parsed.data.htmlBody);
+    res.json({ ok: true, title: parsed.data.title });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Failed to create note in Apple Notes.";
     res.status(500).json({ error: message });
   }
 });
