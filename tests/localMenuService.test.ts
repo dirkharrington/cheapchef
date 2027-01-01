@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { DAYS_OF_WEEK, type BogoItem } from "../shared/types.js";
 import { getSampleBogos } from "../server/data/sampleBogos.js";
 import { classifyBogoItem } from "../server/services/bogoParser.js";
-import { generateLocalWeeklyMenu } from "../server/services/localMenuService.js";
+import {
+  generateLocalWeeklyMenu,
+  getSwapCandidatesForDay,
+  swapLocalMenuDay
+} from "../server/services/localMenuService.js";
 
 describe("generateLocalWeeklyMenu", () => {
   it("builds a 7-day menu Monday through Sunday using sample BOGOs", () => {
@@ -135,5 +139,80 @@ describe("generateLocalWeeklyMenu", () => {
         expect(day.bogoItemsUsed).not.toContain(forbidden);
       }
     }
+  });
+
+  it("preserves locked and skipped days during lock-aware regeneration and rotates unlocked days", () => {
+    const bogoItems = getSampleBogos();
+    const preferences = {
+      servings: 4,
+      dietaryTags: [] as string[],
+      pantryStaples: ["olive oil", "garlic"]
+    };
+    const initial = generateLocalWeeklyMenu({ bogoItems, preferences });
+    const preservedDays = [
+      { ...initial.days[0], locked: true },
+      { ...initial.days[3], skipped: true, skipReason: "eating-out" as const }
+    ];
+    const unlockedInitial = initial.days.filter((d) => d.day !== "Monday" && d.day !== "Thursday");
+
+    const rerolled = generateLocalWeeklyMenu({
+      bogoItems,
+      preferences,
+      preservedDays,
+      excludeRecipeIds: unlockedInitial.map((d) => d.recipeId!).filter(Boolean),
+      excludeTitles: unlockedInitial.map((d) => d.title),
+      variationSeed: 2
+    });
+
+    expect(rerolled.days[0].title).toBe(initial.days[0].title);
+    expect(rerolled.days[0].locked).toBe(true);
+    expect(rerolled.days[3].skipped).toBe(true);
+    expect(rerolled.days[3].skipReason).toBe("eating-out");
+
+    const newUnlockedTitles = rerolled.days
+      .filter((d) => d.day !== "Monday" && d.day !== "Thursday")
+      .map((d) => d.title);
+    const oldUnlockedSet = new Set(unlockedInitial.map((d) => d.title));
+    // All 7 titles (including locked Monday) remain distinct
+    expect(new Set(rerolled.days.filter((d) => !d.skipped).map((d) => d.title)).size).toBe(6);
+    // At least most unlocked meals rotated to fresh alternatives
+    const changedCount = newUnlockedTitles.filter((t) => !oldUnlockedSet.has(t)).length;
+    expect(changedCount).toBeGreaterThanOrEqual(4);
+  });
+
+  it("ranks swap candidates without duplicates and cycles cleanly on repeated swaps", () => {
+    const bogoItems = getSampleBogos();
+    const preferences = {
+      servings: 4,
+      dietaryTags: ["vegetarian"],
+      pantryStaples: ["olive oil"]
+    };
+    const base = generateLocalWeeklyMenu({ bogoItems, preferences });
+    const candidates = getSwapCandidatesForDay({
+      menu: base,
+      day: "Tuesday",
+      bogoItems,
+      preferences
+    });
+
+    expect(candidates.length).toBeGreaterThan(0);
+    const activeOtherTitles = new Set(
+      base.days.filter((d) => d.day !== "Tuesday").map((d) => d.title)
+    );
+    for (const c of candidates) {
+      expect(activeOtherTitles.has(c.recipe.title)).toBe(false);
+      expect(c.recipe.title).not.toBe(base.days[1].title);
+    }
+
+    // Swapping with every candidate excluded still succeeds by cycling cleanly
+    const cycled = swapLocalMenuDay({
+      menu: base,
+      day: "Tuesday",
+      bogoItems,
+      preferences,
+      excludeTitles: candidates.map((c) => c.recipe.title)
+    });
+    expect(cycled.swappedDay.title).not.toBe(base.days[1].title);
+    expect(activeOtherTitles.has(cycled.swappedDay.title)).toBe(false);
   });
 });

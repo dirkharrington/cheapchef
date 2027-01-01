@@ -7,6 +7,7 @@ interface MenuControlsProps {
   geminiAvailable: boolean;
   mode: "auto" | "gemini" | "local";
   generating: boolean;
+  hasMenuEdits?: boolean;
   onChangePreferences: (next: MealPlanPreferences) => void;
   onChangeMode: (next: "auto" | "gemini" | "local") => void;
   onGenerate: () => void;
@@ -25,6 +26,7 @@ export function MenuControls({
   geminiAvailable,
   mode,
   generating,
+  hasMenuEdits = false,
   onChangePreferences,
   onChangeMode,
   onGenerate
@@ -128,7 +130,9 @@ export function MenuControls({
             )}
             {generating
               ? "Planning 7 Dinners..."
-              : `Build 7-Day Menu (${selectedBogoCount} BOGOs)`}
+              : hasMenuEdits
+                ? `Build Fresh 7-Day Menu (${selectedBogoCount} BOGOs)`
+                : `Build 7-Day Menu (${selectedBogoCount} BOGOs)`}
           </button>
         </div>
       </div>

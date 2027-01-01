@@ -1,14 +1,21 @@
 import type {
   BogoFetchResponse,
   BogoItem,
+  DayOfWeek,
+  DayRecipe,
   GenerateMenuResponse,
   HealthResponse,
-  MealPlanPreferences
+  MealPlanPreferences,
+  SwapDayResponse,
+  WeeklyMenu
 } from "../../shared/types";
 import { SAMPLE_VALID_RANGE, getSampleBogos } from "../../server/data/sampleBogos";
 import { fetchPublixBogosByZip } from "../../server/services/bogoFetcher";
 import { parsePastedBogos as parsePastedBogosText } from "../../server/services/bogoParser";
-import { generateLocalWeeklyMenu } from "../../server/services/localMenuService";
+import {
+  generateLocalWeeklyMenu,
+  swapLocalMenuDay
+} from "../../server/services/localMenuService";
 
 const IS_STATIC_MODE = import.meta.env.VITE_STATIC_MODE === "true";
 
@@ -89,10 +96,15 @@ export async function generateMenu(payload: {
   zipCode?: string;
   validRange?: string;
   mode?: "auto" | "gemini" | "local";
+  preservedDays?: DayRecipe[];
+  excludeRecipeIds?: string[];
+  excludeTitles?: string[];
+  variationSeed?: number;
 }): Promise<GenerateMenuResponse> {
   if (IS_STATIC_MODE) {
     const selectedCount = payload.bogoItems.filter((item) => item.selected).length;
-    if (selectedCount === 0) {
+    const allPreserved = (payload.preservedDays?.length ?? 0) === 7;
+    if (selectedCount === 0 && !allPreserved) {
       throw new Error("Select at least one BOGO item before generating your weekly menu.");
     }
     return {
@@ -105,6 +117,30 @@ export async function generateMenu(payload: {
     body: JSON.stringify(payload)
   });
   return handleJson<GenerateMenuResponse>(res);
+}
+
+export async function swapMenuDay(payload: {
+  menu: WeeklyMenu;
+  day: DayOfWeek;
+  bogoItems: BogoItem[];
+  preferences: MealPlanPreferences;
+  excludeRecipeIds?: string[];
+  excludeTitles?: string[];
+  mode?: "auto" | "gemini" | "local";
+}): Promise<SwapDayResponse> {
+  if (IS_STATIC_MODE) {
+    const selectedCount = payload.bogoItems.filter((item) => item.selected).length;
+    if (selectedCount === 0) {
+      throw new Error("Select at least one BOGO item before swapping a dinner.");
+    }
+    return swapLocalMenuDay(payload);
+  }
+  const res = await fetch("/api/menu/swap-day", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+  return handleJson<SwapDayResponse>(res);
 }
 
 export async function exportToAppleNotes(

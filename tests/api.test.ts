@@ -83,4 +83,63 @@ describe("CheapChef API", () => {
       .send({ title: "", htmlBody: "" });
     expect(res.status).toBe(400);
   });
+
+  it("POST /api/menu/generate preserves locked/skipped days and POST /api/menu/swap-day replaces one day", async () => {
+    const sampleRes = await request(app).get("/api/bogos/sample");
+    const items = sampleRes.body.items;
+    const preferences = {
+      servings: 4,
+      dietaryTags: [],
+      pantryStaples: ["olive oil", "garlic"]
+    };
+
+    const firstRes = await request(app)
+      .post("/api/menu/generate")
+      .send({ bogoItems: items, preferences, mode: "local" });
+    expect(firstRes.status).toBe(200);
+    const firstMenu = firstRes.body.menu;
+
+    const rerollRes = await request(app)
+      .post("/api/menu/generate")
+      .send({
+        bogoItems: items,
+        preferences,
+        mode: "local",
+        preservedDays: [
+          { ...firstMenu.days[0], locked: true },
+          { ...firstMenu.days[2], skipped: true, skipReason: "leftovers" }
+        ],
+        excludeTitles: [firstMenu.days[1].title],
+        variationSeed: 3
+      });
+    expect(rerollRes.status).toBe(200);
+    expect(rerollRes.body.menu.days[0].title).toBe(firstMenu.days[0].title);
+    expect(rerollRes.body.menu.days[0].locked).toBe(true);
+    expect(rerollRes.body.menu.days[2].skipped).toBe(true);
+    expect(rerollRes.body.menu.days[2].skipReason).toBe("leftovers");
+
+    const swapRes = await request(app)
+      .post("/api/menu/swap-day")
+      .send({
+        menu: firstMenu,
+        day: "Tuesday",
+        bogoItems: items,
+        preferences,
+        mode: "local"
+      });
+    expect(swapRes.status).toBe(200);
+    expect(swapRes.body.swappedDay.day).toBe("Tuesday");
+    expect(swapRes.body.swappedDay.title).not.toBe(firstMenu.days[1].title);
+    expect(swapRes.body.menu.days[1].title).toBe(swapRes.body.swappedDay.title);
+
+    const badSwapRes = await request(app)
+      .post("/api/menu/swap-day")
+      .send({
+        menu: firstMenu,
+        day: "Funday",
+        bogoItems: items,
+        preferences
+      });
+    expect(badSwapRes.status).toBe(400);
+  });
 });
