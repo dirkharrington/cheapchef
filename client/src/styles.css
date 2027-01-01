@@ -1451,9 +1451,581 @@ dialog.swap-dialog::backdrop {
   border-top: 1px solid var(--border);
 }
 
+/* Phase A–D Feature Styles */
+.flyer-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  font-size: 0.85rem;
+}
+
+.flyer-switcher-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.inline-add-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.inline-add-bar .input:first-child {
+  flex: 1;
+  min-width: 200px;
+}
+
+.inline-price-input {
+  width: 118px;
+}
+
+.bogo-name-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  margin: 0 0 4px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.bogo-price-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.bogo-price-btn:hover {
+  border-color: var(--green);
+}
+
+.bogo-price-editor {
+  width: 82px;
+  padding: 2px 6px;
+  font-size: 0.78rem;
+  border: 1px solid var(--green);
+  border-radius: 6px;
+}
+
+@media (min-width: 820px) {
+  .controls-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .control-group-budget {
+    grid-column: span 2;
+  }
+}
+
+.budget-control-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.budget-control-row .segmented button {
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+
+.budget-input {
+  width: 108px;
+  padding: 8px 10px;
+  font-size: 0.88rem;
+}
+
+.pantry-toggle-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pref-sub-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  align-items: center;
+}
+
+.inline-tag-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.input-compact {
+  padding: 5px 9px;
+  font-size: 0.84rem;
+  width: 170px;
+}
+
+.tag-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.chip-exclude {
+  background: var(--error-bg);
+  border-color: var(--error-border);
+  color: var(--error-text);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pantry-editor {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pantry-editor .chip-btn.active {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.budget-meter-wrap {
+  margin-top: 10px;
+  max-width: 360px;
+}
+
+.budget-meter-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.budget-under {
+  color: var(--green-dark);
+  font-weight: 600;
+}
+
+.budget-over {
+  color: var(--error-text);
+  font-weight: 700;
+}
+
+.budget-meter {
+  width: 100%;
+  height: 12px;
+}
+
+/* Single-row scrollable view tabs with non-color aria-selected indicator */
+.view-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+
+.view-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.view-tab {
+  position: relative;
+  flex: none;
+  white-space: nowrap;
+}
+
+.view-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 3px;
+  border-block-end: 2px solid #fff;
+  border-radius: 2px;
+}
+
+/* Shopping List enhancements */
+.cart-summary-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 240px;
+}
+
+.cart-summary-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cart-progress,
+.cook-progress {
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.cart-progress::-webkit-progress-bar,
+.cook-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.cart-progress::-webkit-progress-value,
+.cook-progress::-webkit-progress-value {
+  background: var(--green);
+  border-radius: 999px;
+  transition: inline-size 0.25s ease;
+}
+
+.cart-progress::-moz-progress-bar,
+.cook-progress::-moz-progress-bar {
+  background: var(--green);
+  border-radius: 999px;
+}
+
+.section-cost-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.check-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.check-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.item-cost-pill {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+.check-row-actionable {
+  justify-content: space-between;
+  align-items: center;
+  cursor: default;
+}
+
+.check-label-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.btn-have-it {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-have-it:hover {
+  border-color: var(--green);
+  color: var(--green-dark);
+  background: var(--green-soft);
+}
+
+.extras-section {
+  border-color: var(--border);
+}
+
+.extras-add-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.extras-add-form .input:first-child {
+  flex: 1;
+  min-width: 200px;
+}
+
+.extras-qty-input {
+  width: 90px;
+}
+
+.extras-list {
+  margin-top: 8px;
+}
+
+/* Favorite buttons */
+.icon-btn.fav-btn[aria-pressed="true"],
+.icon-btn.fav-btn[aria-pressed="true"]:hover,
+.icon-btn.fav-btn[aria-pressed="true"]:focus-visible,
+.btn-favorite-active {
+  background: #fdeeee;
+  border-color: #e8b1b1;
+  color: #b42318;
+}
+
+/* Native Recipe & History Dialogs + Cook Mode */
+dialog.recipe-dialog,
+dialog.history-dialog {
+  width: min(720px, calc(100vw - 24px));
+  max-height: 90vh;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgba(18, 28, 21, 0.28);
+}
+
+dialog.recipe-dialog:modal,
+dialog.history-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.recipe-dialog::backdrop,
+dialog.history-dialog::backdrop {
+  background: rgba(18, 28, 21, 0.56);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.recipe-dialog-inner {
+  padding: 24px;
+  max-height: calc(90vh - 2px);
+  overflow-y: auto;
+}
+
+.recipe-section-heading {
+  font-size: 1.05rem;
+  margin-bottom: 10px;
+}
+
+.cook-steps-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.cook-progress {
+  margin-bottom: 12px;
+}
+
+.cook-check-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  cursor: pointer;
+}
+
+.cook-check-label input[type="checkbox"] {
+  margin-top: 4px;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--green);
+  flex-shrink: 0;
+}
+
+.cook-checked {
+  opacity: 0.58;
+}
+
+.cook-checked .ingredient-main span,
+.cook-step-done .cook-check-label span {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.cook-mode-steps {
+  list-style: none;
+  padding-left: 0;
+}
+
+.cook-mode-steps li {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.timer-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.timer-chip-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.timer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--green-border);
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.timer-chip.running {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: #9b430e;
+}
+
+.timer-chip.done {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.timer-chip-label {
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.timer-reset-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+/* Prep Guide */
+.prep-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 16px;
+}
+
+.prep-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.prep-item {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.prep-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 0.9rem;
+}
+
+.prep-item-text {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.prep-callout {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #0b5d7a;
+  background: #e6f4f9;
+  border: 1px solid #b3dce9;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.prep-empty-note {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.history-current {
+  border-color: var(--green);
+  background: #f5fbf7;
+}
+
 @media print {
   .no-print,
-  dialog.swap-dialog {
+  dialog.swap-dialog,
+  dialog.recipe-dialog,
+  dialog.history-dialog {
     display: none !important;
   }
 

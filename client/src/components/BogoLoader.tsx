@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { AlertTriangle, ClipboardPaste, Loader2, MapPin, RefreshCw, Sparkles } from "lucide-react";
+import { AlertTriangle, ClipboardPaste, Loader2, MapPin, Newspaper, RefreshCw, Sparkles } from "lucide-react";
+import type { PublixFlyerSummary } from "../../../shared/types";
 
 type LoaderTab = "zip" | "paste" | "sample";
 
@@ -8,9 +9,11 @@ interface BogoLoaderProps {
   loading: boolean;
   storeName?: string;
   validRange?: string;
+  availableFlyers?: PublixFlyerSummary[];
+  activeFlyerId?: string;
   notice?: string;
   error?: string;
-  onFetchZip: (zip: string, refresh?: boolean) => void;
+  onFetchZip: (zip: string, refresh?: boolean, flyerId?: string) => void;
   onParsePaste: (rawText: string) => void;
   onLoadSample: () => void;
 }
@@ -27,6 +30,8 @@ export function BogoLoader({
   loading,
   storeName,
   validRange,
+  availableFlyers = [],
+  activeFlyerId,
   notice,
   error,
   onFetchZip,
@@ -119,7 +124,7 @@ export function BogoLoader({
               type="button"
               className="btn"
               disabled={loading || zipInput.length !== 5}
-              onClick={() => onFetchZip(zipInput, true)}
+              onClick={() => onFetchZip(zipInput, true, activeFlyerId)}
               title="Bypass cache and fetch fresh deals"
             >
               <RefreshCw size={15} />
@@ -143,6 +148,32 @@ export function BogoLoader({
               </button>
             ))}
           </div>
+
+          {availableFlyers.length > 1 && (
+            <div className="flyer-switcher" role="group" aria-label="Publix circulars">
+              <span className="flyer-switcher-label">
+                <Newspaper size={14} />
+                Circular:
+              </span>
+              {availableFlyers.map((flyer) => {
+                const isActive = flyer.id === activeFlyerId;
+                return (
+                  <button
+                    key={flyer.id}
+                    type="button"
+                    className={`chip-btn ${isActive ? "active" : ""}`}
+                    aria-pressed={isActive}
+                    disabled={loading}
+                    onClick={() => onFetchZip(zipInput || zipCode, false, flyer.id)}
+                  >
+                    {flyer.name}
+                    {flyer.isSneakPeek ? " · Sneak Peek" : ""}
+                    {flyer.validRange ? ` (${flyer.validRange})` : ""}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 

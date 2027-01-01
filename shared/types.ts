@@ -57,10 +57,19 @@ export interface BogoItem {
   selected: boolean;
 }
 
+export interface PublixFlyerSummary {
+  id: string;
+  name: string;
+  validRange?: string;
+  isSneakPeek?: boolean;
+}
+
 export interface BogoFetchResponse {
   zipCode?: string;
   storeName?: string;
   validRange?: string;
+  activeFlyerId?: string;
+  availableFlyers?: PublixFlyerSummary[];
   source: BogoSource;
   notice?: string;
   items: BogoItem[];
@@ -71,6 +80,10 @@ export interface MealPlanPreferences {
   dietaryTags: string[];
   maxPrepMinutes?: number;
   pantryStaples: string[];
+  excludedIngredients?: string[];
+  weeklyBudget?: number;
+  favoriteRecipeIds?: string[];
+  hiddenRecipeIds?: string[];
 }
 
 export type PriceSource = "circular" | "estimated" | "pantry";
@@ -134,6 +147,18 @@ export interface ShoppingListItem {
   kind: "bogo" | "filler" | "pantry";
   usedInDays: DayOfWeek[];
   dealNote?: string;
+  estimatedCost?: number;
+  bogoSavings?: number;
+}
+
+export interface CustomShoppingItem {
+  id: string;
+  name: string;
+  quantity: string;
+  aisle: ShoppingAisle;
+  estimatedCost?: number;
+  isBogo?: boolean;
+  dealNote?: string;
 }
 
 export interface WeeklyCostSummary {
@@ -159,6 +184,7 @@ export interface WeeklyMenu {
     bogo: ShoppingListItem[];
     filler: ShoppingListItem[];
     pantry: ShoppingListItem[];
+    custom?: CustomShoppingItem[];
   };
 }
 

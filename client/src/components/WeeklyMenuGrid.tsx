@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Clock,
   GripVertical,
+  Heart,
   Loader2,
   Lock,
   RefreshCw,
@@ -19,8 +20,10 @@ import { DAYS_OF_WEEK, type DayOfWeek, type DayRecipe, type SkipReason } from ".
 interface WeeklyMenuGridProps {
   days: DayRecipe[];
   swappingDay: DayOfWeek | null;
+  favoriteRecipeIds?: string[];
   onSelectRecipe: (recipe: DayRecipe) => void;
   onToggleLock: (day: DayOfWeek) => void;
+  onToggleFavorite?: (recipeId: string, title: string) => void;
   onToggleSkip: (day: DayOfWeek, reason?: SkipReason) => void;
   onChangeSkipReason: (day: DayOfWeek, reason: SkipReason) => void;
   onQuickSwap: (day: DayOfWeek) => void;
@@ -46,8 +49,10 @@ function getSkipMeta(reason?: SkipReason) {
 export function WeeklyMenuGrid({
   days,
   swappingDay,
+  favoriteRecipeIds = [],
   onSelectRecipe,
   onToggleLock,
+  onToggleFavorite,
   onToggleSkip,
   onChangeSkipReason,
   onQuickSwap,
@@ -69,6 +74,7 @@ export function WeeklyMenuGrid({
         const cost = recipe.costBreakdown;
         const isLocked = Boolean(recipe.locked && !recipe.skipped);
         const isSkipped = Boolean(recipe.skipped);
+        const isFavorite = Boolean(recipe.recipeId && favoriteRecipeIds.includes(recipe.recipeId));
         const isSwapping = swappingDay === recipe.day;
         const isFirst = idx === 0;
         const isLast = idx === days.length - 1;
@@ -174,6 +180,18 @@ export function WeeklyMenuGrid({
                   >
                     <ChevronRight size={14} />
                   </button>
+                  {!isSkipped && onToggleFavorite && recipe.recipeId && (
+                    <button
+                      type="button"
+                      className="icon-btn fav-btn"
+                      aria-pressed={isFavorite}
+                      onClick={() => onToggleFavorite(recipe.recipeId!, recipe.title)}
+                      aria-label={`Favorite ${recipe.title}`}
+                      title={isFavorite ? "Remove from favorites" : "Favorite this recipe"}
+                    >
+                      <Heart size={14} fill={isFavorite ? "currentColor" : "none"} />
+                    </button>
+                  )}
                   {!isSkipped && (
                     <button
                       type="button"

@@ -1,6 +1,7 @@
 import {
   DAYS_OF_WEEK,
   type BogoItem,
+  type CustomShoppingItem,
   type DayOfWeek,
   type DayRecipe,
   type RecipeIngredient,
@@ -10,7 +11,13 @@ import {
   type WeeklyMenu
 } from "../../shared/types.js";
 import { classifyBogoItem, normalizeItemKey } from "./bogoParser.js";
-import { summarizeDayCost, summarizeWeeklyCost } from "./pricingService.js";
+import {
+  estimatePortionFraction,
+  roundCurrency,
+  summarizeDayCost,
+  summarizeWeeklyCost
+} from "./pricingService.js";
+import { combineIngredientAmounts, parseSingleAmount } from "./quantityMath.js";
 
 export const AISLE_ORDER: ShoppingAisle[] = [
   "Meat & Seafood",
@@ -98,9 +105,15 @@ export function resolveBogoItemForIngredient(
   return bestMatch;
 }
 
-function summarizeQuantities(quantities: string[]): string {
-  if (quantities.length === 1) return quantities[0];
-  return `${quantities.length} recipes (${quantities.slice(0, 2).join(" + ")}${quantities.length > 2 ? "…" : ""})`;
+function estimatePortionFromAmount(amount: string): number {
+  const parsed = parseSingleAmount(amount);
+  if (parsed.kind === "pack") {
+    return estimatePortionFraction(parsed.count, parsed.baseLabel);
+  }
+  if (parsed.kind === "scalar") {
+    return estimatePortionFraction(parsed.value, parsed.unit);
+  }
+  return 1;
 }
 
 export function rebuildWeeklyMenuDerivedState(
@@ -131,6 +144,8 @@ export function rebuildWeeklyMenuDerivedState(
       aisle: ShoppingAisle;
       priceText?: string;
       usedInDays: Set<DayOfWeek>;
+      estimatedCost: number;
+      bogoSavings: number;
     }
   >();
   const fillerMap = new Map<
@@ -140,6 +155,8 @@ export function rebuildWeeklyMenuDerivedState(
       aisle: ShoppingAisle;
       usedInDays: Set<DayOfWeek>;
       quantities: string[];
+      estimatedCost: number;
+      bogoSavings: number;
     }
   >();
   const pantryMap = new Map<
@@ -149,6 +166,8 @@ export function rebuildWeeklyMenuDerivedState(
       aisle: ShoppingAisle;
       usedInDays: Set<DayOfWeek>;
       quantities: string[];
+      estimatedCost: number;
+      bogoSavings: number;
     }
   >();
 
@@ -167,9 +186,13 @@ export function rebuildWeeklyMenuDerivedState(
             ? mapCategoryToAisle(matchedBogo.category)
             : (ing.aisle ?? inferIngredientAisle(canonicalName)),
           priceText: matchedBogo?.priceText,
-          usedInDays: new Set<DayOfWeek>()
+          usedInDays: new Set<DayOfWeek>(),
+          estimatedCost: 0,
+          bogoSavings: 0
         };
         existing.usedInDays.add(dayEntry.day);
+        existing.estimatedCost += ing.finalCost ?? 0;
+        existing.bogoSavings += ing.bogoSavings ?? 0;
         bogoShoppingMap.set(mapKey, existing);
       } else if (ing.isPantryStaple) {
         const displayName = stripPrepNote(ing.name) || ing.name;
@@ -178,10 +201,14 @@ export function rebuildWeeklyMenuDerivedState(
           name: displayName,
           aisle: ing.aisle ?? inferIngredientAisle(displayName),
           usedInDays: new Set<DayOfWeek>(),
-          quantities: []
+          quantities: [],
+          estimatedCost: 0,
+          bogoSavings: 0
         };
         existing.usedInDays.add(dayEntry.day);
         existing.quantities.push(ing.amount);
+        existing.estimatedCost += ing.finalCost ?? 0;
+        existing.bogoSavings += ing.bogoSavings ?? 0;
         pantryMap.set(key, existing);
       } else {
         const displayName = stripPrepNote(ing.name) || ing.name;
@@ -190,10 +217,14 @@ export function rebuildWeeklyMenuDerivedState(
           name: displayName,
           aisle: ing.aisle ?? inferIngredientAisle(displayName),
           usedInDays: new Set<DayOfWeek>(),
-          quantities: []
+          quantities: [],
+          estimatedCost: 0,
+          bogoSavings: 0
         };
         existing.usedInDays.add(dayEntry.day);
         existing.quantities.push(ing.amount);
+        existing.estimatedCost += ing.finalCost ?? 0;
+        existing.bogoSavings += ing.bogoSavings ?? 0;
         fillerMap.set(key, existing);
       }
     }
@@ -217,7 +248,9 @@ export function rebuildWeeklyMenuDerivedState(
         dealNote:
           usedDays.length >= 2
             ? `BOGO · used across ${usedDays.length} dinners`
-            : entry.priceText || "Buy 1 Get 1 Free"
+            : entry.priceText || "Buy 1 Get 1 Free",
+        estimatedCost: roundCurrency(entry.estimatedCost),
+        bogoSavings: roundCurrency(entry.bogoSavings)
       };
     })
     .sort((a, b) => b.usedInDays.length - a.usedInDays.length);
@@ -225,20 +258,24 @@ export function rebuildWeeklyMenuDerivedState(
   const fillerList: ShoppingListItem[] = Array.from(fillerMap.values())
     .map((entry) => ({
       name: entry.name,
-      quantity: summarizeQuantities(entry.quantities),
+      quantity: combineIngredientAmounts(entry.quantities),
       aisle: entry.aisle,
       kind: "filler" as const,
-      usedInDays: orderDays(entry.usedInDays)
+      usedInDays: orderDays(entry.usedInDays),
+      estimatedCost: roundCurrency(entry.estimatedCost),
+      bogoSavings: roundCurrency(entry.bogoSavings)
     }))
     .sort((a, b) => AISLE_ORDER.indexOf(a.aisle) - AISLE_ORDER.indexOf(b.aisle));
 
   const pantryList: ShoppingListItem[] = Array.from(pantryMap.values())
     .map((entry) => ({
       name: entry.name,
-      quantity: summarizeQuantities(entry.quantities),
+      quantity: combineIngredientAmounts(entry.quantities),
       aisle: entry.aisle,
       kind: "pantry" as const,
-      usedInDays: orderDays(entry.usedInDays)
+      usedInDays: orderDays(entry.usedInDays),
+      estimatedCost: roundCurrency(entry.estimatedCost),
+      bogoSavings: roundCurrency(entry.bogoSavings)
     }))
     .sort((a, b) => AISLE_ORDER.indexOf(a.aisle) - AISLE_ORDER.indexOf(b.aisle));
 
@@ -267,7 +304,8 @@ export function rebuildWeeklyMenuDerivedState(
     shoppingList: {
       bogo: bogoList,
       filler: fillerList,
-      pantry: pantryList
+      pantry: pantryList,
+      custom: menu.shoppingList.custom ?? []
     }
   };
 }
@@ -394,6 +432,118 @@ export function restoreAllSkippedDays(
   return rebuildWeeklyMenuDerivedState(updated, bogoItems);
 }
 
+export function markIngredientAsPantry(
+  menu: WeeklyMenu,
+  ingredientName: string,
+  bogoItems: BogoItem[]
+): WeeklyMenu {
+  const targetKey = normalizeItemKey(stripPrepNote(ingredientName));
+  if (!targetKey) return menu;
+
+  const updatedDays = menu.days.map((day) => {
+    let changed = false;
+    const nextIngredients = day.ingredients.map((ing) => {
+      if (ing.isBogo || ing.isPantryStaple) return ing;
+      const ingKey = normalizeItemKey(stripPrepNote(ing.name));
+      if (ingKey === targetKey || ingKey.includes(targetKey)) {
+        changed = true;
+        return {
+          ...ing,
+          isPantryStaple: true,
+          regularCost: 0,
+          finalCost: 0,
+          bogoSavings: 0,
+          priceSource: "pantry" as const
+        };
+      }
+      return ing;
+    });
+    if (!changed) return day;
+    return {
+      ...day,
+      ingredients: nextIngredients,
+      costBreakdown: summarizeDayCost(nextIngredients, day.servings)
+    };
+  });
+
+  return rebuildWeeklyMenuDerivedState({ ...menu, days: updatedDays }, bogoItems);
+}
+
+export function repriceMenuWithBogos(
+  menu: WeeklyMenu,
+  bogoItems: BogoItem[]
+): WeeklyMenu {
+  const updatedDays = menu.days.map((day) => {
+    let changed = false;
+    const nextIngredients = day.ingredients.map((ing) => {
+      if (!ing.isBogo || ing.isPantryStaple) return ing;
+      const matchedBogo = resolveBogoItemForIngredient(ing, bogoItems);
+      if (
+        !matchedBogo ||
+        typeof matchedBogo.price !== "number" ||
+        !Number.isFinite(matchedBogo.price) ||
+        matchedBogo.price <= 0
+      ) {
+        return ing;
+      }
+      const portion = estimatePortionFromAmount(ing.amount);
+      const regularCost = roundCurrency(matchedBogo.price * portion);
+      const bogoSavings = roundCurrency(regularCost * 0.5);
+      const finalCost = roundCurrency(Math.max(0, regularCost - bogoSavings));
+      changed = true;
+      return {
+        ...ing,
+        bogoItemId: matchedBogo.id,
+        bogoItemName: matchedBogo.name,
+        regularCost,
+        finalCost,
+        bogoSavings,
+        priceSource: "circular" as const
+      };
+    });
+    if (!changed) return day;
+    return {
+      ...day,
+      ingredients: nextIngredients,
+      costBreakdown: summarizeDayCost(nextIngredients, day.servings)
+    };
+  });
+
+  return rebuildWeeklyMenuDerivedState(
+    { ...menu, days: updatedDays },
+    bogoItems,
+    { preserveSummary: true }
+  );
+}
+
+export function addCustomShoppingItem(
+  menu: WeeklyMenu,
+  item: CustomShoppingItem
+): WeeklyMenu {
+  const existing = menu.shoppingList.custom ?? [];
+  return {
+    ...menu,
+    shoppingList: {
+      ...menu.shoppingList,
+      custom: [...existing, item]
+    }
+  };
+}
+
+export function removeCustomShoppingItem(
+  menu: WeeklyMenu,
+  itemId: string
+): WeeklyMenu {
+  const existing = menu.shoppingList.custom ?? [];
+  return {
+    ...menu,
+    shoppingList: {
+      ...menu.shoppingList,
+      custom: existing.filter((i) => i.id !== itemId)
+    }
+  };
+}
+
 export function pruneCheckedKeys(
   checkedKeys: Record<string, boolean>,
   menu: WeeklyMenu
@@ -405,6 +555,9 @@ export function pruneCheckedKeys(
     ...menu.shoppingList.pantry
   ]) {
     validKeys.add(`${item.kind}:${item.name.toLowerCase()}`);
+  }
+  for (const custom of menu.shoppingList.custom ?? []) {
+    validKeys.add(`custom:${custom.name.toLowerCase()}`);
   }
 
   const next: Record<string, boolean> = {};

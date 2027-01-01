@@ -3,10 +3,14 @@ import { DAYS_OF_WEEK, type BogoItem, type WeeklyMenu } from "../shared/types.js
 import { getSampleBogos } from "../server/data/sampleBogos.js";
 import { generateLocalWeeklyMenu, getSwapCandidatesForDay } from "../server/services/localMenuService.js";
 import {
+  addCustomShoppingItem,
+  markIngredientAsPantry,
   moveDayByOffset,
   pruneCheckedKeys,
   rebuildWeeklyMenuDerivedState,
+  removeCustomShoppingItem,
   replaceDayRecipe,
+  repriceMenuWithBogos,
   restoreAllSkippedDays,
   setSkipReason,
   swapDaySlots,
@@ -191,5 +195,58 @@ describe("menuEditorService", () => {
       base
     );
     expect(pruned).toEqual({ [survivorKey]: true });
+  });
+
+  it("marks filler items as pantry staples, reprices BOGOs with shelf overrides, and preserves custom items", () => {
+    const bogos = getSampleBogos();
+    const base = makeBaseMenu(bogos);
+
+    const withCustom = addCustomShoppingItem(base, {
+      id: "c1",
+      name: "Whole Milk",
+      quantity: "1 gal",
+      aisle: "Dairy & Eggs",
+      estimatedCost: 4.5
+    });
+    expect(withCustom.shoppingList.custom).toHaveLength(1);
+
+    // Custom item survives skip/rebuild edits and contributes valid shopping key
+    const skippedWithCustom = toggleSkipDay(withCustom, "Monday", bogos, "eating-out");
+    expect(skippedWithCustom.shoppingList.custom).toHaveLength(1);
+    expect(
+      pruneCheckedKeys({ "custom:whole milk": true }, skippedWithCustom)
+    ).toEqual({ "custom:whole milk": true });
+
+    const removedCustom = removeCustomShoppingItem(skippedWithCustom, "c1");
+    expect(removedCustom.shoppingList.custom).toHaveLength(0);
+
+    // Mark a filler ingredient as pantry (if present) and verify cost drops & moves to pantry
+    const targetFiller = base.shoppingList.filler[0];
+    if (targetFiller) {
+      const moved = markIngredientAsPantry(base, targetFiller.name, bogos);
+      expect(moved.shoppingList.filler.some((i) => i.name === targetFiller.name)).toBe(false);
+      expect(
+        moved.shoppingList.pantry.some(
+          (i) => i.name.toLowerCase() === targetFiller.name.toLowerCase()
+        )
+      ).toBe(true);
+      expect(moved.costSummary.totalEstimatedCost).toBeLessThanOrEqual(
+        base.costSummary.totalEstimatedCost
+      );
+    }
+
+    // Override shelf price on the first BOGO used in the menu
+    const firstBogoUsedName = base.shoppingList.bogo[0].name;
+    const overriddenBogos = bogos.map((item) =>
+      item.name === firstBogoUsedName
+        ? { ...item, price: 20, priceText: "BOGO · $20.00" }
+        : item
+    );
+    const repriced = repriceMenuWithBogos(base, overriddenBogos);
+    const shoppingEntry = repriced.shoppingList.bogo.find((i) => i.name === firstBogoUsedName);
+    expect(shoppingEntry?.estimatedCost).toBeGreaterThan(0);
+    expect(repriced.costSummary.totalEstimatedCost).not.toBe(
+      base.costSummary.totalEstimatedCost
+    );
   });
 });

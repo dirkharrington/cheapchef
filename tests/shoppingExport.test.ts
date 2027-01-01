@@ -124,4 +124,30 @@ describe("shoppingExport", () => {
     expect(plain).not.toMatch(/·[^·\n]*\bMon\b/);
     expect(formatForAppleNotesHtml(edited, {})).toContain(`$${expectedTotal}`);
   });
+
+  it("includes custom extras and non-dinner BOGOs in all shopping export formats", () => {
+    const withCustom = {
+      ...MOCK_MENU,
+      shoppingList: {
+        ...MOCK_MENU.shoppingList,
+        custom: [
+          {
+            id: "c1",
+            name: "Tide Pods",
+            quantity: "1 deal (Get 2nd free)",
+            aisle: "Other" as const,
+            isBogo: true,
+            dealNote: "BOGO · $12.99"
+          }
+        ]
+      }
+    };
+
+    expect(formatForGoogleKeep(withCustom, {})).toContain("Tide Pods");
+    expect(formatForGoogleKeep(withCustom, {})).toContain(toUnicodeBold("Extras & Household"));
+    expect(formatForMarkdown(withCustom, {})).toContain("EXTRAS & HOUSEHOLD");
+    expect(formatForMarkdown(withCustom, {})).toContain("Tide Pods");
+    expect(formatForAppleNotesText(withCustom, {})).toContain("Extras & Household");
+    expect(formatForAppleNotesHtml(withCustom, {})).toContain("Extras &amp; Household");
+  });
 });

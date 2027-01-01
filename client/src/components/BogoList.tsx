@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, Search, Tag } from "lucide-react";
+import { useMemo, useState, type FormEvent } from "react";
+import { ChevronDown, ChevronUp, Pencil, Plus, Search, Tag } from "lucide-react";
 import type { BogoCategory, BogoItem } from "../../../shared/types";
 
 interface BogoListProps {
@@ -7,6 +7,8 @@ interface BogoListProps {
   onToggleItem: (id: string) => void;
   onSelectCookingOnly: () => void;
   onClearSelection: () => void;
+  onAddCustomBogo: (name: string, price: number | null) => void;
+  onUpdateBogoPrice: (id: string, price: number | null) => void;
 }
 
 const CATEGORY_LABELS: Record<"all" | BogoCategory, string> = {
@@ -27,12 +29,19 @@ export function BogoList({
   items,
   onToggleItem,
   onSelectCookingOnly,
-  onClearSelection
+  onClearSelection,
+  onAddCustomBogo,
+  onUpdateBogoPrice
 }: BogoListProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [cookingOnly, setCookingOnly] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState<"all" | BogoCategory>("all");
   const [query, setQuery] = useState("");
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newPrice, setNewPrice] = useState("");
+  const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
+  const [priceDraft, setPriceDraft] = useState("");
 
   const selectedCount = useMemo(
     () => items.filter((item) => item.selected).length,
@@ -63,6 +72,34 @@ export function BogoList({
 
   if (items.length === 0) return null;
 
+  const handleAddSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const cleaned = newName.trim();
+    if (cleaned.length < 2) return;
+    const parsedPrice = newPrice.trim() ? Number(newPrice) : null;
+    const validPrice =
+      parsedPrice !== null && Number.isFinite(parsedPrice) && parsedPrice > 0
+        ? parsedPrice
+        : null;
+    onAddCustomBogo(cleaned, validPrice);
+    setNewName("");
+    setNewPrice("");
+    setShowAddForm(false);
+  };
+
+  const commitPriceEdit = (id: string) => {
+    const trimmed = priceDraft.trim();
+    if (!trimmed) {
+      onUpdateBogoPrice(id, null);
+    } else {
+      const parsed = Number(trimmed);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        onUpdateBogoPrice(id, parsed);
+      }
+    }
+    setEditingPriceId(null);
+  };
+
   return (
     <section className="card no-print">
       <div className="section-header" style={{ marginBottom: collapsed ? 0 : 14 }}>
@@ -71,7 +108,7 @@ export function BogoList({
           <div>
             <h2>Pick Your BOGO Ingredients</h2>
             <div style={{ fontSize: "0.86rem", color: "var(--text-muted)" }}>
-              {selectedCount} of {items.length} deals selected for your menu
+              {selectedCount} of {items.length} deals selected · Click any price to override shelf price
             </div>
           </div>
         </div>
@@ -114,6 +151,15 @@ export function BogoList({
             </div>
 
             <div className="bogo-filters">
+              <button
+                type="button"
+                className={`btn btn-sm ${showAddForm ? "btn-locked-active" : ""}`}
+                onClick={() => setShowAddForm((prev) => !prev)}
+                aria-expanded={showAddForm}
+              >
+                <Plus size={14} />
+                Add Deal
+              </button>
               <button type="button" className="btn btn-sm" onClick={onSelectCookingOnly}>
                 Select Cooking Deals
               </button>
@@ -122,6 +168,44 @@ export function BogoList({
               </button>
             </div>
           </div>
+
+          {showAddForm && (
+            <form className="inline-add-bar" onSubmit={handleAddSubmit}>
+              <input
+                type="text"
+                className="input"
+                placeholder="Deal name (e.g., GreenWise Chicken Thighs)"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                aria-label="Custom BOGO item name"
+                autoFocus
+              />
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                className="input inline-price-input"
+                placeholder="Price ($)"
+                value={newPrice}
+                onChange={(e) => setNewPrice(e.target.value)}
+                aria-label="Optional regular shelf price in dollars"
+              />
+              <button
+                type="submit"
+                className="btn btn-sm btn-primary"
+                disabled={newName.trim().length < 2}
+              >
+                Add BOGO
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setShowAddForm(false)}
+              >
+                Cancel
+              </button>
+            </form>
+          )}
 
           <div className="category-pills">
             {availableCategories.map((cat) => (
@@ -142,36 +226,82 @@ export function BogoList({
             </p>
           ) : (
             <div className="bogo-grid">
-              {filteredItems.map((item) => (
-                <label
-                  key={item.id}
-                  className={`bogo-card ${item.selected ? "selected" : ""}`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={item.selected}
-                    onChange={() => onToggleItem(item.id)}
-                  />
-                  {item.imageUrl && (
-                    <img
-                      src={item.imageUrl}
-                      alt=""
-                      className="bogo-thumb"
-                      loading="lazy"
+              {filteredItems.map((item) => {
+                const isEditingPrice = editingPriceId === item.id;
+                return (
+                  <div
+                    key={item.id}
+                    className={`bogo-card ${item.selected ? "selected" : ""}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={item.selected}
+                      onChange={() => onToggleItem(item.id)}
+                      aria-label={`Select ${item.name}`}
                     />
-                  )}
-                  <div className="bogo-meta">
-                    <div className="bogo-name">{item.name}</div>
-                    <div className="bogo-sub">
-                      <span className="bogo-tag deal">
-                        <Tag size={10} style={{ marginRight: 3, verticalAlign: "middle" }} />
-                        {item.priceText || "BOGO"}
-                      </span>
-                      <span className="bogo-tag">{item.category}</span>
+                    {item.imageUrl && (
+                      <img
+                        src={item.imageUrl}
+                        alt=""
+                        className="bogo-thumb"
+                        loading="lazy"
+                      />
+                    )}
+                    <div className="bogo-meta">
+                      <button
+                        type="button"
+                        className="bogo-name-btn"
+                        onClick={() => onToggleItem(item.id)}
+                      >
+                        {item.name}
+                      </button>
+                      <div className="bogo-sub">
+                        {isEditingPrice ? (
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0.01"
+                            className="bogo-price-editor"
+                            value={priceDraft}
+                            placeholder="0.00"
+                            aria-label={`Edit shelf price for ${item.name}`}
+                            autoFocus
+                            onChange={(e) => setPriceDraft(e.target.value)}
+                            onBlur={() => commitPriceEdit(item.id)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                commitPriceEdit(item.id);
+                              } else if (e.key === "Escape") {
+                                setEditingPriceId(null);
+                              }
+                            }}
+                          />
+                        ) : (
+                          <button
+                            type="button"
+                            className="bogo-tag deal bogo-price-btn"
+                            title="Click to edit shelf price"
+                            onClick={() => {
+                              setEditingPriceId(item.id);
+                              setPriceDraft(
+                                typeof item.price === "number" && item.price > 0
+                                  ? item.price.toFixed(2)
+                                  : ""
+                              );
+                            }}
+                          >
+                            <Tag size={10} />
+                            {item.priceText || "BOGO"}
+                            <Pencil size={9} />
+                          </button>
+                        )}
+                        <span className="bogo-tag">{item.category}</span>
+                      </div>
                     </div>
                   </div>
-                </label>
-              ))}
+                );
+              })}
             </div>
           )}
         </>
