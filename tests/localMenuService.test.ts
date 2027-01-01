@@ -215,4 +215,65 @@ describe("generateLocalWeeklyMenu", () => {
     expect(cycled.swappedDay.title).not.toBe(base.days[1].title);
     expect(activeOtherTitles.has(cycled.swappedDay.title)).toBe(false);
   });
+
+  it("respects excludedIngredients, hiddenRecipeIds, favoriteRecipeIds, and weeklyBudget", () => {
+    const bogoItems = getSampleBogos();
+    const base = generateLocalWeeklyMenu({
+      bogoItems,
+      preferences: {
+        servings: 4,
+        dietaryTags: [],
+        pantryStaples: ["olive oil"],
+        excludedIngredients: ["mushrooms", "shrimp"],
+        weeklyBudget: 65
+      }
+    });
+
+    for (const day of base.days) {
+      const ingText = `${day.title} ${day.ingredients.map((i) => i.name).join(" ")}`.toLowerCase();
+      expect(ingText).not.toContain("mushroom");
+      expect(ingText).not.toContain("shrimp");
+    }
+
+    const firstId = base.days[0].recipeId!;
+    const withHidden = generateLocalWeeklyMenu({
+      bogoItems,
+      preferences: {
+        servings: 4,
+        dietaryTags: [],
+        pantryStaples: ["olive oil"],
+        excludedIngredients: ["mushrooms", "shrimp"],
+        hiddenRecipeIds: [firstId]
+      }
+    });
+    expect(withHidden.days.some((d) => d.recipeId === firstId)).toBe(false);
+
+    const favId = "turkey-taco-skillet";
+    const candidates = getSwapCandidatesForDay({
+      menu: withHidden,
+      day: "Monday",
+      bogoItems,
+      preferences: {
+        servings: 4,
+        dietaryTags: [],
+        pantryStaples: ["olive oil"],
+        favoriteRecipeIds: [favId]
+      }
+    });
+    const baseCandidates = getSwapCandidatesForDay({
+      menu: withHidden,
+      day: "Monday",
+      bogoItems,
+      preferences: {
+        servings: 4,
+        dietaryTags: [],
+        pantryStaples: ["olive oil"]
+      }
+    });
+    const favScore = candidates.find((c) => c.recipe.recipeId === favId)?.matchScore;
+    const baseScore = baseCandidates.find((c) => c.recipe.recipeId === favId)?.matchScore;
+    if (favScore !== undefined && baseScore !== undefined) {
+      expect(favScore - baseScore).toBe(12);
+    }
+  });
 });

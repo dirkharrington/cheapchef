@@ -1,4 +1,4 @@
-import type { BogoFetchResponse, BogoItem } from "../../shared/types.js";
+import type { BogoFetchResponse, BogoItem, PublixFlyerSummary } from "../../shared/types.js";
 import { classifyBogoItem, isBogoText, normalizeItemKey, slugifyId } from "./bogoParser.js";
 
 const FLIPP_BASE = "https://backflipp.wishabi.com/flipp";
@@ -77,22 +77,76 @@ function extractArray<T>(payload: unknown, keys: string[]): T[] {
   return [];
 }
 
-function pickPublixFlyer(flyers: FlippFlyer[]): FlippFlyer | undefined {
+function isFlyerSneakPeek(flyer: FlippFlyer, nowMs: number): boolean {
+  if (/sneak\s*peek|preview|next\s*week|upcoming/i.test(flyer.name ?? "")) {
+    return true;
+  }
+  if (flyer.valid_from) {
+    const startMs = Date.parse(flyer.valid_from);
+    if (Number.isFinite(startMs) && startMs > nowMs + 6 * 60 * 60 * 1000) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function listPublixFlyers(
+  flyers: FlippFlyer[],
+  nowMs = Date.now()
+): Array<{ raw: FlippFlyer; summary: PublixFlyerSummary }> {
   const publixFlyers = flyers.filter((flyer) => {
     const merchant = `${flyer.merchant ?? ""} ${flyer.merchant_name ?? ""} ${flyer.name ?? ""}`;
-    return /publix/i.test(merchant);
+    return /publix/i.test(merchant) && flyer.id !== undefined && flyer.id !== null;
   });
-  if (publixFlyers.length === 0) return undefined;
+  if (publixFlyers.length === 0) return [];
 
   const nonSpecialty = publixFlyers.filter(
     (f) => !/\b(liquor|pharmacy|catering|aprons|espa[nñ]ol|spanish)\b/i.test(f.name ?? "")
   );
   const candidates = nonSpecialty.length > 0 ? nonSpecialty : publixFlyers;
-  return (
-    candidates.find((f) => /^weekly\s*ad$/i.test((f.name ?? "").trim())) ??
-    candidates.find((f) => /weekly\s*ad/i.test(f.name ?? "")) ??
-    candidates[0]
-  );
+
+  const rank = (f: FlippFlyer): number => {
+    const name = (f.name ?? "").trim();
+    const sneakPeek = isFlyerSneakPeek(f, nowMs);
+    if (/^weekly\s*ad$/i.test(name) && !sneakPeek) return 0;
+    if (/weekly\s*ad/i.test(name) && !sneakPeek) return 1;
+    if (sneakPeek) return 2;
+    if (/extra\s*savings/i.test(name)) return 3;
+    return 4;
+  };
+
+  return [...candidates]
+    .sort((a, b) => rank(a) - rank(b))
+    .map((raw) => {
+      const isSneakPeek = isFlyerSneakPeek(raw, nowMs);
+      return {
+        raw,
+        summary: {
+          id: String(raw.id),
+          name: (raw.name ?? "Weekly Ad").trim() || "Weekly Ad",
+          validRange: formatDateRange(raw.valid_from, raw.valid_to),
+          isSneakPeek: isSneakPeek || undefined
+        }
+      };
+    });
+}
+
+function pickPublixFlyer(
+  flyers: FlippFlyer[],
+  flyerId?: string
+): {
+  selected?: FlippFlyer;
+  availableFlyers: PublixFlyerSummary[];
+} {
+  const listed = listPublixFlyers(flyers);
+  const availableFlyers = listed.map((item) => item.summary);
+  if (listed.length === 0) {
+    return { selected: undefined, availableFlyers: [] };
+  }
+  const selected =
+    (flyerId ? listed.find((item) => item.summary.id === flyerId)?.raw : undefined) ??
+    listed[0].raw;
+  return { selected, availableFlyers };
 }
 
 function parsePrice(raw: string | number | null | undefined): number | null {
@@ -213,15 +267,16 @@ async function fetchJson(url: string, fetchImpl: typeof fetch): Promise<unknown>
 
 export async function fetchPublixBogosByZip(
   zipCode: string,
-  options: { refresh?: boolean; fetchImpl?: typeof fetch } = {}
+  options: { refresh?: boolean; flyerId?: string; fetchImpl?: typeof fetch } = {}
 ): Promise<BogoFetchResponse> {
   const trimmedZip = zipCode.trim();
   if (!/^\d{5}$/.test(trimmedZip)) {
     throw new Error("ZIP code must be a 5-digit US postal code.");
   }
 
+  const cacheKey = `${trimmedZip}:${options.flyerId ?? "default"}`;
   if (!options.refresh) {
-    const cached = bogoCache.get(trimmedZip);
+    const cached = bogoCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       return cached.data;
     }
@@ -233,11 +288,15 @@ export async function fetchPublixBogosByZip(
     const flyersUrl = `${FLIPP_BASE}/flyers?locale=en-us&postal_code=${encodeURIComponent(trimmedZip)}`;
     const flyersPayload = await fetchJson(flyersUrl, fetchImpl);
     const flyers = extractArray<FlippFlyer>(flyersPayload, ["flyers"]);
-    const publixFlyer = pickPublixFlyer(flyers);
+    const { selected: publixFlyer, availableFlyers } = pickPublixFlyer(
+      flyers,
+      options.flyerId
+    );
 
     let items: BogoItem[] = [];
     let validRange: string | undefined;
     let storeName = "Publix";
+    const activeFlyerId = publixFlyer?.id !== undefined ? String(publixFlyer.id) : undefined;
 
     if (publixFlyer?.id) {
       storeName = publixFlyer.merchant || publixFlyer.merchant_name || "Publix";
@@ -283,6 +342,8 @@ export async function fetchPublixBogosByZip(
         zipCode: trimmedZip,
         storeName,
         validRange,
+        activeFlyerId,
+        availableFlyers: availableFlyers.length > 0 ? availableFlyers : undefined,
         source: "flipp",
         items: [],
         notice:
@@ -295,11 +356,13 @@ export async function fetchPublixBogosByZip(
       zipCode: trimmedZip,
       storeName,
       validRange,
+      activeFlyerId,
+      availableFlyers: availableFlyers.length > 0 ? availableFlyers : undefined,
       source: "flipp",
       items
     };
 
-    bogoCache.set(trimmedZip, {
+    bogoCache.set(cacheKey, {
       expiresAt: Date.now() + CACHE_TTL_MS,
       data: result
     });

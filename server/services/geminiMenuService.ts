@@ -254,11 +254,18 @@ function reconcileGeminiDay(
 }
 
 function formatConstraints(preferences: MealPlanPreferences): string {
+  const excluded = preferences.excludedIngredients ?? [];
   return [
     `Servings per dinner: ${preferences.servings}`,
     preferences.dietaryTags.length > 0
       ? `Strict dietary requirements: ${preferences.dietaryTags.join(", ")}`
       : "Dietary requirements: None",
+    excluded.length > 0
+      ? `Ingredients to strictly avoid / exclude: ${excluded.join(", ")}`
+      : "Ingredients to avoid: None",
+    preferences.weeklyBudget
+      ? `Target weekly grocery budget (total for active meals): under $${preferences.weeklyBudget.toFixed(2)}`
+      : "Weekly budget target: Optimize for high BOGO value",
     preferences.maxPrepMinutes
       ? `Target total time per meal: ${preferences.maxPrepMinutes} minutes or less`
       : "Target total time per meal: Practical weeknight cooking (20–45 minutes)",

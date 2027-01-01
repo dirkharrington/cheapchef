@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Clock, Loader2, Search, Sparkles, Tag, X } from "lucide-react";
+import { Clock, Heart, Loader2, Search, Sparkles, Tag, X } from "lucide-react";
 import type { DayOfWeek, DayRecipe, SwapCandidate } from "../../../shared/types";
 
 interface SwapRecipeModalProps {
   targetDay: DayOfWeek | null;
   currentRecipe: DayRecipe | null;
   candidates: SwapCandidate[];
+  favoriteRecipeIds?: string[];
   geminiAvailable: boolean;
   mode: "auto" | "gemini" | "local";
   swappingWithAi: boolean;
@@ -24,6 +25,7 @@ export function SwapRecipeModal({
   targetDay,
   currentRecipe,
   candidates,
+  favoriteRecipeIds = [],
   geminiAvailable,
   mode,
   swappingWithAi,
@@ -36,6 +38,7 @@ export function SwapRecipeModal({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
   const [quickOnly, setQuickOnly] = useState(false);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
 
   // Sync native <dialog> open state via showModal() / close()
   useEffect(() => {
@@ -45,6 +48,7 @@ export function SwapRecipeModal({
     if (targetDay) {
       setQuery("");
       setQuickOnly(false);
+      setFavoritesOnly(false);
       if (!dialog.open) {
         dialog.showModal();
       }
@@ -87,10 +91,15 @@ export function SwapRecipeModal({
     };
   }, []);
 
+  const favoriteSet = useMemo(() => new Set(favoriteRecipeIds), [favoriteRecipeIds]);
+
   const filteredCandidates = useMemo(() => {
     const q = query.trim().toLowerCase();
     return candidates.filter((cand) => {
       if (quickOnly && cand.recipe.totalMinutes > 30) return false;
+      if (favoritesOnly && !(cand.recipe.recipeId && favoriteSet.has(cand.recipe.recipeId))) {
+        return false;
+      }
       if (!q) return true;
       const haystack = [
         cand.recipe.title,
@@ -104,7 +113,7 @@ export function SwapRecipeModal({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [candidates, query, quickOnly]);
+  }, [candidates, query, quickOnly, favoritesOnly, favoriteSet]);
 
   const showAiButton = geminiAvailable && mode !== "local";
 
@@ -162,9 +171,12 @@ export function SwapRecipeModal({
           <div className="swap-filter-chips">
             <button
               type="button"
-              className={`chip-btn ${!quickOnly ? "active" : ""}`}
-              aria-pressed={!quickOnly}
-              onClick={() => setQuickOnly(false)}
+              className={`chip-btn ${!quickOnly && !favoritesOnly ? "active" : ""}`}
+              aria-pressed={!quickOnly && !favoritesOnly}
+              onClick={() => {
+                setQuickOnly(false);
+                setFavoritesOnly(false);
+              }}
             >
               All Times
             </button>
@@ -176,6 +188,17 @@ export function SwapRecipeModal({
             >
               ≤ 30m
             </button>
+            {favoriteRecipeIds.length > 0 && (
+              <button
+                type="button"
+                className={`chip-btn ${favoritesOnly ? "active" : ""}`}
+                aria-pressed={favoritesOnly}
+                onClick={() => setFavoritesOnly((prev) => !prev)}
+              >
+                <Heart size={12} style={{ marginRight: 3, verticalAlign: "-1px" }} />
+                Favorites
+              </button>
+            )}
             <button
               type="button"
               className={`chip-btn ${showAllCatalog ? "active" : ""}`}

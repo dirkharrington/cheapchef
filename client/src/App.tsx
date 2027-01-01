@@ -1,8 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
   CalendarDays,
+  CalendarPlus,
+  Check,
+  History,
+  Link2,
   Loader2,
   Lock,
+  PackageCheck,
   RefreshCw,
   RotateCcw,
   ShoppingCart,
@@ -13,17 +18,25 @@ import {
 } from "lucide-react";
 import type {
   BogoItem,
+  CustomShoppingItem,
   DayOfWeek,
   DayRecipe,
   MealPlanPreferences,
+  PublixFlyerSummary,
   SkipReason,
   WeeklyMenu
 } from "../../shared/types";
+import { classifyBogoItem, slugifyId } from "../../server/services/bogoParser";
 import { getSwapCandidatesForDay } from "../../server/services/localMenuService";
 import {
+  addCustomShoppingItem,
+  mapCategoryToAisle,
+  markIngredientAsPantry,
   moveDayByOffset,
   pruneCheckedKeys,
+  removeCustomShoppingItem,
   replaceDayRecipe,
+  repriceMenuWithBogos,
   restoreAllSkippedDays,
   setSkipReason,
   swapDaySlots,
@@ -42,10 +55,14 @@ import {
 import { BogoList } from "./components/BogoList";
 import { BogoLoader } from "./components/BogoLoader";
 import { MenuControls } from "./components/MenuControls";
+import { MenuHistoryModal } from "./components/MenuHistoryModal";
+import { PrepGuide } from "./components/PrepGuide";
 import { RecipeModal } from "./components/RecipeModal";
 import { ShoppingList } from "./components/ShoppingList";
 import { SwapRecipeModal } from "./components/SwapRecipeModal";
 import { WeeklyMenuGrid } from "./components/WeeklyMenuGrid";
+import { downloadMenuCalendarIcs } from "./utils/calendarExport";
+import { decodeMenuFromShareHash, encodeMenuToShareHash } from "./utils/menuShare";
 
 const STORAGE_KEYS = {
   zip: "cheapchef:zip",
@@ -53,17 +70,34 @@ const STORAGE_KEYS = {
   meta: "cheapchef:meta",
   prefs: "cheapchef:prefs",
   menu: "cheapchef:menu",
-  checks: "cheapchef:checks"
+  checks: "cheapchef:checks",
+  history: "cheapchef:history"
 };
 
 const MAX_UNDO_HISTORY = 15;
+const MAX_SAVED_MENUS = 10;
+
+const DEFAULT_PANTRY_STAPLES = ["olive oil", "salt", "pepper", "garlic", "butter"];
 
 const DEFAULT_PREFS: MealPlanPreferences = {
   servings: 4,
   dietaryTags: [],
   maxPrepMinutes: undefined,
-  pantryStaples: ["olive oil", "salt", "pepper", "garlic", "butter"]
+  pantryStaples: [...DEFAULT_PANTRY_STAPLES],
+  excludedIngredients: [],
+  favoriteRecipeIds: [],
+  hiddenRecipeIds: []
 };
+
+type ActiveView = "menu" | "shopping" | "prep";
+const VIEW_ORDER: ActiveView[] = ["menu", "shopping", "prep"];
+
+interface StoreMetaState {
+  storeName?: string;
+  validRange?: string;
+  availableFlyers?: PublixFlyerSummary[];
+  activeFlyerId?: string;
+}
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -82,18 +116,21 @@ export function App() {
   const [bogoItems, setBogoItems] = useState<BogoItem[]>(() =>
     readStorage(STORAGE_KEYS.bogos, [])
   );
-  const [storeMeta, setStoreMeta] = useState<{
-    storeName?: string;
-    validRange?: string;
-  }>(() => readStorage(STORAGE_KEYS.meta, {}));
-  const [preferences, setPreferences] = useState<MealPlanPreferences>(() =>
-    readStorage(STORAGE_KEYS.prefs, DEFAULT_PREFS)
+  const [storeMeta, setStoreMeta] = useState<StoreMetaState>(() =>
+    readStorage(STORAGE_KEYS.meta, {})
   );
+  const [preferences, setPreferences] = useState<MealPlanPreferences>(() => ({
+    ...DEFAULT_PREFS,
+    ...readStorage<Partial<MealPlanPreferences>>(STORAGE_KEYS.prefs, {})
+  }));
   const [menu, setMenu] = useState<WeeklyMenu | null>(() =>
     readStorage(STORAGE_KEYS.menu, null)
   );
   const [checkedKeys, setCheckedKeys] = useState<Record<string, boolean>>(() =>
     readStorage(STORAGE_KEYS.checks, {})
+  );
+  const [savedMenus, setSavedMenus] = useState<WeeklyMenu[]>(() =>
+    readStorage(STORAGE_KEYS.history, [])
   );
 
   const [loadingBogos, setLoadingBogos] = useState(false);
@@ -102,6 +139,9 @@ export function App() {
   const [swappingDay, setSwappingDay] = useState<DayOfWeek | null>(null);
   const [swapPickerDay, setSwapPickerDay] = useState<DayOfWeek | null>(null);
   const [showAllCatalogInPicker, setShowAllCatalogInPicker] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [sharedMenuPreview, setSharedMenuPreview] = useState<WeeklyMenu | null>(null);
   const [menuHistory, setMenuHistory] = useState<WeeklyMenu[]>([]);
   const [seenTitlesByDay, setSeenTitlesByDay] = useState<Partial<Record<DayOfWeek, string[]>>>({});
   const [rerollSeed, setRerollSeed] = useState(1);
@@ -114,7 +154,7 @@ export function App() {
   const [geminiAvailable, setGeminiAvailable] = useState(false);
   const [appleNotesAvailable, setAppleNotesAvailable] = useState(false);
   const [mode, setMode] = useState<"auto" | "gemini" | "local">("auto");
-  const [activeView, setActiveView] = useState<"menu" | "shopping">("menu");
+  const [activeView, setActiveView] = useState<ActiveView>("menu");
   const [selectedRecipe, setSelectedRecipe] = useState<DayRecipe | null>(null);
 
   useEffect(() => {
@@ -127,6 +167,18 @@ export function App() {
         setGeminiAvailable(false);
         setAppleNotesAvailable(false);
       });
+  }, []);
+
+  // Load shared menu preview if URL contains #plan=...
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const hash = window.location.hash;
+    if (!hash.startsWith("#plan=")) return;
+    decodeMenuFromShareHash(hash).then((decoded) => {
+      if (decoded) {
+        setSharedMenuPreview(decoded);
+      }
+    });
   }, []);
 
   useEffect(() => {
@@ -153,17 +205,33 @@ export function App() {
     localStorage.setItem(STORAGE_KEYS.checks, JSON.stringify(checkedKeys));
   }, [checkedKeys]);
 
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(savedMenus));
+  }, [savedMenus]);
+
   const selectedBogoCount = useMemo(
     () => bogoItems.filter((item) => item.selected).length,
     [bogoItems]
   );
+
+  const selectedNonDinnerBogos = useMemo(() => {
+    if (!menu) return [];
+    const usedNames = new Set([
+      ...menu.shoppingList.bogo.map((i) => i.name.toLowerCase()),
+      ...(menu.shoppingList.custom ?? []).map((i) => i.name.toLowerCase())
+    ]);
+    return bogoItems.filter(
+      (item) => item.selected && !item.isCookingIngredient && !usedNames.has(item.name.toLowerCase())
+    );
+  }, [bogoItems, menu]);
 
   const totalShoppingCount = useMemo(() => {
     if (!menu) return 0;
     return (
       menu.shoppingList.bogo.length +
       menu.shoppingList.filler.length +
-      menu.shoppingList.pantry.length
+      menu.shoppingList.pantry.length +
+      (menu.shoppingList.custom?.length ?? 0)
     );
   }, [menu]);
 
@@ -189,6 +257,9 @@ export function App() {
 
   const hasMenuEdits = menuStats.lockedCount > 0 || menuStats.skippedCount > 0;
 
+  const favoriteRecipeIds = preferences.favoriteRecipeIds ?? [];
+  const hiddenRecipeIds = preferences.hiddenRecipeIds ?? [];
+
   const swapCandidates = useMemo(() => {
     if (!menu || !swapPickerDay) return [];
     return getSwapCandidatesForDay({
@@ -210,6 +281,13 @@ export function App() {
     requestAnimationFrame(() => setStatusAnnouncement(message));
   };
 
+  const archiveMenu = (nextMenu: WeeklyMenu) => {
+    setSavedMenus((prev) => [
+      nextMenu,
+      ...prev.filter((m) => m.id !== nextMenu.id)
+    ].slice(0, MAX_SAVED_MENUS));
+  };
+
   const commitMenuEdit = (nextMenu: WeeklyMenu, announcement: string) => {
     if (menu) {
       setMenuHistory((prev) => [...prev.slice(-(MAX_UNDO_HISTORY - 1)), menu]);
@@ -225,15 +303,20 @@ export function App() {
     announce(announcement);
   };
 
-  const handleFetchZip = async (zip: string, refresh = false) => {
+  const handleFetchZip = async (zip: string, refresh = false, flyerId?: string) => {
     setLoadingBogos(true);
     setBogoError(undefined);
     setBogoNotice(undefined);
     setZipCode(zip);
     try {
-      const data = await fetchBogosByZip(zip, refresh);
+      const data = await fetchBogosByZip(zip, refresh, flyerId);
       setBogoItems(data.items);
-      setStoreMeta({ storeName: data.storeName, validRange: data.validRange });
+      setStoreMeta({
+        storeName: data.storeName,
+        validRange: data.validRange,
+        availableFlyers: data.availableFlyers,
+        activeFlyerId: data.activeFlyerId
+      });
       setBogoNotice(data.notice);
     } catch (err) {
       setBogoError(err instanceof Error ? err.message : "Failed to fetch Publix BOGOs.");
@@ -288,6 +371,44 @@ export function App() {
     setBogoItems((prev) => prev.map((item) => ({ ...item, selected: false })));
   };
 
+  const handleAddCustomBogo = (name: string, price: number | null) => {
+    const { category, isCookingIngredient } = classifyBogoItem(name);
+    const newItem: BogoItem = {
+      id: slugifyId("custom", name, Date.now()),
+      name,
+      price,
+      priceText: price !== null ? `BOGO · $${price.toFixed(2)}` : "BOGO",
+      saleStory: "Buy 1 Get 1 Free",
+      category,
+      isCookingIngredient,
+      source: "manual",
+      selected: true
+    };
+    setBogoItems((prev) => [newItem, ...prev]);
+    announce(`Added custom BOGO deal: ${name}.`);
+  };
+
+  const handleUpdateBogoPrice = (id: string, price: number | null) => {
+    const nextBogos = bogoItems.map((item) => {
+      if (item.id !== id) return item;
+      return {
+        ...item,
+        price,
+        priceText: price !== null ? `BOGO · $${price.toFixed(2)}` : "BOGO"
+      };
+    });
+    setBogoItems(nextBogos);
+    if (menu) {
+      const repriced = repriceMenuWithBogos(menu, nextBogos);
+      commitMenuEdit(
+        repriced,
+        price !== null
+          ? `Updated shelf price to $${price.toFixed(2)} and recalculated totals.`
+          : "Cleared custom shelf price."
+      );
+    }
+  };
+
   const handleGenerateMenu = async () => {
     setGeneratingMenu(true);
     setMenuError(undefined);
@@ -301,6 +422,7 @@ export function App() {
         mode
       });
       setMenu(res.menu);
+      archiveMenu(res.menu);
       setMenuHistory([]);
       setSeenTitlesByDay({});
       setRerollSeed(1);
@@ -341,9 +463,17 @@ export function App() {
         excludeTitles: unlockedDays.map((d) => d.title),
         variationSeed: nextSeed
       });
+      const preservedCustom = menu.shoppingList.custom ?? [];
+      const mergedMenu =
+        preservedCustom.length > 0
+          ? {
+              ...res.menu,
+              shoppingList: { ...res.menu.shoppingList, custom: preservedCustom }
+            }
+          : res.menu;
       setMenuNotice(res.fallbackNotice);
       commitMenuEdit(
-        res.menu,
+        mergedMenu,
         `Rerolled ${unlockedDays.length} unlocked ${unlockedDays.length === 1 ? "dinner" : "dinners"} while keeping locked and skipped nights.`
       );
     } catch (err) {
@@ -448,6 +578,142 @@ export function App() {
     commitMenuEdit(nextMenu, `Replaced ${day} dinner with ${recipe.title}.`);
   };
 
+  const handleToggleFavorite = (recipeId: string, title: string) => {
+    const exists = favoriteRecipeIds.includes(recipeId);
+    const nextFavs = exists
+      ? favoriteRecipeIds.filter((id) => id !== recipeId)
+      : [...favoriteRecipeIds, recipeId];
+    setPreferences((prev) => ({ ...prev, favoriteRecipeIds: nextFavs }));
+    announce(exists ? `Removed ${title} from favorites.` : `Added ${title} to favorites.`);
+  };
+
+  const handleToggleHidden = (recipeId: string, title: string) => {
+    const exists = hiddenRecipeIds.includes(recipeId);
+    const nextHidden = exists
+      ? hiddenRecipeIds.filter((id) => id !== recipeId)
+      : [...hiddenRecipeIds, recipeId];
+    setPreferences((prev) => ({ ...prev, hiddenRecipeIds: nextHidden }));
+    announce(
+      exists
+        ? `Unhid ${title} — eligible in future menus.`
+        : `Hid ${title} — avoided in future menus.`
+    );
+  };
+
+  const handleMarkAsPantry = (ingredientName: string) => {
+    if (!menu) return;
+    const norm = ingredientName.trim().toLowerCase();
+    if (norm && !preferences.pantryStaples.includes(norm)) {
+      setPreferences((prev) => ({
+        ...prev,
+        pantryStaples: [...prev.pantryStaples, norm]
+      }));
+    }
+    const nextMenu = markIngredientAsPantry(menu, ingredientName, bogoItems);
+    commitMenuEdit(
+      nextMenu,
+      `Moved ${ingredientName} to Pantry Check and updated totals.`
+    );
+  };
+
+  const handleAddCustomItem = (item: Omit<CustomShoppingItem, "id">) => {
+    if (!menu) return;
+    const newItem: CustomShoppingItem = {
+      ...item,
+      id: slugifyId("extra", item.name, Date.now())
+    };
+    commitMenuEdit(
+      addCustomShoppingItem(menu, newItem),
+      `Added ${item.name} to shopping list.`
+    );
+  };
+
+  const handleRemoveCustomItem = (id: string) => {
+    if (!menu) return;
+    commitMenuEdit(removeCustomShoppingItem(menu, id), "Removed custom item from shopping list.");
+  };
+
+  const handleAddNonDinnerBogos = (items: BogoItem[]) => {
+    if (!menu || items.length === 0) return;
+    let nextMenu = menu;
+    items.forEach((bogo, idx) => {
+      nextMenu = addCustomShoppingItem(nextMenu, {
+        id: `bogo-extra-${bogo.id}-${Date.now()}-${idx}`,
+        name: bogo.name,
+        quantity: "1 deal (Get 2nd free)",
+        aisle: mapCategoryToAisle(bogo.category),
+        estimatedCost:
+          typeof bogo.price === "number" && bogo.price > 0 ? bogo.price : undefined,
+        isBogo: true,
+        dealNote: bogo.priceText || "Buy 1 Get 1 Free"
+      });
+    });
+    commitMenuEdit(
+      nextMenu,
+      `Added ${items.length} non-dinner BOGO ${items.length === 1 ? "deal" : "deals"} to your shopping list.`
+    );
+  };
+
+  const handleShareMenuLink = async () => {
+    if (!menu) return;
+    setMenuError(undefined);
+    try {
+      const hash = await encodeMenuToShareHash(menu);
+      const url = `${window.location.origin}${window.location.pathname}${hash}`;
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+      setMenuNotice("Shareable menu link copied to clipboard! Anyone opening it can view & save this week's plan.");
+      announce("Shareable menu link copied.");
+      window.setTimeout(() => setLinkCopied(false), 2500);
+    } catch {
+      setMenuError("Could not copy shareable link to clipboard — clipboard permission may be blocked in this browser.");
+    }
+  };
+
+  const handleExportCalendar = () => {
+    if (!menu) return;
+    downloadMenuCalendarIcs(menu);
+    announce("Downloaded weekly dinner calendar (.ics).");
+  };
+
+  const handleSaveSharedMenu = () => {
+    if (!sharedMenuPreview) return;
+    setMenu(sharedMenuPreview);
+    archiveMenu(sharedMenuPreview);
+    setCheckedKeys({});
+    setMenuHistory([]);
+    setSharedMenuPreview(null);
+    setActiveView("menu");
+    if (window.location.hash.startsWith("#plan=")) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+    announce("Saved shared menu to your planner.");
+  };
+
+  const handleDismissSharedMenu = () => {
+    setSharedMenuPreview(null);
+    if (window.location.hash.startsWith("#plan=")) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  };
+
+  const handleLoadSavedMenu = (saved: WeeklyMenu) => {
+    if (menu) {
+      setMenuHistory((prev) => [...prev.slice(-(MAX_UNDO_HISTORY - 1)), menu]);
+    }
+    setMenu(saved);
+    setCheckedKeys({});
+    setSelectedRecipe(null);
+    setHistoryOpen(false);
+    setActiveView("menu");
+    announce("Loaded saved weekly menu.");
+  };
+
+  const handleDeleteSavedMenu = (id: string) => {
+    setSavedMenus((prev) => prev.filter((m) => m.id !== id));
+    announce("Deleted saved menu from history.");
+  };
+
   const handleUnlockAll = () => {
     if (!menu || menuStats.lockedCount === 0) return;
     commitMenuEdit(unlockAllDays(menu), "Unlocked all dinners.");
@@ -484,6 +750,27 @@ export function App() {
     setSwapPickerDay(day);
   };
 
+  const handleViewTabKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const idx = VIEW_ORDER.indexOf(activeView);
+    let nextIdx = -1;
+    if (e.key === "ArrowRight") nextIdx = (idx + 1) % VIEW_ORDER.length;
+    else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + VIEW_ORDER.length) % VIEW_ORDER.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = VIEW_ORDER.length - 1;
+    if (nextIdx !== -1) {
+      e.preventDefault();
+      const nextView = VIEW_ORDER[nextIdx];
+      setActiveView(nextView);
+      const tabEl = document.getElementById(`tab-${nextView}`);
+      tabEl?.focus();
+    }
+  };
+
+  const budgetDiff =
+    menu && typeof preferences.weeklyBudget === "number"
+      ? preferences.weeklyBudget - menu.costSummary.totalEstimatedCost
+      : undefined;
+
   return (
     <div className="app-shell">
       <p className="sr-only" role="status" aria-live="polite">
@@ -512,15 +799,53 @@ export function App() {
               {menu.generator === "gemini" ? `Gemini (${menu.modelUsed})` : "Local Matcher"}
             </span>
           )}
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => setHistoryOpen(true)}
+          >
+            <History size={14} />
+            History{savedMenus.length > 0 ? ` (${savedMenus.length})` : ""}
+          </button>
         </div>
       </header>
 
       <main className="stack">
+        {sharedMenuPreview && (
+          <div className="alert alert-info no-print" role="status" style={{ marginTop: 0 }}>
+            <div className="alert-content">
+              <Link2 size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+              <span>
+                Viewing a shared CheapChef menu ({sharedMenuPreview.days.filter((d) => !d.skipped).length} dinners, est. $
+                {sharedMenuPreview.costSummary.totalEstimatedCost.toFixed(2)}).
+              </span>
+            </div>
+            <div className="alert-actions">
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                onClick={handleSaveSharedMenu}
+              >
+                Save to My Planner
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={handleDismissSharedMenu}
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
         <BogoLoader
           zipCode={zipCode}
           loading={loadingBogos}
           storeName={storeMeta.storeName}
           validRange={storeMeta.validRange}
+          availableFlyers={storeMeta.availableFlyers}
+          activeFlyerId={storeMeta.activeFlyerId}
           notice={bogoNotice}
           error={bogoError}
           onFetchZip={handleFetchZip}
@@ -533,6 +858,8 @@ export function App() {
           onToggleItem={handleToggleItem}
           onSelectCookingOnly={handleSelectCookingOnly}
           onClearSelection={handleClearSelection}
+          onAddCustomBogo={handleAddCustomBogo}
+          onUpdateBogoPrice={handleUpdateBogoPrice}
         />
 
         {bogoItems.length > 0 && (
@@ -543,6 +870,7 @@ export function App() {
             mode={mode}
             generating={generatingMenu}
             hasMenuEdits={hasMenuEdits}
+            defaultPantryStaples={DEFAULT_PANTRY_STAPLES}
             onChangePreferences={setPreferences}
             onChangeMode={setMode}
             onGenerate={handleGenerateMenu}
@@ -599,12 +927,44 @@ export function App() {
                     )}
                   </div>
                 )}
+
+                {typeof preferences.weeklyBudget === "number" && budgetDiff !== undefined && (
+                  <div className="budget-meter-wrap">
+                    <div className="budget-meter-labels">
+                      <span>
+                        Budget: <strong>${menu.costSummary.totalEstimatedCost.toFixed(2)}</strong> / ${preferences.weeklyBudget.toFixed(2)}
+                      </span>
+                      <span className={budgetDiff >= 0 ? "budget-under" : "budget-over"}>
+                        {budgetDiff >= 0
+                          ? `$${budgetDiff.toFixed(2)} under budget`
+                          : `$${Math.abs(budgetDiff).toFixed(2)} over budget`}
+                      </span>
+                    </div>
+                    <meter
+                      className="budget-meter"
+                      min={0}
+                      max={Math.max(preferences.weeklyBudget * 1.25, menu.costSummary.totalEstimatedCost)}
+                      low={preferences.weeklyBudget * 0.85}
+                      high={preferences.weeklyBudget}
+                      optimum={preferences.weeklyBudget * 0.65}
+                      value={menu.costSummary.totalEstimatedCost}
+                      aria-label="Weekly budget progress"
+                    />
+                  </div>
+                )}
               </div>
 
-              <div className="view-tabs" role="tablist" aria-label="Plan views">
+              <div
+                className="view-tabs"
+                role="tablist"
+                aria-label="Plan views"
+                onKeyDown={handleViewTabKeyDown}
+              >
                 <button
+                  id="tab-menu"
                   type="button"
                   role="tab"
+                  tabIndex={activeView === "menu" ? 0 : -1}
                   aria-selected={activeView === "menu"}
                   className={`view-tab ${activeView === "menu" ? "active" : ""}`}
                   onClick={() => setActiveView("menu")}
@@ -613,8 +973,10 @@ export function App() {
                   Weekly Menu ({menuStats.activeCount})
                 </button>
                 <button
+                  id="tab-shopping"
                   type="button"
                   role="tab"
+                  tabIndex={activeView === "shopping" ? 0 : -1}
                   aria-selected={activeView === "shopping"}
                   className={`view-tab ${activeView === "shopping" ? "active" : ""}`}
                   onClick={() => setActiveView("shopping")}
@@ -622,13 +984,25 @@ export function App() {
                   <ShoppingCart size={16} />
                   Shopping List ({totalShoppingCount})
                 </button>
+                <button
+                  id="tab-prep"
+                  type="button"
+                  role="tab"
+                  tabIndex={activeView === "prep" ? 0 : -1}
+                  aria-selected={activeView === "prep"}
+                  className={`view-tab ${activeView === "prep" ? "active" : ""}`}
+                  onClick={() => setActiveView("prep")}
+                >
+                  <PackageCheck size={16} />
+                  Prep Guide
+                </button>
               </div>
             </div>
 
             {activeView === "menu" && (
               <div className="menu-edit-toolbar no-print" role="toolbar" aria-label="Menu editing actions">
                 <div className="menu-edit-meta">
-                  Lock favorite nights, swap meals, reorder days, or skip nights — your grocery list &amp; savings recalculate automatically.
+                  Lock, swap, reorder, favorite, or skip nights — grocery quantities, savings &amp; prep cues update automatically.
                 </div>
                 <div className="menu-edit-actions">
                   <button
@@ -679,6 +1053,24 @@ export function App() {
                   )}
                   <button
                     type="button"
+                    className={`btn btn-sm ${linkCopied ? "btn-locked-active" : ""}`}
+                    onClick={handleShareMenuLink}
+                    title="Copy a shareable link containing this entire weekly plan"
+                  >
+                    {linkCopied ? <Check size={14} /> : <Link2 size={14} />}
+                    {linkCopied ? "Link Copied!" : "Share Link"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={handleExportCalendar}
+                    title="Download upcoming week dinners as an .ics calendar file"
+                  >
+                    <CalendarPlus size={14} />
+                    .ics
+                  </button>
+                  <button
+                    type="button"
                     className="btn btn-sm"
                     disabled={menuHistory.length === 0}
                     onClick={handleUndo}
@@ -691,13 +1083,15 @@ export function App() {
               </div>
             )}
 
-            <div role="tabpanel" aria-label={activeView === "menu" ? "Weekly Menu" : "Shopping List"}>
+            <div role="tabpanel" aria-labelledby={`tab-${activeView}`}>
               {activeView === "menu" ? (
                 <WeeklyMenuGrid
                   days={menu.days}
                   swappingDay={swappingDay}
+                  favoriteRecipeIds={favoriteRecipeIds}
                   onSelectRecipe={(recipe) => setSelectedRecipe(recipe)}
                   onToggleLock={handleToggleLock}
+                  onToggleFavorite={handleToggleFavorite}
                   onToggleSkip={handleToggleSkip}
                   onChangeSkipReason={handleChangeSkipReason}
                   onQuickSwap={handleQuickSwap}
@@ -705,14 +1099,21 @@ export function App() {
                   onMoveDay={handleMoveDay}
                   onSwapDaySlots={handleSwapDaySlots}
                 />
-              ) : (
+              ) : activeView === "shopping" ? (
                 <ShoppingList
                   menu={menu}
                   checkedKeys={checkedKeys}
                   appleNotesAvailable={appleNotesAvailable}
+                  selectedNonDinnerBogos={selectedNonDinnerBogos}
                   onToggleKey={handleToggleCheck}
                   onClearChecks={() => setCheckedKeys({})}
+                  onMarkAsPantry={handleMarkAsPantry}
+                  onAddCustomItem={handleAddCustomItem}
+                  onRemoveCustomItem={handleRemoveCustomItem}
+                  onAddNonDinnerBogos={handleAddNonDinnerBogos}
                 />
+              ) : (
+                <PrepGuide menu={menu} />
               )}
             </div>
           </section>
@@ -742,6 +1143,12 @@ export function App() {
       <RecipeModal
         recipe={selectedRecipe}
         swapping={selectedRecipe ? swappingDay === selectedRecipe.day : false}
+        isFavorite={Boolean(
+          selectedRecipe?.recipeId && favoriteRecipeIds.includes(selectedRecipe.recipeId)
+        )}
+        isHidden={Boolean(
+          selectedRecipe?.recipeId && hiddenRecipeIds.includes(selectedRecipe.recipeId)
+        )}
         onClose={() => setSelectedRecipe(null)}
         onToggleLock={handleToggleLock}
         onQuickSwap={handleQuickSwap}
@@ -750,12 +1157,15 @@ export function App() {
           openSwapPicker(day);
         }}
         onSkip={(day) => handleToggleSkip(day, "eating-out")}
+        onToggleFavorite={handleToggleFavorite}
+        onToggleHidden={handleToggleHidden}
       />
 
       <SwapRecipeModal
         targetDay={swapPickerDay}
         currentRecipe={currentSwapTargetRecipe}
         candidates={swapCandidates}
+        favoriteRecipeIds={favoriteRecipeIds}
         geminiAvailable={geminiAvailable}
         mode={mode}
         swappingWithAi={swapPickerDay !== null && swappingDay === swapPickerDay}
@@ -768,6 +1178,15 @@ export function App() {
           if (swapPickerDay) handleQuickSwap(swapPickerDay);
         }}
         onClose={() => setSwapPickerDay(null)}
+      />
+
+      <MenuHistoryModal
+        open={historyOpen}
+        history={savedMenus}
+        currentMenuId={menu?.id}
+        onLoad={handleLoadSavedMenu}
+        onDelete={handleDeleteSavedMenu}
+        onClose={() => setHistoryOpen(false)}
       />
     </div>
   );

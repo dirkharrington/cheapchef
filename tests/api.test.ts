@@ -142,4 +142,32 @@ describe("CheapChef API", () => {
       });
     expect(badSwapRes.status).toBe(400);
   });
+
+  it("POST /api/menu/generate accepts excludedIngredients, weeklyBudget, favoriteRecipeIds, and hiddenRecipeIds", async () => {
+    const sampleRes = await request(app).get("/api/bogos/sample");
+    const res = await request(app)
+      .post("/api/menu/generate")
+      .send({
+        bogoItems: sampleRes.body.items,
+        preferences: {
+          servings: 4,
+          dietaryTags: [],
+          pantryStaples: ["olive oil"],
+          excludedIngredients: ["mushrooms"],
+          weeklyBudget: 65,
+          favoriteRecipeIds: ["turkey-taco-skillet"],
+          hiddenRecipeIds: ["meatball-marinara-baked-pasta"]
+        },
+        mode: "local"
+      });
+    expect(res.status).toBe(200);
+    expect(res.body.menu.days).toHaveLength(7);
+    expect(res.body.menu.shoppingList.custom).toEqual([]);
+    for (const day of res.body.menu.days) {
+      expect(day.recipeId).not.toBe("meatball-marinara-baked-pasta");
+      expect(
+        `${day.title} ${day.ingredients.map((i: { name: string }) => i.name).join(" ")}`.toLowerCase()
+      ).not.toContain("mushroom");
+    }
+  });
 });

@@ -1,4 +1,4 @@
-import type { ShoppingListItem, WeeklyMenu } from "../../../shared/types";
+import type { CustomShoppingItem, ShoppingListItem, WeeklyMenu } from "../../../shared/types";
 
 export function makeShoppingItemKey(kind: string, name: string): string {
   return `${kind}:${name.toLowerCase()}`;
@@ -16,6 +16,17 @@ export function filterShoppingItems(
   if (!uncheckedOnly) return items;
   return items.filter(
     (item) => !checkedKeys[makeShoppingItemKey(item.kind, item.name)]
+  );
+}
+
+export function filterCustomShoppingItems(
+  items: CustomShoppingItem[],
+  checkedKeys: Record<string, boolean>,
+  uncheckedOnly: boolean
+): CustomShoppingItem[] {
+  if (!uncheckedOnly) return items;
+  return items.filter(
+    (item) => !checkedKeys[makeShoppingItemKey("custom", item.name)]
   );
 }
 
@@ -45,6 +56,10 @@ function formatItemDetail(item: ShoppingListItem): string {
   return [item.quantity, days, item.dealNote].filter(Boolean).join(" · ");
 }
 
+function formatCustomDetail(item: CustomShoppingItem): string {
+  return [item.quantity, item.aisle, item.dealNote].filter(Boolean).join(" · ");
+}
+
 function formatCostLine(menu: WeeklyMenu): string | undefined {
   if (!menu.costSummary) return undefined;
   return `Est. Week Total: $${menu.costSummary.totalEstimatedCost.toFixed(2)} · BOGO Savings: $${menu.costSummary.totalBogoSavings.toFixed(2)}`;
@@ -66,12 +81,30 @@ export function formatForMarkdown(
     return `${title}\n${lines.join("\n")}`;
   };
 
+  const customFiltered = filterCustomShoppingItems(
+    menu.shoppingList.custom ?? [],
+    checkedKeys,
+    uncheckedOnly
+  );
+  const customSection =
+    customFiltered.length > 0
+      ? `EXTRAS & HOUSEHOLD\n${customFiltered
+          .map((item) => {
+            const checked = Boolean(checkedKeys[makeShoppingItemKey("custom", item.name)]);
+            const box = checked ? "- [x]" : "- [ ]";
+            const tag = item.isBogo ? " — BOGO" : "";
+            return `${box} ${item.name} (${item.quantity})${tag}`;
+          })
+          .join("\n")}`
+      : "";
+
   return [
     buildShoppingExportTitle(menu),
     formatCostLine(menu),
     formatSection("PUBLIX BOGO DEALS", menu.shoppingList.bogo),
     formatSection("FILLER ITEMS (NON-BOGO)", menu.shoppingList.filler),
-    formatSection("PANTRY CHECK", menu.shoppingList.pantry)
+    formatSection("PANTRY CHECK", menu.shoppingList.pantry),
+    customSection
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -109,6 +142,11 @@ export function formatForGoogleKeep(
   const bogo = filterShoppingItems(menu.shoppingList.bogo, checkedKeys, uncheckedOnly);
   const filler = filterShoppingItems(menu.shoppingList.filler, checkedKeys, uncheckedOnly);
   const pantry = filterShoppingItems(menu.shoppingList.pantry, checkedKeys, uncheckedOnly);
+  const custom = filterCustomShoppingItems(
+    menu.shoppingList.custom ?? [],
+    checkedKeys,
+    uncheckedOnly
+  );
 
   const lines: string[] = [];
   const costLine = formatCostLine(menu);
@@ -142,6 +180,15 @@ export function formatForGoogleKeep(
     }
   }
 
+  if (custom.length > 0) {
+    lines.push(toUnicodeBold("Extras & Household"));
+    for (const item of custom) {
+      lines.push(
+        `${item.name} — ${item.quantity}${item.isBogo ? " · BOGO" : ""}`
+      );
+    }
+  }
+
   return lines.join("\n");
 }
 
@@ -153,11 +200,22 @@ export function formatForAppleNotesText(
   const bogo = filterShoppingItems(menu.shoppingList.bogo, checkedKeys, uncheckedOnly);
   const filler = filterShoppingItems(menu.shoppingList.filler, checkedKeys, uncheckedOnly);
   const pantry = filterShoppingItems(menu.shoppingList.pantry, checkedKeys, uncheckedOnly);
+  const custom = filterCustomShoppingItems(
+    menu.shoppingList.custom ?? [],
+    checkedKeys,
+    uncheckedOnly
+  );
 
   const renderLine = (item: ShoppingListItem) => {
     const checked = Boolean(checkedKeys[makeShoppingItemKey(item.kind, item.name)]);
     const box = checked ? "☑" : "☐";
     return `${box} ${item.name} — ${formatItemDetail(item)}`;
+  };
+
+  const renderCustomLine = (item: CustomShoppingItem) => {
+    const checked = Boolean(checkedKeys[makeShoppingItemKey("custom", item.name)]);
+    const box = checked ? "☑" : "☐";
+    return `${box} ${item.name} — ${formatCustomDetail(item)}`;
   };
 
   const blocks: string[] = [buildShoppingExportTitle(menu)];
@@ -183,6 +241,10 @@ export function formatForAppleNotesText(
     blocks.push(["Pantry Check", ...pantry.map(renderLine)].join("\n"));
   }
 
+  if (custom.length > 0) {
+    blocks.push(["Extras & Household", ...custom.map(renderCustomLine)].join("\n"));
+  }
+
   return blocks.join("\n\n");
 }
 
@@ -194,6 +256,11 @@ export function formatForAppleNotesHtml(
   const bogo = filterShoppingItems(menu.shoppingList.bogo, checkedKeys, uncheckedOnly);
   const filler = filterShoppingItems(menu.shoppingList.filler, checkedKeys, uncheckedOnly);
   const pantry = filterShoppingItems(menu.shoppingList.pantry, checkedKeys, uncheckedOnly);
+  const custom = filterCustomShoppingItems(
+    menu.shoppingList.custom ?? [],
+    checkedKeys,
+    uncheckedOnly
+  );
 
   const renderLi = (item: ShoppingListItem) => {
     const checked = Boolean(checkedKeys[makeShoppingItemKey(item.kind, item.name)]);
@@ -202,6 +269,15 @@ export function formatForAppleNotesHtml(
       ? `<s>${escapeHtml(item.name)}</s>`
       : `<strong>${escapeHtml(item.name)}</strong>`;
     return `<li>${mark} ${nameHtml} — ${escapeHtml(formatItemDetail(item))}</li>`;
+  };
+
+  const renderCustomLi = (item: CustomShoppingItem) => {
+    const checked = Boolean(checkedKeys[makeShoppingItemKey("custom", item.name)]);
+    const mark = checked ? "☑" : "☐";
+    const nameHtml = checked
+      ? `<s>${escapeHtml(item.name)}</s>`
+      : `<strong>${escapeHtml(item.name)}</strong>`;
+    return `<li>${mark} ${nameHtml} — ${escapeHtml(formatCustomDetail(item))}</li>`;
   };
 
   const parts: string[] = [`<h1>${escapeHtml(buildShoppingExportTitle(menu))}</h1>`];
@@ -230,6 +306,12 @@ export function formatForAppleNotesHtml(
   if (pantry.length > 0) {
     parts.push(
       `<h2>Pantry Check (${pantry.length})</h2><ul>${pantry.map(renderLi).join("")}</ul>`
+    );
+  }
+
+  if (custom.length > 0) {
+    parts.push(
+      `<h2>Extras &amp; Household (${custom.length})</h2><ul>${custom.map(renderCustomLi).join("")}</ul>`
     );
   }
 

@@ -433,6 +433,31 @@ function getMatchedBogoIdsForDay(day: DayRecipe, bogoPool: BogoItem[]): string[]
   return Array.from(ids);
 }
 
+function matchesExcludedIngredients(
+  text: string,
+  excludedIngredients: string[]
+): boolean {
+  if (excludedIngredients.length === 0) return false;
+  const norm = normalizeText(text);
+  return excludedIngredients.some((raw) => {
+    const token = normalizeText(raw);
+    return token.length >= 2 && (norm.includes(token) || matchesKeywordBoundary(norm, token));
+  });
+}
+
+function recipeContainsExcludedIngredient(
+  recipe: CatalogRecipe,
+  excludedIngredients: string[]
+): boolean {
+  if (excludedIngredients.length === 0) return false;
+  const haystack = [
+    recipe.title,
+    recipe.primaryProtein,
+    ...recipe.ingredients.map((i) => i.name)
+  ].join(" ");
+  return matchesExcludedIngredients(haystack, excludedIngredients);
+}
+
 function doesRecipeMatchPreferences(
   recipe: CatalogRecipe,
   preferences: MealPlanPreferences
@@ -444,6 +469,10 @@ function doesRecipeMatchPreferences(
   ) {
     return false;
   }
+  const excluded = preferences.excludedIngredients ?? [];
+  if (recipeContainsExcludedIngredient(recipe, excluded)) return false;
+  const hidden = preferences.hiddenRecipeIds ?? [];
+  if (hidden.includes(recipe.id)) return false;
   return true;
 }
 
@@ -460,15 +489,22 @@ function getEligibleRecipesAndPool(
   const isVegetarian = preferences.dietaryTags.some(
     (tag) => tag.toLowerCase() === "vegetarian"
   );
-  const bogoPool = isVegetarian
-    ? rawPool.filter(
-        (item) =>
-          item.category !== "protein" &&
-          !/\b(chicken|turkey|beef|pork|sausage|shrimp|salmon|bacon|ham|fish|meat)\b/i.test(
-            `${item.name} ${item.description ?? ""}`
-          )
-      )
-    : rawPool;
+  const excluded = preferences.excludedIngredients ?? [];
+
+  const bogoPool = rawPool.filter((item) => {
+    const text = `${item.name} ${item.description ?? ""}`;
+    if (
+      isVegetarian &&
+      (item.category === "protein" ||
+        /\b(chicken|turkey|beef|pork|sausage|shrimp|salmon|bacon|ham|fish|meat)\b/i.test(text))
+    ) {
+      return false;
+    }
+    if (matchesExcludedIngredients(text, excluded)) {
+      return false;
+    }
+    return true;
+  });
 
   let dietaryEligible = RECIPE_CATALOG.filter((recipe) =>
     matchesDietaryTags(recipe, preferences.dietaryTags)
@@ -484,6 +520,23 @@ function getEligibleRecipesAndPool(
     );
     if (withinTime.length >= 7) {
       strictEligible = withinTime;
+    }
+  }
+
+  const hidden = new Set(preferences.hiddenRecipeIds ?? []);
+  if (hidden.size > 0) {
+    const withoutHidden = strictEligible.filter((r) => !hidden.has(r.id));
+    if (withoutHidden.length >= 7) {
+      strictEligible = withoutHidden;
+    }
+  }
+
+  if (excluded.length > 0) {
+    const withoutExcluded = strictEligible.filter(
+      (r) => !recipeContainsExcludedIngredient(r, excluded)
+    );
+    if (withoutExcluded.length >= 7) {
+      strictEligible = withoutExcluded;
     }
   }
 
@@ -558,10 +611,37 @@ function buildDayRecipeFromCatalog(
   };
 }
 
+function estimateCandidateMealCost(
+  entry: EvaluatedRecipe,
+  preferences: MealPlanPreferences
+): number {
+  const scaleFactor = preferences.servings / 4;
+  let total = 0;
+  for (const ing of entry.recipe.ingredients) {
+    const matchedBogo = entry.ingredientMatches.get(ing.name);
+    const isPantry =
+      !matchedBogo &&
+      (ing.isPantryStaple || isUserPantryStaple(ing.name, preferences.pantryStaples));
+    const pricing = calculateIngredientPricing({
+      name: matchedBogo ? matchedBogo.name : ing.name,
+      quantityNum: ing.quantityNum,
+      unit: ing.unit,
+      aisle: ing.aisle,
+      scaleFactor,
+      matchedBogo,
+      isPantryStaple: isPantry
+    });
+    total += pricing.finalCost;
+  }
+  return total;
+}
+
 function scoreCandidateForSlot(params: {
   candidate: EvaluatedRecipe;
   slotIndex: number;
   day: DayOfWeek;
+  preferences: MealPlanPreferences;
+  estimatedMealCost: number;
   bogoUseCount: Map<string, number>;
   proteinCount: Map<string, number>;
   dayProteinBySlot: Map<number, string>;
@@ -574,6 +654,8 @@ function scoreCandidateForSlot(params: {
     candidate,
     slotIndex,
     day,
+    preferences,
+    estimatedMealCost,
     bogoUseCount,
     proteinCount,
     dayProteinBySlot,
@@ -584,6 +666,30 @@ function scoreCandidateForSlot(params: {
   } = params;
 
   let score = candidate.baseScore;
+
+  // Favorite & hidden recipe preferences
+  const favorites = preferences.favoriteRecipeIds ?? [];
+  if (favorites.includes(candidate.recipe.id)) {
+    score += 12;
+  }
+  const hidden = preferences.hiddenRecipeIds ?? [];
+  if (hidden.includes(candidate.recipe.id)) {
+    score -= 120;
+  }
+  const excludedIngredients = preferences.excludedIngredients ?? [];
+  if (recipeContainsExcludedIngredient(candidate.recipe, excludedIngredients)) {
+    score -= 80;
+  }
+
+  // Weekly budget guidance: favor meals under per-night budget, penalize over-budget meals
+  if (typeof preferences.weeklyBudget === "number" && preferences.weeklyBudget > 0) {
+    const targetPerMeal = preferences.weeklyBudget / 7;
+    if (estimatedMealCost <= targetPerMeal) {
+      score += Math.min(14, (targetPerMeal - estimatedMealCost) * 2);
+    } else {
+      score -= Math.min(35, (estimatedMealCost - targetPerMeal) * 2.5);
+    }
+  }
 
   // Encourage reusing a BOGO item up to 2 nights so both packs get used
   for (const bogoId of candidate.matchedBogoIds) {
@@ -692,6 +798,13 @@ export function generateLocalWeeklyMenu(input: {
         );
 
   const remaining = evaluateCatalog(candidateRecipes, bogoPool);
+  const estimatedCostByRecipe = new Map<string, number>();
+  for (const entry of remaining) {
+    estimatedCostByRecipe.set(
+      entry.recipe.id,
+      estimateCandidateMealCost(entry, input.preferences)
+    );
+  }
   const excludeIds = new Set(input.excludeRecipeIds ?? []);
   const excludeTitlesNorm = new Set(
     (input.excludeTitles ?? []).map((t) => normalizeText(t))
@@ -704,10 +817,13 @@ export function generateLocalWeeklyMenu(input: {
     let bestScore = -Infinity;
 
     for (let i = 0; i < remaining.length; i++) {
+      const candidate = remaining[i];
       const score = scoreCandidateForSlot({
-        candidate: remaining[i],
+        candidate,
         slotIndex,
         day,
+        preferences: input.preferences,
+        estimatedMealCost: estimatedCostByRecipe.get(candidate.recipe.id) ?? 0,
         bogoUseCount,
         proteinCount,
         dayProteinBySlot,
@@ -750,7 +866,8 @@ export function generateLocalWeeklyMenu(input: {
     shoppingList: {
       bogo: [],
       filler: [],
-      pantry: []
+      pantry: [],
+      custom: []
     }
   };
 
@@ -824,10 +941,13 @@ export function getSwapCandidatesForDay(input: {
 
   return evaluated
     .map((entry) => {
+      const builtRecipe = buildDayRecipeFromCatalog(input.day, entry, input.preferences);
       const matchScore = scoreCandidateForSlot({
         candidate: entry,
         slotIndex: targetIndex,
         day: input.day,
+        preferences: input.preferences,
+        estimatedMealCost: builtRecipe.costBreakdown.estimatedCost,
         bogoUseCount,
         proteinCount,
         dayProteinBySlot,
@@ -842,7 +962,7 @@ export function getSwapCandidatesForDay(input: {
         .filter((name): name is string => Boolean(name));
 
       return {
-        recipe: buildDayRecipeFromCatalog(input.day, entry, input.preferences),
+        recipe: builtRecipe,
         cuisine: entry.recipe.cuisine,
         primaryProtein: entry.recipe.primaryProtein,
         matchScore,

@@ -28,6 +28,7 @@ Fetches active Publix Weekly Ad BOGO deals for a 5-digit US ZIP code via Flipp (
 | :--- | :--- | :--- | :--- |
 | `zip` | Yes | — | 5-digit US postal code (`/^\d{5}$/`) |
 | `refresh` | No | `false` | Pass `true` to bypass the 30-minute in-memory cache |
+| `flyerId` | No | — | Optional Flipp flyer ID (from `availableFlyers`) to load a specific circular such as Sneak Peek or Extra Savings |
 
 ### Response `200 OK`
 ```json
@@ -35,6 +36,11 @@ Fetches active Publix Weekly Ad BOGO deals for a 5-digit US ZIP code via Flipp (
   "zipCode": "33101",
   "storeName": "Publix",
   "validRange": "Dec 17 – Dec 24",
+  "activeFlyerId": "202",
+  "availableFlyers": [
+    { "id": "202", "name": "Weekly Ad", "validRange": "Dec 17 – Dec 24" },
+    { "id": "203", "name": "Weekly Ad Sneak Peek", "validRange": "Dec 24 – Dec 31", "isSneakPeek": true }
+  ],
   "source": "flipp",
   "items": [
     {

@@ -71,5 +71,6 @@ All user state lives in `client/src/App.tsx` and persists automatically to `loca
 | `cheapchef:prefs` | `MealPlanPreferences` | Servings, dietary tags, max prep time, and pantry staples |
 | `cheapchef:menu` | `WeeklyMenu \| null` | Most recently generated 7-day dinner menu |
 | `cheapchef:checks` | `Record<string, boolean>` | Checked/unchecked state for Shopping List items (`"${kind}:${name}"`) |
+| `cheapchef:history` | `WeeklyMenu[]` | Last 10 saved/generated weekly menus for quick restore |
 
-Whenever a new menu is generated, `cheapchef:checks` resets cleanly while `cheapchef:bogos` and `cheapchef:prefs` remain preserved.
+Whenever a new menu is generated, `cheapchef:checks` resets cleanly while `cheapchef:bogos`, `cheapchef:prefs`, and `cheapchef:history` remain preserved. Interactive menu edits (`menuEditorService.ts`, `quantityMath.ts`, `prepGuideService.ts`) preserve surviving checklist checks and run identically in both Express full-stack and GitHub Pages static mode.

@@ -127,4 +127,57 @@ describe("fetchPublixBogosByZip", () => {
     expect(res.items).toHaveLength(0);
     expect(res.notice).toContain("Could not reach the live Publix circular feed");
   });
+
+  it("discovers multiple Publix flyers, flags Sneak Peek, and caches per flyerId", async () => {
+    const mockFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/flipp/flyers?")) {
+        return makeJsonResponse({
+          flyers: [
+            { id: 301, merchant: "Publix", name: "Extra Savings" },
+            {
+              id: 302,
+              merchant: "Publix",
+              name: "Weekly Ad",
+              valid_from: "2026-12-30T00:00:00Z",
+              valid_to: "2027-01-05T23:59:59Z"
+            },
+            {
+              id: 303,
+              merchant: "Publix",
+              name: "Weekly Ad Sneak Peek",
+              valid_from: "2027-01-06T00:00:00Z",
+              valid_to: "2027-01-12T23:59:59Z"
+            }
+          ]
+        });
+      }
+      if (url.endsWith("/flipp/flyers/302")) {
+        return makeJsonResponse({
+          items: [{ id: 1, name: "Chicken Breasts", sale_story: "BOGO", current_price: "7.99" }]
+        });
+      }
+      if (url.endsWith("/flipp/flyers/303")) {
+        return makeJsonResponse({
+          items: [{ id: 2, name: "Atlantic Salmon", sale_story: "BOGO", current_price: "11.99" }]
+        });
+      }
+      return makeJsonResponse({}, 404);
+    });
+
+    const primary = await fetchPublixBogosByZip("33602", {
+      fetchImpl: mockFetch as unknown as typeof fetch
+    });
+    expect(primary.activeFlyerId).toBe("302");
+    expect(primary.availableFlyers?.map((f) => f.id)).toEqual(["302", "303", "301"]);
+    expect(primary.availableFlyers?.find((f) => f.id === "303")?.isSneakPeek).toBe(true);
+    expect(primary.items[0].name).toBe("Chicken Breasts");
+
+    const sneakPeek = await fetchPublixBogosByZip("33602", {
+      flyerId: "303",
+      fetchImpl: mockFetch as unknown as typeof fetch
+    });
+    expect(sneakPeek.activeFlyerId).toBe("303");
+    expect(sneakPeek.items[0].name).toBe("Atlantic Salmon");
+  });
 });

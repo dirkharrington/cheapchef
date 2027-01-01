@@ -17,20 +17,22 @@
 
 Publix's weekly Buy One, Get One Free (BOGO) ad is one of the best ways to cut grocery bills—but figuring out how to turn random half-off proteins, sauces, produce, and pantry staples into seven cohesive weeknight dinners (without wasting the second "free" package) takes effort. **CheapChef** automates the entire workflow:
 
-1. **Pulls Current Publix BOGO Deals**
-   - **Live by ZIP Code:** Queries Flipp's public circular feed (`backflipp.wishabi.com`) for your local Publix English Weekly Ad (skipping Spanish/Liquor/Pharmacy circulars), caches results for 30 minutes, and surfaces clear fallback options if a ZIP is outside Publix's Southeast footprint.
-   - **Manual Paste Parser:** Copy and paste deals straight from `publix.com/savings/weekly-ad/bogo` or type your own list; CheapChef strips UI boilerplate (`Add to List`, `Save up to...`), extracts prices, deduplicates, and classifies items.
+1. **Pulls Current & Sneak Peek Publix BOGO Deals**
+   - **Live by ZIP Code + Multi-Flyer Selector:** Queries Flipp's public circular feed (`backflipp.wishabi.com`) for your local Publix English Weekly Ad, Sneak Peek (when published), and Extra Savings circulars (skipping Spanish/Liquor/Pharmacy circulars), caches per ZIP + circular for 30 minutes, and surfaces clear fallback options if a ZIP is outside Publix's Southeast footprint.
+   - **Manual Paste, Custom Deals & Shelf Price Overrides:** Copy and paste deals straight from `publix.com/savings/weekly-ad/bogo`, add unadvertised in-store BOGO deals inline, or click any price tag to override your local store's shelf price and recalculate meal totals live.
    - **Curated Sample Deals:** Includes 33 realistic Publix BOGO deals (proteins, produce, pantry, dairy, bakery, frozen, plus non-dinner items) so you can try the planner instantly.
 2. **Filters Cooking Ingredients Automatically**
    - Separates dinner-ready items (`protein`, `produce`, `pantry`, `dairy`, `bakery`, `frozen`) from non-cooking BOGO deals (`household`, `beverage`, `snacks`) while letting you toggle any deal on or off, search by keyword, or filter by category.
-3. **Generates & Edits a 7-Night Dinner Menu (Monday–Sunday)**
+3. **Generates, Customizes & Edits a 7-Night Dinner Menu (Monday–Sunday)**
    - **Hybrid Planning Engine:** Uses **Gemini AI** (`gemini-2.5-flash` with strict structured JSON output) when `GEMINI_API_KEY` is configured on the server, and runs (or falls back to) the built-in **Local Recipe Matcher** (39 curated weeknight dinners) with zero API keys required.
-   - **Smart BOGO Reuse & Variety:** Prioritizes reusing 2-for-1 packs across two meals so nothing goes to waste, while avoiding back-to-back nights with the same protein or cuisine.
-   - **Interactive Menu Editing:** 1-click **Swap** or browse ranked alternatives (**Pick** dialog with 2-for-1 reuse highlights), **Lock** favorite nights while clicking **Reroll Unlocked**, **Reorder** days via `←` / `→` buttons or drag-and-drop, **Skip** nights (`Leftovers`, `Eating Out`, or `Night Off`) with instant restore, and **Undo** up to 15 edits — all recalculating your grocery list, costs, and exports live in both full-stack and GitHub Pages static mode.
+   - **Interactive Menu Editing & Cook Mode:** 1-click **Swap** or browse ranked alternatives (**Pick** dialog with 2-for-1 reuse & Favorites filters), **Lock** favorite nights while clicking **Reroll Unlocked**, **Reorder** days via `←` / `→` buttons or drag handles, **Skip** nights (`Leftovers`, `Eating Out`, or `Night Off`), **Undo** up to 15 edits, and toggle **Cook Mode** inside any recipe modal (ingredient/step checklists, auto-detected countdown timers, and optional Screen Wake Lock).
+   - **Personalization, Budgets & Sharing:** Editable **My Pantry Staples** (plus 1-click **"Have it"** from the shopping list), **Skip Ingredients** dislikes/allergens, **Weekly Budget** target meter, **Favorite / Hide** recipe memory, 10-week **History** drawer, zero-backend **Share Link** (`#plan=...`), and **Calendar (`.ics`)** export.
    - **Customizable Constraints:** Adjust servings (`2`, `4`, or `6`), cap total prep + cook time (`Any`, `≤ 30m`, `≤ 45m`), and toggle dietary filters (`Vegetarian`, `Gluten-Free`, `Dairy-Free`, `Kid-Friendly`).
-4. **Builds a 3-Way Categorized Shopping List**
-   - Splits groceries into **Publix BOGO Deals** (with nights used and 2-for-1 deal notes), **Filler Items (Non-BOGO)** grouped by store aisle, and **Pantry Check** staples.
-   - Supports interactive checkboxes persisted in `localStorage` (surviving items stay checked across menu edits), **Google Keep**, **Apple Notes**, one-click **Copy List** (Markdown-ready), and **Print** (`@media print` hides navigation/controls).
+4. **Builds a Smart Shopping List & BOGO Prep Guide**
+   - **Smart Quantity Math & Cart Totals:** Sums compatible ingredient amounts (`1 cup + 1 cup` → `2 cups`, `8 tbsp + 1/2 cup` → `1 cup`, `2 × 15 oz cans`), displays per-item/section cost subtotals, a completion progress bar, and live **Remaining in Cart** spend as you check items off.
+   - **Extras & Non-Dinner Cart:** Add custom items (milk, coffee, fruit) or import selected non-dinner BOGO deals (`Tide Pods`, `Bounty`) in one click so everything stays on one master list.
+   - **2-for-1 Prep Guide Tab:** Splits multi-night BOGO packs across the week with freezer/thaw reminders, stockpile tips for free 2nd packs, and chronological batch-prep cues.
+   - **One-Click Exports:** Interactive checkboxes persisted in `localStorage`, **Google Keep**, **Apple Notes**, **Copy List** (Markdown-ready), and **Print** (`@media print` hides navigation/controls).
 
 ![CheapChef Categorized Shopping List](docs/screenshots/shopping-list.png)
 

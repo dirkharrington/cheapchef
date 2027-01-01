@@ -9,6 +9,10 @@ export const bogosRouter = Router();
 bogosRouter.get("/", async (req, res) => {
   const zip = typeof req.query.zip === "string" ? req.query.zip.trim() : "";
   const refresh = req.query.refresh === "true";
+  const flyerId =
+    typeof req.query.flyerId === "string" && req.query.flyerId.trim()
+      ? req.query.flyerId.trim()
+      : undefined;
 
   if (!/^\d{5}$/.test(zip)) {
     res.status(400).json({
@@ -17,7 +21,7 @@ bogosRouter.get("/", async (req, res) => {
     return;
   }
 
-  const data = await fetchPublixBogosByZip(zip, { refresh });
+  const data = await fetchPublixBogosByZip(zip, { refresh, flyerId });
   res.json(data);
 });
 

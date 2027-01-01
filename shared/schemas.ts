@@ -54,7 +54,11 @@ export const MealPlanPreferencesSchema = z.object({
   servings: z.number().int().min(1).max(12).default(4),
   dietaryTags: z.array(z.string().min(1)).default([]),
   maxPrepMinutes: z.number().int().min(10).max(180).optional(),
-  pantryStaples: z.array(z.string().min(1)).default([])
+  pantryStaples: z.array(z.string().min(1)).default([]),
+  excludedIngredients: z.array(z.string().min(1)).optional().default([]),
+  weeklyBudget: z.number().positive().max(1000).optional(),
+  favoriteRecipeIds: z.array(z.string().min(1)).optional().default([]),
+  hiddenRecipeIds: z.array(z.string().min(1)).optional().default([])
 });
 
 export const PriceSourceSchema = z.enum(["circular", "estimated", "pantry"]);
@@ -108,6 +112,18 @@ export const ShoppingListItemSchema = z.object({
   aisle: ShoppingAisleSchema,
   kind: z.enum(["bogo", "filler", "pantry"]),
   usedInDays: z.array(DayOfWeekSchema).min(1),
+  dealNote: z.string().optional(),
+  estimatedCost: z.number().nonnegative().optional(),
+  bogoSavings: z.number().nonnegative().optional()
+});
+
+export const CustomShoppingItemSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  quantity: z.string().min(1),
+  aisle: ShoppingAisleSchema,
+  estimatedCost: z.number().nonnegative().optional(),
+  isBogo: z.boolean().optional(),
   dealNote: z.string().optional()
 });
 
@@ -143,7 +159,8 @@ export const WeeklyMenuSchema = z.object({
   shoppingList: z.object({
     bogo: z.array(ShoppingListItemSchema),
     filler: z.array(ShoppingListItemSchema),
-    pantry: z.array(ShoppingListItemSchema)
+    pantry: z.array(ShoppingListItemSchema),
+    custom: z.array(CustomShoppingItemSchema).optional().default([])
   })
 });
 

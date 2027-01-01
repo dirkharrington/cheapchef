@@ -1,4 +1,5 @@
-import { ChefHat, Loader2 } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { ChefHat, ChevronDown, ChevronUp, Loader2, Plus, RotateCcw, X } from "lucide-react";
 import type { MealPlanPreferences } from "../../../shared/types";
 
 interface MenuControlsProps {
@@ -8,6 +9,7 @@ interface MenuControlsProps {
   mode: "auto" | "gemini" | "local";
   generating: boolean;
   hasMenuEdits?: boolean;
+  defaultPantryStaples: string[];
   onChangePreferences: (next: MealPlanPreferences) => void;
   onChangeMode: (next: "auto" | "gemini" | "local") => void;
   onGenerate: () => void;
@@ -20,6 +22,10 @@ const DIETARY_OPTIONS = [
   { id: "kid-friendly", label: "Kid-Friendly" }
 ];
 
+const QUICK_DISLIKES = ["mushrooms", "shrimp", "salmon", "sausage", "black beans", "broccoli"];
+
+const QUICK_PANTRY_ADDS = ["soy sauce", "cumin", "rice", "parmesan", "chicken broth", "lemon"];
+
 export function MenuControls({
   preferences,
   selectedBogoCount,
@@ -27,16 +33,73 @@ export function MenuControls({
   mode,
   generating,
   hasMenuEdits = false,
+  defaultPantryStaples,
   onChangePreferences,
   onChangeMode,
   onGenerate
 }: MenuControlsProps) {
+  const [pantryOpen, setPantryOpen] = useState(false);
+  const [pantryInput, setPantryInput] = useState("");
+  const [dislikeInput, setDislikeInput] = useState("");
+
+  const excludedIngredients = preferences.excludedIngredients ?? [];
+  const budgetValue = preferences.weeklyBudget;
+
   const toggleDietary = (tag: string) => {
     const exists = preferences.dietaryTags.includes(tag);
     const nextTags = exists
       ? preferences.dietaryTags.filter((t) => t !== tag)
       : [...preferences.dietaryTags, tag];
     onChangePreferences({ ...preferences, dietaryTags: nextTags });
+  };
+
+  const addDislike = (raw: string) => {
+    const cleaned = raw.trim().toLowerCase();
+    if (!cleaned || excludedIngredients.includes(cleaned)) return;
+    onChangePreferences({
+      ...preferences,
+      excludedIngredients: [...excludedIngredients, cleaned]
+    });
+  };
+
+  const removeDislike = (target: string) => {
+    onChangePreferences({
+      ...preferences,
+      excludedIngredients: excludedIngredients.filter((item) => item !== target)
+    });
+  };
+
+  const toggleQuickDislike = (item: string) => {
+    if (excludedIngredients.includes(item)) removeDislike(item);
+    else addDislike(item);
+  };
+
+  const addPantryStaple = (raw: string) => {
+    const cleaned = raw.trim().toLowerCase();
+    if (!cleaned || preferences.pantryStaples.includes(cleaned)) return;
+    onChangePreferences({
+      ...preferences,
+      pantryStaples: [...preferences.pantryStaples, cleaned]
+    });
+  };
+
+  const removePantryStaple = (target: string) => {
+    onChangePreferences({
+      ...preferences,
+      pantryStaples: preferences.pantryStaples.filter((item) => item !== target)
+    });
+  };
+
+  const handleDislikeSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    addDislike(dislikeInput);
+    setDislikeInput("");
+  };
+
+  const handlePantrySubmit = (e: FormEvent) => {
+    e.preventDefault();
+    addPantryStaple(pantryInput);
+    setPantryInput("");
   };
 
   return (
@@ -115,6 +178,52 @@ export function MenuControls({
           </div>
         </div>
 
+        <div className="control-group control-group-budget">
+          <span className="control-label">Weekly Budget</span>
+          <div className="budget-control-row">
+            <div className="segmented" role="group" aria-label="Weekly budget presets">
+              {[
+                { label: "Any", value: undefined },
+                { label: "$50", value: 50 },
+                { label: "$75", value: 75 },
+                { label: "$100", value: 100 }
+              ].map((opt) => (
+                <button
+                  key={opt.label}
+                  type="button"
+                  className={budgetValue === opt.value ? "active" : ""}
+                  onClick={() =>
+                    onChangePreferences({ ...preferences, weeklyBudget: opt.value })
+                  }
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <input
+              type="number"
+              min="15"
+              max="500"
+              step="5"
+              className="input budget-input"
+              placeholder="Custom $"
+              aria-label="Custom weekly budget in dollars"
+              value={budgetValue ?? ""}
+              onChange={(e) => {
+                const raw = e.target.value.trim();
+                if (!raw) {
+                  onChangePreferences({ ...preferences, weeklyBudget: undefined });
+                  return;
+                }
+                const num = Number(raw);
+                if (Number.isFinite(num) && num > 0) {
+                  onChangePreferences({ ...preferences, weeklyBudget: num });
+                }
+              }}
+            />
+          </div>
+        </div>
+
         <div className="control-group">
           <button
             type="button"
@@ -148,13 +257,132 @@ export function MenuControls({
               key={opt.id}
               type="button"
               className={`chip-btn ${active ? "active" : ""}`}
+              aria-pressed={active}
               onClick={() => toggleDietary(opt.id)}
             >
               {opt.label}
             </button>
           );
         })}
+        <button
+          type="button"
+          className="chip-btn pantry-toggle-btn"
+          aria-expanded={pantryOpen}
+          onClick={() => setPantryOpen((prev) => !prev)}
+        >
+          My Pantry ({preferences.pantryStaples.length})
+          {pantryOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+        </button>
       </div>
+
+      <div className="pref-sub-row">
+        <span className="control-label">Skip Ingredients:</span>
+        <form className="inline-tag-form" onSubmit={handleDislikeSubmit}>
+          <input
+            type="text"
+            className="input input-compact"
+            placeholder="e.g. olives, mushrooms"
+            value={dislikeInput}
+            onChange={(e) => setDislikeInput(e.target.value)}
+            aria-label="Add ingredient to skip"
+          />
+          <button
+            type="submit"
+            className="btn btn-sm"
+            disabled={!dislikeInput.trim()}
+          >
+            <Plus size={13} />
+            Skip
+          </button>
+        </form>
+        <div className="tag-chip-row">
+          {excludedIngredients.map((item) => (
+            <button
+              key={item}
+              type="button"
+              className="chip-btn chip-exclude"
+              onClick={() => removeDislike(item)}
+              aria-label={`Remove ${item} from skipped ingredients`}
+            >
+              {item}
+              <X size={12} />
+            </button>
+          ))}
+          {QUICK_DISLIKES.filter((item) => !excludedIngredients.includes(item)).map((item) => (
+            <button
+              key={item}
+              type="button"
+              className="chip-btn"
+              onClick={() => toggleQuickDislike(item)}
+            >
+              + {item}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {pantryOpen && (
+        <div className="pantry-editor">
+          <div className="pref-sub-row" style={{ marginTop: 0, borderTop: "none", paddingTop: 0 }}>
+            <span className="control-label">On Hand:</span>
+            <form className="inline-tag-form" onSubmit={handlePantrySubmit}>
+              <input
+                type="text"
+                className="input input-compact"
+                placeholder="Add pantry staple..."
+                value={pantryInput}
+                onChange={(e) => setPantryInput(e.target.value)}
+                aria-label="Add pantry staple"
+              />
+              <button
+                type="submit"
+                className="btn btn-sm"
+                disabled={!pantryInput.trim()}
+              >
+                <Plus size={13} />
+                Add
+              </button>
+            </form>
+            <button
+              type="button"
+              className="btn btn-sm btn-subtle"
+              onClick={() =>
+                onChangePreferences({
+                  ...preferences,
+                  pantryStaples: [...defaultPantryStaples]
+                })
+              }
+            >
+              <RotateCcw size={13} />
+              Reset defaults
+            </button>
+          </div>
+          <div className="tag-chip-row">
+            {preferences.pantryStaples.map((item) => (
+              <button
+                key={item}
+                type="button"
+                className="chip-btn active"
+                onClick={() => removePantryStaple(item)}
+                aria-label={`Remove ${item} from pantry staples`}
+              >
+                {item}
+                <X size={12} />
+              </button>
+            ))}
+            {QUICK_PANTRY_ADDS.filter((item) => !preferences.pantryStaples.includes(item)).map((item) => (
+              <button
+                key={item}
+                type="button"
+                className="chip-btn"
+                onClick={() => addPantryStaple(item)}
+              >
+                + {item}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

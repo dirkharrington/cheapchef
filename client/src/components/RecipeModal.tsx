@@ -1,243 +1,613 @@
-import { useEffect } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeftRight,
+  Ban,
   CalendarOff,
+  ChefHat,
   Clock,
   DollarSign,
+  Heart,
   Loader2,
   Lock,
+  Pause,
+  Play,
   RefreshCw,
+  RotateCcw,
   Sparkles,
+  Sun,
+  Timer,
   Unlock,
   Users,
   X
 } from "lucide-react";
 import type { DayOfWeek, DayRecipe } from "../../../shared/types";
+import { extractTimersFromStep, formatCountdown } from "../utils/stepTimers";
 
 interface RecipeModalProps {
   recipe: DayRecipe | null;
   swapping?: boolean;
+  isFavorite?: boolean;
+  isHidden?: boolean;
   onClose: () => void;
   onToggleLock?: (day: DayOfWeek) => void;
   onQuickSwap?: (day: DayOfWeek) => void;
   onOpenSwapPicker?: (day: DayOfWeek) => void;
   onSkip?: (day: DayOfWeek) => void;
+  onToggleFavorite?: (recipeId: string, title: string) => void;
+  onToggleHidden?: (recipeId: string, title: string) => void;
+}
+
+interface TimerState {
+  remainingSeconds: number;
+  running: boolean;
+  finished: boolean;
 }
 
 function formatMoney(value: number): string {
   return `$${value.toFixed(2)}`;
 }
 
+function playGentleChime() {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(660, ctx.currentTime);
+    osc.frequency.setValueAtTime(880, ctx.currentTime + 0.16);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.58);
+    setTimeout(() => ctx.close().catch(() => {}), 700);
+  } catch {
+    // Ignore audio errors when autoplay is blocked
+  }
+}
+
 export function RecipeModal({
   recipe,
   swapping = false,
+  isFavorite = false,
+  isHidden = false,
   onClose,
   onToggleLock,
   onQuickSwap,
   onOpenSwapPicker,
-  onSkip
+  onSkip,
+  onToggleFavorite,
+  onToggleHidden
 }: RecipeModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
+
+  const [cookMode, setCookMode] = useState(false);
+  const [wakeLockActive, setWakeLockActive] = useState(false);
+  const [wakeLockDesired, setWakeLockDesired] = useState(false);
+  const [checkedIngredients, setCheckedIngredients] = useState<Record<number, boolean>>({});
+  const [checkedSteps, setCheckedSteps] = useState<Record<number, boolean>>({});
+  const [timerStates, setTimerStates] = useState<Record<string, TimerState>>({});
+  const [timerNotice, setTimerNotice] = useState("");
+
+  const supportsWakeLock =
+    typeof navigator !== "undefined" && "wakeLock" in navigator;
+
+  const timersByStep = useMemo(() => {
+    if (!recipe) return [];
+    return recipe.steps.map((step, idx) => extractTimersFromStep(step, idx));
+  }, [recipe]);
+
+  // Reset cook state when switching to a different recipe
   useEffect(() => {
-    if (!recipe) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+    setCheckedIngredients({});
+    setCheckedSteps({});
+    setTimerStates({});
+    setTimerNotice("");
+    if (!recipe) {
+      setCookMode(false);
+      setWakeLockDesired(false);
+    }
+  }, [recipe?.day, recipe?.title, Boolean(recipe)]);
+
+  // Sync native <dialog> via showModal() / close()
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (recipe) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [recipe]);
+
+  // Light-dismiss fallback for browsers without native <dialog closedby="any">
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || "closedBy" in HTMLDialogElement.prototype) return;
+
+    const isOutside = (e: PointerEvent) => {
+      const r = dialog.getBoundingClientRect();
+      return (
+        e.clientX < r.left ||
+        e.clientX > r.right ||
+        e.clientY < r.top ||
+        e.clientY > r.bottom
+      );
     };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [recipe, onClose]);
 
-  if (!recipe) return null;
+    let pressedOutside = false;
+    const onPointerDown = (e: PointerEvent) => {
+      pressedOutside = isOutside(e);
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      if (pressedOutside && isOutside(e) && dialog.open) {
+        dialog.close();
+      }
+      pressedOutside = false;
+    };
 
-  const cost = recipe.costBreakdown;
-  const isLocked = Boolean(recipe.locked && !recipe.skipped);
+    dialog.addEventListener("pointerdown", onPointerDown);
+    dialog.addEventListener("pointerup", onPointerUp);
+    return () => {
+      dialog.removeEventListener("pointerdown", onPointerDown);
+      dialog.removeEventListener("pointerup", onPointerUp);
+    };
+  }, []);
+
+  // Screen Wake Lock lifecycle
+  useEffect(() => {
+    if (!supportsWakeLock) return;
+
+    const release = () => {
+      wakeLockRef.current?.release().catch(() => {});
+      wakeLockRef.current = null;
+      setWakeLockActive(false);
+    };
+
+    const acquire = async () => {
+      try {
+        const sentinel = await (navigator as Navigator & {
+          wakeLock: { request: (type: "screen") => Promise<{ release: () => Promise<void>; addEventListener: (e: string, cb: () => void) => void }> };
+        }).wakeLock.request("screen");
+        wakeLockRef.current = sentinel;
+        setWakeLockActive(true);
+        sentinel.addEventListener("release", () => setWakeLockActive(false));
+      } catch {
+        setWakeLockActive(false);
+      }
+    };
+
+    if (recipe && wakeLockDesired) {
+      acquire();
+      const onVisibility = () => {
+        if (document.visibilityState === "visible" && recipe && wakeLockDesired) {
+          acquire();
+        }
+      };
+      document.addEventListener("visibilitychange", onVisibility);
+      return () => {
+        document.removeEventListener("visibilitychange", onVisibility);
+        release();
+      };
+    }
+
+    release();
+    return undefined;
+  }, [recipe, wakeLockDesired, supportsWakeLock]);
+
+  // Countdown tick loop for active step timers
+  const anyTimerRunning = Object.values(timerStates).some((t) => t.running);
+  useEffect(() => {
+    if (!anyTimerRunning) return;
+    const interval = window.setInterval(() => {
+      setTimerStates((prev) => {
+        let finishedLabel = "";
+        const next: Record<string, TimerState> = { ...prev };
+        for (const [id, st] of Object.entries(prev)) {
+          if (!st.running) continue;
+          const remaining = Math.max(0, st.remainingSeconds - 1);
+          if (remaining === 0) {
+            next[id] = { remainingSeconds: 0, running: false, finished: true };
+            finishedLabel = id;
+          } else {
+            next[id] = { ...st, remainingSeconds: remaining };
+          }
+        }
+        if (finishedLabel) {
+          playGentleChime();
+          setTimerNotice("Step timer finished!");
+        }
+        return next;
+      });
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [anyTimerRunning]);
+
+  const toggleTimer = (id: string, durationSeconds: number) => {
+    setTimerNotice("");
+    setTimerStates((prev) => {
+      const current = prev[id];
+      if (!current) {
+        return {
+          ...prev,
+          [id]: { remainingSeconds: durationSeconds, running: true, finished: false }
+        };
+      }
+      if (current.finished || current.remainingSeconds === 0) {
+        return {
+          ...prev,
+          [id]: { remainingSeconds: durationSeconds, running: true, finished: false }
+        };
+      }
+      return {
+        ...prev,
+        [id]: { ...current, running: !current.running }
+      };
+    });
+  };
+
+  const resetTimer = (id: string, durationSeconds: number) => {
+    setTimerStates((prev) => ({
+      ...prev,
+      [id]: { remainingSeconds: durationSeconds, running: false, finished: false }
+    }));
+  };
+
+  const completedStepsCount = recipe
+    ? recipe.steps.filter((_, idx) => Boolean(checkedSteps[idx])).length
+    : 0;
+
+  const cost = recipe?.costBreakdown;
+  const isLocked = Boolean(recipe?.locked && !recipe?.skipped);
 
   return (
-    <div
-      className="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      className="recipe-dialog"
       aria-labelledby="recipe-modal-title"
-      onClick={onClose}
+      onClose={() => {
+        if (recipe) onClose();
+      }}
+      {...({ closedby: "any" } as Record<string, unknown>)}
     >
-      <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <div>
-            <div className="day-name" style={{ marginBottom: 4 }}>
-              {recipe.day} Dinner
+      {recipe && (
+        <div className="recipe-dialog-inner">
+          <div className="modal-header">
+            <div>
+              <div className="day-name" style={{ marginBottom: 4 }}>
+                {recipe.day} Dinner
+              </div>
+              <h1 id="recipe-modal-title" style={{ fontSize: "1.45rem" }}>
+                {recipe.title}
+              </h1>
             </div>
-            <h2 id="recipe-modal-title" style={{ fontSize: "1.45rem" }}>
-              {recipe.title}
-            </h2>
+            <button
+              type="button"
+              className="close-btn"
+              onClick={() => dialogRef.current?.close()}
+              aria-label="Close recipe"
+            >
+              <X size={18} />
+            </button>
           </div>
-          <button
-            type="button"
-            className="close-btn"
-            onClick={onClose}
-            aria-label="Close recipe"
-          >
-            <X size={18} />
-          </button>
-        </div>
 
-        <p style={{ marginTop: 0, color: "var(--text-muted)" }}>{recipe.summary}</p>
+          <p style={{ marginTop: 0, color: "var(--text-muted)" }}>{recipe.summary}</p>
 
-        <div className="recipe-meta-row">
-          <span className="badge">
-            <Clock size={14} /> Prep {recipe.prepMinutes}m · Cook {recipe.cookMinutes}m (Total {recipe.totalMinutes}m)
-          </span>
-          <span className="badge">
-            <Users size={14} /> {recipe.servings} servings
-          </span>
-          <span className="badge badge-green">
-            {recipe.bogoItemsUsed.length} BOGO {recipe.bogoItemsUsed.length === 1 ? "item" : "items"}
-          </span>
-        </div>
-
-        {(onToggleLock || onQuickSwap || onOpenSwapPicker || onSkip) && (
-          <div className="modal-edit-actions no-print" role="group" aria-label={`Edit ${recipe.day} dinner`}>
-            {onToggleLock && (
+          <div className="recipe-meta-row">
+            <span className="badge">
+              <Clock size={14} /> Prep {recipe.prepMinutes}m · Cook {recipe.cookMinutes}m (Total {recipe.totalMinutes}m)
+            </span>
+            <span className="badge">
+              <Users size={14} /> {recipe.servings} servings
+            </span>
+            <span className="badge badge-green">
+              {recipe.bogoItemsUsed.length} BOGO {recipe.bogoItemsUsed.length === 1 ? "item" : "items"}
+            </span>
+            <button
+              type="button"
+              className={`chip-btn ${cookMode ? "active" : ""}`}
+              aria-pressed={cookMode}
+              onClick={() => setCookMode((prev) => !prev)}
+            >
+              <ChefHat size={13} style={{ marginRight: 4, verticalAlign: "-2px" }} />
+              Cook Mode
+            </button>
+            {supportsWakeLock && cookMode && (
               <button
                 type="button"
-                className={`btn btn-sm ${isLocked ? "btn-locked-active" : ""}`}
-                aria-pressed={isLocked}
-                onClick={() => onToggleLock(recipe.day)}
+                className={`chip-btn ${wakeLockActive ? "active" : ""}`}
+                aria-pressed={wakeLockActive}
+                onClick={() => setWakeLockDesired((prev) => !prev)}
               >
-                {isLocked ? <Lock size={14} /> : <Unlock size={14} />}
-                {isLocked ? "Locked" : "Lock Night"}
-              </button>
-            )}
-            {onQuickSwap && (
-              <button
-                type="button"
-                className="btn btn-sm"
-                disabled={swapping}
-                onClick={() => onQuickSwap(recipe.day)}
-              >
-                {swapping ? (
-                  <Loader2 size={14} className="spin" />
-                ) : (
-                  <RefreshCw size={14} />
-                )}
-                {swapping ? "Swapping..." : "Swap"}
-              </button>
-            )}
-            {onOpenSwapPicker && (
-              <button
-                type="button"
-                className="btn btn-sm"
-                disabled={swapping}
-                onClick={() => onOpenSwapPicker(recipe.day)}
-              >
-                <ArrowLeftRight size={14} />
-                Pick Another
-              </button>
-            )}
-            {onSkip && (
-              <button
-                type="button"
-                className="btn btn-sm btn-subtle"
-                onClick={() => onSkip(recipe.day)}
-              >
-                <CalendarOff size={14} />
-                Skip Night
+                <Sun size={13} style={{ marginRight: 4, verticalAlign: "-2px" }} />
+                {wakeLockActive ? "Screen Awake On" : "Keep Screen Awake"}
               </button>
             )}
           </div>
-        )}
 
-        {cost && (
-          <div className="modal-cost-box">
-            <div className="modal-cost-grid">
-              <div className="modal-cost-stat">
-                <span className="modal-cost-label">Est. Meal Cost</span>
-                <strong className="modal-cost-number">
-                  {formatMoney(cost.estimatedCost)}
-                </strong>
-              </div>
-              <div className="modal-cost-stat">
-                <span className="modal-cost-label">Regular Price</span>
-                <strong className="modal-cost-number muted">
-                  {formatMoney(cost.regularCost)}
-                </strong>
-              </div>
-              <div className="modal-cost-stat">
-                <span className="modal-cost-label">BOGO Savings</span>
-                <strong className="modal-cost-number savings">
-                  -{formatMoney(cost.bogoSavings)}
-                </strong>
-              </div>
-              <div className="modal-cost-stat">
-                <span className="modal-cost-label">Per Serving</span>
-                <strong className="modal-cost-number">
-                  {formatMoney(cost.costPerServing)}
-                </strong>
-              </div>
-            </div>
-            {cost.hasEstimatedPrices && (
-              <div className="modal-cost-note">
-                <DollarSign size={12} style={{ verticalAlign: "middle", marginRight: 3 }} />
-                Includes typical Publix retail estimates where circular prices aren&apos;t listed; BOGO reflects 50% savings per unit.
-              </div>
-            )}
-          </div>
-        )}
-
-        <h3 style={{ fontSize: "1.05rem", marginBottom: 10 }}>Ingredients</h3>
-        <ul className="ingredient-list">
-          {recipe.ingredients.map((ing, idx) => {
-            const hasPricing = typeof ing.finalCost === "number";
-            return (
-              <li key={`${ing.name}-${idx}`} className="ingredient-row">
-                <div className="ingredient-main">
-                  <strong>{ing.amount}</strong> {ing.name}
-                </div>
-                <div className="ingredient-right">
-                  {hasPricing && (
-                    <span className="ingredient-price">
-                      {ing.isPantryStaple ? (
-                        <span className="price-pantry">On hand ($0.00)</span>
-                      ) : ing.isBogo && ing.bogoSavings > 0 ? (
-                        <>
-                          <span className="price-strike">{formatMoney(ing.regularCost)}</span>
-                          <span className="price-final">{formatMoney(ing.finalCost)}</span>
-                          <span className="price-save">Save {formatMoney(ing.bogoSavings)}</span>
-                        </>
-                      ) : (
-                        <span className="price-final">{formatMoney(ing.finalCost)}</span>
-                      )}
-                    </span>
-                  )}
-                  {ing.isBogo ? (
-                    <span className="bogo-tag deal">BOGO</span>
-                  ) : ing.isPantryStaple ? (
-                    <span className="bogo-tag">Pantry</span>
+          {(onToggleLock || onQuickSwap || onOpenSwapPicker || onSkip || onToggleFavorite || onToggleHidden) && (
+            <div className="modal-edit-actions no-print" role="group" aria-label={`Edit ${recipe.day} dinner`}>
+              {onToggleFavorite && recipe.recipeId && (
+                <button
+                  type="button"
+                  className={`btn btn-sm ${isFavorite ? "btn-favorite-active" : ""}`}
+                  aria-pressed={isFavorite}
+                  onClick={() => onToggleFavorite(recipe.recipeId!, recipe.title)}
+                >
+                  <Heart size={14} fill={isFavorite ? "currentColor" : "none"} />
+                  {isFavorite ? "Favorited" : "Favorite"}
+                </button>
+              )}
+              {onToggleLock && (
+                <button
+                  type="button"
+                  className={`btn btn-sm ${isLocked ? "btn-locked-active" : ""}`}
+                  aria-pressed={isLocked}
+                  onClick={() => onToggleLock(recipe.day)}
+                >
+                  {isLocked ? <Lock size={14} /> : <Unlock size={14} />}
+                  {isLocked ? "Locked" : "Lock Night"}
+                </button>
+              )}
+              {onQuickSwap && (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={swapping}
+                  onClick={() => onQuickSwap(recipe.day)}
+                >
+                  {swapping ? (
+                    <Loader2 size={14} className="spin" />
                   ) : (
-                    <span className="bogo-tag" style={{ background: "var(--accent-soft)", color: "#9b430e" }}>
-                      Filler
-                    </span>
+                    <RefreshCw size={14} />
                   )}
+                  {swapping ? "Swapping..." : "Swap"}
+                </button>
+              )}
+              {onOpenSwapPicker && (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={swapping}
+                  onClick={() => onOpenSwapPicker(recipe.day)}
+                >
+                  <ArrowLeftRight size={14} />
+                  Pick Another
+                </button>
+              )}
+              {onSkip && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-subtle"
+                  onClick={() => onSkip(recipe.day)}
+                >
+                  <CalendarOff size={14} />
+                  Skip Night
+                </button>
+              )}
+              {onToggleHidden && recipe.recipeId && (
+                <button
+                  type="button"
+                  className={`btn btn-sm btn-subtle ${isHidden ? "btn-locked-active" : ""}`}
+                  aria-pressed={isHidden}
+                  onClick={() => onToggleHidden(recipe.recipeId!, recipe.title)}
+                  title="Avoid recommending this recipe in future weeks"
+                >
+                  <Ban size={14} />
+                  {isHidden ? "Hidden" : "Hide"}
+                </button>
+              )}
+            </div>
+          )}
+
+          {timerNotice && (
+            <div className="alert alert-info" role="status" style={{ marginTop: 0, marginBottom: 14 }}>
+              <div className="alert-content">
+                <Timer size={16} />
+                <span>{timerNotice}</span>
+              </div>
+              <button type="button" className="btn btn-sm" onClick={() => setTimerNotice("")}>
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {cost && !cookMode && (
+            <div className="modal-cost-box">
+              <div className="modal-cost-grid">
+                <div className="modal-cost-stat">
+                  <span className="modal-cost-label">Est. Meal Cost</span>
+                  <strong className="modal-cost-number">
+                    {formatMoney(cost.estimatedCost)}
+                  </strong>
                 </div>
-              </li>
-            );
-          })}
-        </ul>
+                <div className="modal-cost-stat">
+                  <span className="modal-cost-label">Regular Price</span>
+                  <strong className="modal-cost-number muted">
+                    {formatMoney(cost.regularCost)}
+                  </strong>
+                </div>
+                <div className="modal-cost-stat">
+                  <span className="modal-cost-label">BOGO Savings</span>
+                  <strong className="modal-cost-number savings">
+                    -{formatMoney(cost.bogoSavings)}
+                  </strong>
+                </div>
+                <div className="modal-cost-stat">
+                  <span className="modal-cost-label">Per Serving</span>
+                  <strong className="modal-cost-number">
+                    {formatMoney(cost.costPerServing)}
+                  </strong>
+                </div>
+              </div>
+              {cost.hasEstimatedPrices && (
+                <div className="modal-cost-note">
+                  <DollarSign size={12} style={{ verticalAlign: "middle", marginRight: 3 }} />
+                  Includes typical Publix retail estimates where circular prices aren&apos;t listed; BOGO reflects 50% savings per unit.
+                </div>
+              )}
+            </div>
+          )}
 
-        <h3 style={{ fontSize: "1.05rem", marginBottom: 10 }}>Instructions</h3>
-        <ol className="steps-list">
-          {recipe.steps.map((step, idx) => (
-            <li key={idx}>{step}</li>
-          ))}
-        </ol>
+          <h2 className="recipe-section-heading">Ingredients</h2>
+          <ul className="ingredient-list">
+            {recipe.ingredients.map((ing, idx) => {
+              const hasPricing = typeof ing.finalCost === "number";
+              const isChecked = Boolean(checkedIngredients[idx]);
+              return (
+                <li
+                  key={`${ing.name}-${idx}`}
+                  className={`ingredient-row ${isChecked ? "cook-checked" : ""}`}
+                >
+                  <div className="ingredient-main">
+                    {cookMode ? (
+                      <label className="cook-check-label">
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() =>
+                            setCheckedIngredients((prev) => ({
+                              ...prev,
+                              [idx]: !prev[idx]
+                            }))
+                          }
+                        />
+                        <span>
+                          <strong>{ing.amount}</strong> {ing.name}
+                        </span>
+                      </label>
+                    ) : (
+                      <>
+                        <strong>{ing.amount}</strong> {ing.name}
+                      </>
+                    )}
+                  </div>
+                  <div className="ingredient-right">
+                    {hasPricing && !cookMode && (
+                      <span className="ingredient-price">
+                        {ing.isPantryStaple ? (
+                          <span className="price-pantry">On hand ($0.00)</span>
+                        ) : ing.isBogo && ing.bogoSavings > 0 ? (
+                          <>
+                            <span className="price-strike">{formatMoney(ing.regularCost)}</span>
+                            <span className="price-final">{formatMoney(ing.finalCost)}</span>
+                            <span className="price-save">Save {formatMoney(ing.bogoSavings)}</span>
+                          </>
+                        ) : (
+                          <span className="price-final">{formatMoney(ing.finalCost)}</span>
+                        )}
+                      </span>
+                    )}
+                    {ing.isBogo ? (
+                      <span className="bogo-tag deal">BOGO</span>
+                    ) : ing.isPantryStaple ? (
+                      <span className="bogo-tag">Pantry</span>
+                    ) : (
+                      <span className="bogo-tag" style={{ background: "var(--accent-soft)", color: "#9b430e" }}>
+                        Filler
+                      </span>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
 
-        {recipe.chefTip && (
-          <div className="chef-tip">
-            <strong style={{ display: "inline-flex", alignItems: "center", gap: 6, marginRight: 6 }}>
-              <Sparkles size={15} /> BOGO Stretch Tip:
-            </strong>
-            {recipe.chefTip}
+          <div className="cook-steps-header">
+            <h2 className="recipe-section-heading" style={{ margin: 0 }}>
+              Instructions
+            </h2>
+            {cookMode && (
+              <span className="badge badge-green">
+                {completedStepsCount} / {recipe.steps.length} steps done
+              </span>
+            )}
           </div>
-        )}
-      </div>
-    </div>
+          {cookMode && (
+            <progress
+              className="cook-progress"
+              max={Math.max(1, recipe.steps.length)}
+              value={completedStepsCount}
+              aria-label="Cooking steps completion"
+            />
+          )}
+
+          <ol className={`steps-list ${cookMode ? "cook-mode-steps" : ""}`}>
+            {recipe.steps.map((step, idx) => {
+              const isDone = Boolean(checkedSteps[idx]);
+              const stepTimers = timersByStep[idx] ?? [];
+              return (
+                <li key={idx} className={isDone ? "cook-step-done" : ""}>
+                  {cookMode ? (
+                    <label className="cook-check-label">
+                      <input
+                        type="checkbox"
+                        checked={isDone}
+                        onChange={() =>
+                          setCheckedSteps((prev) => ({
+                            ...prev,
+                            [idx]: !prev[idx]
+                          }))
+                        }
+                      />
+                      <span>{step}</span>
+                    </label>
+                  ) : (
+                    <span>{step}</span>
+                  )}
+                  {stepTimers.length > 0 && (
+                    <div className="timer-chip-row no-print">
+                      {stepTimers.map((spec) => {
+                        const st = timerStates[spec.id];
+                        const remaining = st ? st.remainingSeconds : spec.durationSeconds;
+                        const running = Boolean(st?.running);
+                        const finished = Boolean(st?.finished);
+                        return (
+                          <div key={spec.id} className="timer-chip-group">
+                            <button
+                              type="button"
+                              className={`timer-chip ${running ? "running" : ""} ${finished ? "done" : ""}`}
+                              onClick={() => toggleTimer(spec.id, spec.durationSeconds)}
+                              aria-label={`${running ? "Pause" : "Start"} ${spec.label} timer`}
+                            >
+                              {running ? <Pause size={12} /> : <Play size={12} />}
+                              <span>{finished ? "Done!" : formatCountdown(remaining)}</span>
+                              <span className="timer-chip-label">({spec.label})</span>
+                            </button>
+                            {st && (
+                              <button
+                                type="button"
+                                className="timer-reset-btn"
+                                aria-label={`Reset ${spec.label} timer`}
+                                onClick={() => resetTimer(spec.id, spec.durationSeconds)}
+                              >
+                                <RotateCcw size={11} />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+
+          {recipe.chefTip && (
+            <div className="chef-tip">
+              <strong style={{ display: "inline-flex", alignItems: "center", gap: 6, marginRight: 6 }}>
+                <Sparkles size={15} /> BOGO Stretch Tip:
+              </strong>
+              {recipe.chefTip}
+            </div>
+          )}
+        </div>
+      )}
+    </dialog>
   );
 }

@@ -44,13 +44,15 @@ export async function getHealth(): Promise<HealthResponse> {
 
 export async function fetchBogosByZip(
   zipCode: string,
-  refresh = false
+  refresh = false,
+  flyerId?: string
 ): Promise<BogoFetchResponse> {
   if (IS_STATIC_MODE) {
-    return fetchPublixBogosByZip(zipCode, { refresh });
+    return fetchPublixBogosByZip(zipCode, { refresh, flyerId });
   }
   const params = new URLSearchParams({ zip: zipCode.trim() });
   if (refresh) params.set("refresh", "true");
+  if (flyerId) params.set("flyerId", flyerId);
   const res = await fetch(`/api/bogos?${params.toString()}`);
   return handleJson<BogoFetchResponse>(res);
 }
