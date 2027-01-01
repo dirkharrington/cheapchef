@@ -1,17 +1,42 @@
 import { useEffect } from "react";
-import { Clock, DollarSign, Sparkles, Users, X } from "lucide-react";
-import type { DayRecipe } from "../../../shared/types";
+import {
+  ArrowLeftRight,
+  CalendarOff,
+  Clock,
+  DollarSign,
+  Loader2,
+  Lock,
+  RefreshCw,
+  Sparkles,
+  Unlock,
+  Users,
+  X
+} from "lucide-react";
+import type { DayOfWeek, DayRecipe } from "../../../shared/types";
 
 interface RecipeModalProps {
   recipe: DayRecipe | null;
+  swapping?: boolean;
   onClose: () => void;
+  onToggleLock?: (day: DayOfWeek) => void;
+  onQuickSwap?: (day: DayOfWeek) => void;
+  onOpenSwapPicker?: (day: DayOfWeek) => void;
+  onSkip?: (day: DayOfWeek) => void;
 }
 
 function formatMoney(value: number): string {
   return `$${value.toFixed(2)}`;
 }
 
-export function RecipeModal({ recipe, onClose }: RecipeModalProps) {
+export function RecipeModal({
+  recipe,
+  swapping = false,
+  onClose,
+  onToggleLock,
+  onQuickSwap,
+  onOpenSwapPicker,
+  onSkip
+}: RecipeModalProps) {
   useEffect(() => {
     if (!recipe) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -24,6 +49,7 @@ export function RecipeModal({ recipe, onClose }: RecipeModalProps) {
   if (!recipe) return null;
 
   const cost = recipe.costBreakdown;
+  const isLocked = Boolean(recipe.locked && !recipe.skipped);
 
   return (
     <div
@@ -66,6 +92,58 @@ export function RecipeModal({ recipe, onClose }: RecipeModalProps) {
             {recipe.bogoItemsUsed.length} BOGO {recipe.bogoItemsUsed.length === 1 ? "item" : "items"}
           </span>
         </div>
+
+        {(onToggleLock || onQuickSwap || onOpenSwapPicker || onSkip) && (
+          <div className="modal-edit-actions no-print" role="group" aria-label={`Edit ${recipe.day} dinner`}>
+            {onToggleLock && (
+              <button
+                type="button"
+                className={`btn btn-sm ${isLocked ? "btn-locked-active" : ""}`}
+                aria-pressed={isLocked}
+                onClick={() => onToggleLock(recipe.day)}
+              >
+                {isLocked ? <Lock size={14} /> : <Unlock size={14} />}
+                {isLocked ? "Locked" : "Lock Night"}
+              </button>
+            )}
+            {onQuickSwap && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={swapping}
+                onClick={() => onQuickSwap(recipe.day)}
+              >
+                {swapping ? (
+                  <Loader2 size={14} className="spin" />
+                ) : (
+                  <RefreshCw size={14} />
+                )}
+                {swapping ? "Swapping..." : "Swap"}
+              </button>
+            )}
+            {onOpenSwapPicker && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={swapping}
+                onClick={() => onOpenSwapPicker(recipe.day)}
+              >
+                <ArrowLeftRight size={14} />
+                Pick Another
+              </button>
+            )}
+            {onSkip && (
+              <button
+                type="button"
+                className="btn btn-sm btn-subtle"
+                onClick={() => onSkip(recipe.day)}
+              >
+                <CalendarOff size={14} />
+                Skip Night
+              </button>
+            )}
+          </div>
+        )}
 
         {cost && (
           <div className="modal-cost-box">

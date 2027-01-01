@@ -222,26 +222,24 @@ export function summarizeDayCost(
 }
 
 export function summarizeWeeklyCost(days: DayRecipe[]): WeeklyCostSummary {
+  const activeDays = days.filter((d) => !d.skipped);
   const totalEstimatedCost = roundCurrency(
-    days.reduce((sum, d) => sum + d.costBreakdown.estimatedCost, 0)
+    activeDays.reduce((sum, d) => sum + d.costBreakdown.estimatedCost, 0)
   );
   const totalRegularCost = roundCurrency(
-    days.reduce((sum, d) => sum + d.costBreakdown.regularCost, 0)
+    activeDays.reduce((sum, d) => sum + d.costBreakdown.regularCost, 0)
   );
   const totalBogoSavings = roundCurrency(
-    days.reduce((sum, d) => sum + d.costBreakdown.bogoSavings, 0)
+    activeDays.reduce((sum, d) => sum + d.costBreakdown.bogoSavings, 0)
   );
-  const dayCount = Math.max(1, days.length);
-  const totalServings = Math.max(
-    1,
-    days.reduce((sum, d) => sum + d.servings, 0)
-  );
+  const dayCount = activeDays.length;
+  const totalServings = activeDays.reduce((sum, d) => sum + d.servings, 0);
 
   return {
     totalEstimatedCost,
     totalRegularCost,
     totalBogoSavings,
-    averageCostPerMeal: roundCurrency(totalEstimatedCost / dayCount),
-    averageCostPerServing: roundCurrency(totalEstimatedCost / totalServings)
+    averageCostPerMeal: dayCount > 0 ? roundCurrency(totalEstimatedCost / dayCount) : 0,
+    averageCostPerServing: totalServings > 0 ? roundCurrency(totalEstimatedCost / totalServings) : 0
   };
 }

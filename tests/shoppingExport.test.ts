@@ -98,4 +98,30 @@ describe("shoppingExport", () => {
     expect(plain).toContain("☐ Rao's Marinara & Garlic <Sauce>");
     expect(plain).toContain("☐ Fresh Lemon");
   });
+
+  it("exports edited menus reflecting skipped nights, reordered days, and recalculated totals", async () => {
+    const { getSampleBogos } = await import("../server/data/sampleBogos.js");
+    const { generateLocalWeeklyMenu } = await import("../server/services/localMenuService.js");
+    const { swapDaySlots, toggleSkipDay } = await import("../server/services/menuEditorService.js");
+
+    const bogos = getSampleBogos();
+    const base = generateLocalWeeklyMenu({
+      bogoItems: bogos,
+      preferences: { servings: 4, dietaryTags: [], pantryStaples: ["olive oil"] }
+    });
+    const skipped = toggleSkipDay(base, "Monday", bogos, "eating-out");
+    const edited = swapDaySlots(skipped, "Tuesday", "Friday", bogos);
+
+    const expectedTotal = edited.costSummary.totalEstimatedCost.toFixed(2);
+    const keepText = formatForGoogleKeep(edited, {});
+    expect(keepText).toContain(`Est. Week Total: $${expectedTotal}`);
+
+    const md = formatForMarkdown(edited, {});
+    expect(md).toContain(`Est. Week Total: $${expectedTotal}`);
+
+    const plain = formatForAppleNotesText(edited, {});
+    // Skipped Monday must not appear in any usedInDays summary in plain export
+    expect(plain).not.toMatch(/·[^·\n]*\bMon\b/);
+    expect(formatForAppleNotesHtml(edited, {})).toContain(`$${expectedTotal}`);
+  });
 });

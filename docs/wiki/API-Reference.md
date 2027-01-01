@@ -132,11 +132,18 @@ Generates a 7-day dinner menu (`Monday`–`Sunday`) and categorized shopping lis
   },
   "zipCode": "33101",
   "validRange": "Dec 17 – Dec 24",
-  "mode": "auto"
+  "mode": "auto",
+  "preservedDays": [],
+  "excludeRecipeIds": [],
+  "excludeTitles": [],
+  "variationSeed": 1
 }
 ```
 - `mode`: `"auto"` (default — uses Gemini if `GEMINI_API_KEY` is set, else local matcher), `"gemini"`, or `"local"`.
-- At least one item in `bogoItems` must have `selected: true`; otherwise returns `400 Bad Request`.
+- `preservedDays` (optional): locked or skipped `DayRecipe` objects that stay pinned to their calendar slots while remaining open nights regenerate around them.
+- `excludeRecipeIds` / `excludeTitles` (optional): previously shown unlocked meals to avoid when rerolling.
+- `variationSeed` (optional integer): deterministic tie-breaking seed so repeated **Reroll Unlocked** clicks rotate smoothly.
+- At least one item in `bogoItems` must have `selected: true` (unless all 7 days are preserved); otherwise returns `400 Bad Request`.
 
 ### Response `200 OK`
 ```json
@@ -156,6 +163,40 @@ Generates a 7-day dinner menu (`Monday`–`Sunday`) and categorized shopping lis
       "pantry": [ "..." ]
     }
   },
+  "fallbackNotice": "Optional notice if Gemini fell back to local mode"
+}
+```
+
+---
+
+## `POST /api/menu/swap-day`
+
+Replaces a single day's dinner while reusing the rest of the week's BOGO packs, avoiding duplicate meals or adjacent protein repeats, and rebuilding `shoppingList`, `costSummary`, and `estimatedBogoCount`.
+
+### Request Body
+```json
+{
+  "menu": { "..." },
+  "day": "Tuesday",
+  "bogoItems": [ "..." ],
+  "preferences": {
+    "servings": 4,
+    "dietaryTags": [],
+    "pantryStaples": ["olive oil", "garlic"]
+  },
+  "excludeRecipeIds": [],
+  "excludeTitles": ["Italian Sausage, Pepper & Spinach Penne"],
+  "mode": "auto"
+}
+```
+- Uses Gemini AI when `mode` is `"gemini"` or `"auto"` with `GEMINI_API_KEY` set, falling back cleanly to the local recipe matcher on error.
+- Returns `400 Bad Request` for invalid `day`, malformed `menu`, or empty BOGO selection.
+
+### Response `200 OK`
+```json
+{
+  "menu": { "..." },
+  "swappedDay": { "day": "Tuesday", "title": "...", "..." },
   "fallbackNotice": "Optional notice if Gemini fell back to local mode"
 }
 ```

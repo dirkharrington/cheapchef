@@ -57,19 +57,9 @@ export const MealPlanPreferencesSchema = z.object({
   pantryStaples: z.array(z.string().min(1)).default([])
 });
 
-export const GenerateMenuRequestSchema = z.object({
-  bogoItems: z.array(BogoItemSchema).min(1),
-  preferences: MealPlanPreferencesSchema,
-  zipCode: z.string().regex(/^\d{5}$/).optional(),
-  validRange: z.string().optional(),
-  mode: z.enum(["auto", "gemini", "local"]).optional().default("auto")
-});
-
-export const ParseBogosRequestSchema = z.object({
-  rawText: z.string().trim().min(2, "Please paste at least one Publix BOGO item.")
-});
-
 export const PriceSourceSchema = z.enum(["circular", "estimated", "pantry"]);
+
+export const SkipReasonSchema = z.enum(["leftovers", "eating-out", "skipped"]);
 
 export const RecipeIngredientSchema = z.object({
   name: z.string().min(1),
@@ -79,7 +69,10 @@ export const RecipeIngredientSchema = z.object({
   regularCost: z.number().nonnegative(),
   finalCost: z.number().nonnegative(),
   bogoSavings: z.number().nonnegative(),
-  priceSource: PriceSourceSchema
+  priceSource: PriceSourceSchema,
+  aisle: ShoppingAisleSchema.optional(),
+  bogoItemId: z.string().min(1).optional(),
+  bogoItemName: z.string().min(1).optional()
 });
 
 export const MealCostBreakdownSchema = z.object({
@@ -92,6 +85,7 @@ export const MealCostBreakdownSchema = z.object({
 
 export const DayRecipeSchema = z.object({
   day: DayOfWeekSchema,
+  recipeId: z.string().min(1).optional(),
   title: z.string().min(1),
   summary: z.string().min(1),
   prepMinutes: z.number().int().nonnegative(),
@@ -102,7 +96,10 @@ export const DayRecipeSchema = z.object({
   ingredients: z.array(RecipeIngredientSchema).min(1),
   steps: z.array(z.string().min(1)).min(1),
   chefTip: z.string().optional(),
-  costBreakdown: MealCostBreakdownSchema.optional()
+  costBreakdown: MealCostBreakdownSchema.optional(),
+  locked: z.boolean().optional(),
+  skipped: z.boolean().optional(),
+  skipReason: SkipReasonSchema.optional()
 });
 
 export const ShoppingListItemSchema = z.object({
@@ -114,6 +111,14 @@ export const ShoppingListItemSchema = z.object({
   dealNote: z.string().optional()
 });
 
+export const WeeklyCostSummarySchema = z.object({
+  totalEstimatedCost: z.number().nonnegative(),
+  totalRegularCost: z.number().nonnegative(),
+  totalBogoSavings: z.number().nonnegative(),
+  averageCostPerMeal: z.number().nonnegative(),
+  averageCostPerServing: z.number().nonnegative()
+});
+
 export const WeeklyMenuOutputSchema = z.object({
   summary: z.string().min(1),
   days: z.array(DayRecipeSchema).length(7),
@@ -122,6 +127,50 @@ export const WeeklyMenuOutputSchema = z.object({
     filler: z.array(ShoppingListItemSchema),
     pantry: z.array(ShoppingListItemSchema)
   })
+});
+
+export const WeeklyMenuSchema = z.object({
+  id: z.string().min(1),
+  createdAt: z.string().min(1),
+  zipCode: z.string().optional(),
+  validRange: z.string().optional(),
+  generator: z.enum(["gemini", "local"]),
+  modelUsed: z.string().optional(),
+  summary: z.string().min(1),
+  estimatedBogoCount: z.number().int().nonnegative(),
+  days: z.array(DayRecipeSchema.extend({ costBreakdown: MealCostBreakdownSchema })).length(7),
+  costSummary: WeeklyCostSummarySchema,
+  shoppingList: z.object({
+    bogo: z.array(ShoppingListItemSchema),
+    filler: z.array(ShoppingListItemSchema),
+    pantry: z.array(ShoppingListItemSchema)
+  })
+});
+
+export const GenerateMenuRequestSchema = z.object({
+  bogoItems: z.array(BogoItemSchema).min(1),
+  preferences: MealPlanPreferencesSchema,
+  zipCode: z.string().regex(/^\d{5}$/).optional(),
+  validRange: z.string().optional(),
+  mode: z.enum(["auto", "gemini", "local"]).optional().default("auto"),
+  preservedDays: z.array(DayRecipeSchema).optional().default([]),
+  excludeRecipeIds: z.array(z.string()).optional().default([]),
+  excludeTitles: z.array(z.string()).optional().default([]),
+  variationSeed: z.number().int().optional()
+});
+
+export const SwapDayRequestSchema = z.object({
+  menu: WeeklyMenuSchema,
+  day: DayOfWeekSchema,
+  bogoItems: z.array(BogoItemSchema).min(1),
+  preferences: MealPlanPreferencesSchema,
+  excludeRecipeIds: z.array(z.string()).optional().default([]),
+  excludeTitles: z.array(z.string()).optional().default([]),
+  mode: z.enum(["auto", "gemini", "local"]).optional().default("auto")
+});
+
+export const ParseBogosRequestSchema = z.object({
+  rawText: z.string().trim().min(2, "Please paste at least one Publix BOGO item.")
 });
 
 export const ExportAppleNotesRequestSchema = z.object({

@@ -75,6 +75,8 @@ export interface MealPlanPreferences {
 
 export type PriceSource = "circular" | "estimated" | "pantry";
 
+export type SkipReason = "leftovers" | "eating-out" | "skipped";
+
 export interface RecipeIngredient {
   name: string;
   amount: string;
@@ -84,6 +86,9 @@ export interface RecipeIngredient {
   finalCost: number;
   bogoSavings: number;
   priceSource: PriceSource;
+  aisle?: ShoppingAisle;
+  bogoItemId?: string;
+  bogoItemName?: string;
 }
 
 export interface MealCostBreakdown {
@@ -96,6 +101,7 @@ export interface MealCostBreakdown {
 
 export interface DayRecipe {
   day: DayOfWeek;
+  recipeId?: string;
   title: string;
   summary: string;
   prepMinutes: number;
@@ -107,6 +113,18 @@ export interface DayRecipe {
   steps: string[];
   chefTip?: string;
   costBreakdown: MealCostBreakdown;
+  locked?: boolean;
+  skipped?: boolean;
+  skipReason?: SkipReason;
+}
+
+export interface SwapCandidate {
+  recipe: DayRecipe;
+  cuisine: string;
+  primaryProtein: string;
+  matchScore: number;
+  reusedBogoNames: string[];
+  matchesPreferences: boolean;
 }
 
 export interface ShoppingListItem {
@@ -146,6 +164,12 @@ export interface WeeklyMenu {
 
 export interface GenerateMenuResponse {
   menu: WeeklyMenu;
+  fallbackNotice?: string;
+}
+
+export interface SwapDayResponse {
+  menu: WeeklyMenu;
+  swappedDay: DayRecipe;
   fallbackNotice?: string;
 }
 
