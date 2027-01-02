@@ -35,6 +35,7 @@ export interface FridgeUsePrepItem {
 }
 
 export interface WeeklyPrepTimelineItem {
+  id: string;
   day: DayOfWeek | "Shop Day";
   label: string;
   detail: string;
@@ -49,6 +50,55 @@ export interface WeeklyPrepGuide {
   batchCookItems: BatchCookPrepItem[];
   fridgeUseItems: FridgeUsePrepItem[];
   prepTasks: WeeklyPrepTimelineItem[];
+}
+
+const KNOWN_BRAND_PREFIXES =
+  /^(?:perdue|greenwise|publix|fresh attitude|fresh express|rao'?s|barilla|idaho(?:an)?|tillamook|sargento|bush'?s|pace|johnsonville|tyson|hormel|oscar mayer|kraft|birds eye|kerrygold|nature'?s own|dave'?s killer|swanson|classico|banza|tostitos|sabra|buitoni|aidells|hillshire farm|heinz|hunt'?s|progresso|goya|old el paso|mission|tyson|smithfield|boar'?s head)\s+/i;
+
+const DESCRIPTOR_WORDS =
+  /\b(?:organic|all[- ]natural|natural|boneless|skinless|homemade|best|original|sliced|shredded|chopped|diced|minced|fresh|extra virgin|low[- ]sodium|fat[- ]free|reduced[- ]fat|thick[- ]cut|grade a|wild[- ]caught|farm[- ]raised)\b/gi;
+
+export function extractFridgeNameFromBogo(bogoName: string): string {
+  let cleaned = bogoName
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\b\d+(?:\.\d+)?\s*(?:oz|ounces?|lb|lbs|pounds?|g|kg|ml|l|ct|count|pack|pk|qt|pint|pt|gal)\b/gi, " ")
+    .replace(/\b\d+\s*-\s*pack\b/gi, " ")
+    .replace(/\s+or\s+.*$/i, " ")
+    .replace(/[^a-zA-Z0-9\s'-]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  // Strip up to two leading brand words (e.g., "Publix GreenWise ...")
+  for (let i = 0; i < 2; i++) {
+    const next = cleaned.replace(KNOWN_BRAND_PREFIXES, "").trim();
+    if (next === cleaned || !next) break;
+    cleaned = next;
+  }
+
+  const withoutDescriptors = cleaned.replace(DESCRIPTOR_WORDS, " ").replace(/\s+/g, " ").trim();
+  const finalText = (withoutDescriptors.length >= 3 ? withoutDescriptors : cleaned)
+    .toLowerCase()
+    .replace(/^['-]+|['-]+$/g, "")
+    .slice(0, 40)
+    .trim();
+
+  return finalText || bogoName.toLowerCase().slice(0, 40).trim();
+}
+
+function makeTaskId(
+  day: DayOfWeek | "Shop Day",
+  kind: WeeklyPrepTimelineItem["kind"],
+  label: string,
+  seen: Map<string, number>
+): string {
+  const base = `${day}:${kind}:${label}`
+    .toLowerCase()
+    .replace(/[^a-z0-9:]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+  const count = seen.get(base) ?? 0;
+  seen.set(base, count + 1);
+  return count === 0 ? base : `${base}-${count}`;
 }
 
 function getStorageTipForAisle(aisle: ShoppingAisle): string {
@@ -91,6 +141,14 @@ export function buildWeeklyPrepGuide(menu: WeeklyMenu): WeeklyPrepGuide {
   const batchCookItems: BatchCookPrepItem[] = [];
   const fridgeMap = new Map<string, Set<DayOfWeek>>();
   const prepTasks: WeeklyPrepTimelineItem[] = [];
+  const seenIds = new Map<string, number>();
+
+  const pushTask = (task: Omit<WeeklyPrepTimelineItem, "id">) => {
+    prepTasks.push({
+      ...task,
+      id: makeTaskId(task.day, task.kind, task.label, seenIds)
+    });
+  };
 
   // Cook-once / eat-twice batch items & fridge clearance items
   const feedsBySource = new Map<DayOfWeek, DayOfWeek[]>();
@@ -112,7 +170,7 @@ export function buildWeeklyPrepGuide(menu: WeeklyMenu): WeeklyPrepGuide {
         batchMultiplier,
         feedsDays
       });
-      prepTasks.push({
+      pushTask({
         day: day.day,
         label: `Cook ${batchMultiplier}× batch of ${day.title}`,
         detail: `Portion extra right after dinner to cover ${feedsDays.join(" & ")} leftovers.`,
@@ -130,7 +188,7 @@ export function buildWeeklyPrepGuide(menu: WeeklyMenu): WeeklyPrepGuide {
   const fridgeUseItems: FridgeUsePrepItem[] = Array.from(fridgeMap.entries()).map(
     ([name, daySet]) => {
       const usedInDays = DAYS_OF_WEEK.filter((d) => daySet.has(d));
-      prepTasks.push({
+      pushTask({
         day: usedInDays[0] ?? "Shop Day",
         label: `Use fridge item: ${name}`,
         detail: `Planned into ${usedInDays.map((d) => d.slice(0, 3)).join(" & ")} ($0.00 clearance).`,
@@ -156,13 +214,13 @@ export function buildWeeklyPrepGuide(menu: WeeklyMenu): WeeklyPrepGuide {
       let strategy: string;
       if (needsThaw && thawDay) {
         strategy = `Cook Pack 1 on ${firstDay.slice(0, 3)}. Freeze Pack 2 on shop day, then move to the fridge ${thawDay} night for ${secondDay}.`;
-        prepTasks.push({
+        pushTask({
           day: "Shop Day",
           label: `Freeze Pack 2 of ${item.name}`,
           detail: `Keep Pack 1 in the fridge for ${firstDay}; freeze the 2nd pack until ${thawDay}.`,
           kind: "freeze"
         });
-        prepTasks.push({
+        pushTask({
           day: thawDay,
           label: `Thaw ${item.name}`,
           detail: `Move Pack 2 from freezer to fridge overnight for ${secondDay}'s dinner.`,
@@ -170,7 +228,7 @@ export function buildWeeklyPrepGuide(menu: WeeklyMenu): WeeklyPrepGuide {
         });
       } else if (item.aisle === "Produce") {
         strategy = `Split across ${orderedDays.map((d) => d.slice(0, 3)).join(" & ")}. Wash & dry thoroughly so the second portion stays crisp.`;
-        prepTasks.push({
+        pushTask({
           day: "Shop Day",
           label: `Batch-prep ${item.name}`,
           detail: `Chop or portion for ${orderedDays.map((d) => d.slice(0, 3)).join(" and ")} in airtight containers.`,
@@ -204,7 +262,7 @@ export function buildWeeklyPrepGuide(menu: WeeklyMenu): WeeklyPrepGuide {
 
       if (item.aisle === "Meat & Seafood" && onlyIdx >= 3) {
         const thawDay = DAYS_OF_WEEK[onlyIdx - 1];
-        prepTasks.push({
+        pushTask({
           day: thawDay,
           label: `Thaw ${item.name}`,
           detail: `Only needed on ${onlyDay} — freezing early keeps it fresh until ${thawDay} night.`,
@@ -216,7 +274,7 @@ export function buildWeeklyPrepGuide(menu: WeeklyMenu): WeeklyPrepGuide {
 
   for (const filler of menu.shoppingList.filler) {
     if (filler.aisle === "Produce" && filler.usedInDays.length >= 2) {
-      prepTasks.push({
+      pushTask({
         day: "Shop Day",
         label: `Pre-chop ${filler.name}`,
         detail: `Shared across ${filler.usedInDays.map((d) => d.slice(0, 3)).join(" & ")} — chop once to cut weeknight prep.`,

@@ -5,7 +5,8 @@ import type {
   MealPlanPreferences,
   PublixFlyerSummary,
   ShoppingAisle,
-  WeeklyMenu
+  WeeklyMenu,
+  WeeklyPreset
 } from "../../../shared/types";
 import { AISLE_ORDER } from "../../../server/services/menuEditorService";
 
@@ -16,6 +17,8 @@ export const STORAGE_KEYS = {
   prefs: "cheapchef:prefs",
   menu: "cheapchef:menu",
   checks: "cheapchef:checks",
+  prepChecks: "cheapchef:prep-checks",
+  presets: "cheapchef:presets",
   history: "cheapchef:history",
   aisleOrder: "cheapchef:aisle-order",
   customRecipes: "cheapchef:custom-recipes",
@@ -34,6 +37,8 @@ export const DEFAULT_PREFS: MealPlanPreferences = {
   cookingMethods: [],
   cookNights: 7,
   nutritionGoals: [],
+  mustUseBogoIds: [],
+  avoidLastWeekRepeats: false,
   excludedIngredients: [],
   favoriteRecipeIds: [],
   hiddenRecipeIds: [],
@@ -94,9 +99,15 @@ export function usePersistentState() {
   const [recipeNotes, setRecipeNotes] = useState<Record<string, string>>(() =>
     readStorage(STORAGE_KEYS.recipeNotes, {})
   );
+  const [savedPresets, setSavedPresets] = useState<WeeklyPreset[]>(() =>
+    readStorage<WeeklyPreset[]>(STORAGE_KEYS.presets, []).slice(0, 5)
+  );
   const [menu, setMenu] = useState<WeeklyMenu | null>(() => readStorage(STORAGE_KEYS.menu, null));
   const [checkedKeys, setCheckedKeys] = useState<Record<string, boolean>>(() =>
     readStorage(STORAGE_KEYS.checks, {})
+  );
+  const [prepChecks, setPrepChecks] = useState<Record<string, boolean>>(() =>
+    readStorage(STORAGE_KEYS.prepChecks, {})
   );
   const [savedMenus, setSavedMenus] = useState<WeeklyMenu[]>(() =>
     readStorage(STORAGE_KEYS.history, [])
@@ -127,11 +138,17 @@ export function usePersistentState() {
     localStorage.setItem(STORAGE_KEYS.recipeNotes, JSON.stringify(recipeNotes));
   }, [recipeNotes]);
   useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.presets, JSON.stringify(savedPresets.slice(0, 5)));
+  }, [savedPresets]);
+  useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.menu, JSON.stringify(menu));
   }, [menu]);
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.checks, JSON.stringify(checkedKeys));
   }, [checkedKeys]);
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.prepChecks, JSON.stringify(prepChecks));
+  }, [prepChecks]);
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(savedMenus));
   }, [savedMenus]);
@@ -153,10 +170,14 @@ export function usePersistentState() {
     setCustomRecipes,
     recipeNotes,
     setRecipeNotes,
+    savedPresets,
+    setSavedPresets,
     menu,
     setMenu,
     checkedKeys,
     setCheckedKeys,
+    prepChecks,
+    setPrepChecks,
     savedMenus,
     setSavedMenus
   };

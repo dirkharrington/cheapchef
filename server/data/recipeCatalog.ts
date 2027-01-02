@@ -1745,5 +1745,273 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
       "Top with remaining sourdough slices, press gently, and halve diagonally to serve."
     ],
     chefTip: "Wrap leftover half-sandwiches tightly in foil for grab-and-go work lunches."
+  },
+  {
+    id: "slow-cooker-beef-broccoli",
+    title: "Slow-Cooker Beef & Broccoli Bowls",
+    summary: "Tender flank or chuck beef slow-simmered in savory garlic-soy glaze over jasmine rice with steamed broccoli florets.",
+    cuisine: "Asian",
+    primaryProtein: "beef",
+    baseServings: 4,
+    prepMinutes: 12,
+    cookMinutes: 240,
+    dietaryTags: ["dairy-free", "gluten-free"],
+    cookingMethods: ["slow-cooker", "one-pot"],
+    nutrition: { calories: 560, proteinG: 42, carbsG: 52, fatG: 18 },
+    ingredients: [
+      { name: "Beef chuck roast or flank steak (sliced thin)", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["beef", "flank steak", "chuck roast", "steak"], weight: 5 },
+      { name: "Broccoli crowns (florets)", quantityNum: 4, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "broccoli florets"], weight: 3 },
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 3 },
+      { name: "Gluten-free soy sauce or tamari", quantityNum: 0.5, unit: "cup", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["soy sauce", "tamari"], weight: 1 },
+      { name: "Low-sodium beef or vegetable broth", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["broth", "stock"], weight: 2 },
+      { name: "Garlic & ginger", quantityNum: 2, unit: "tbsp", aisle: "Produce", isPantryStaple: true, matchKeywords: ["garlic"], weight: 0 }
+    ],
+    steps: [
+      "Whisk soy sauce, broth, minced garlic, and ginger in the slow cooker.",
+      "Nestle sliced beef into the sauce and cook on LOW for 4 hours (or HIGH for 2 hours) until fork-tender.",
+      "Stir in broccoli florets for the final 15 minutes and serve hot over cooked jasmine rice."
+    ],
+    chefTip: "Doubles cleanly for next-day meal-prep bowls; keep broccoli crisp-tender when reheating."
+  },
+  {
+    id: "sheet-pan-steak-fajitas",
+    title: "Sheet-Pan Steak & Bell Pepper Fajitas",
+    summary: "Juicy sliced sirloin roasted with sweet bell peppers, onions, and warm tortillas for zero-fuss taco night.",
+    cuisine: "Tex-Mex",
+    primaryProtein: "beef",
+    baseServings: 4,
+    prepMinutes: 12,
+    cookMinutes: 18,
+    dietaryTags: ["dairy-free", "kid-friendly"],
+    cookingMethods: ["sheet-pan"],
+    nutrition: { calories: 540, proteinG: 40, carbsG: 46, fatG: 20 },
+    ingredients: [
+      { name: "Sirloin or flank steak (sliced strips)", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["steak", "sirloin", "flank steak", "beef"], weight: 5 },
+      { name: "Sweet bell peppers (sliced)", quantityNum: 3, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "sweet pepper"], weight: 4 },
+      { name: "Flour tortillas", quantityNum: 8, unit: "tortillas", aisle: "Bakery", isPantryStaple: false, matchKeywords: ["tortilla", "tortillas"], weight: 3 },
+      { name: "Chunky salsa", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa", "picante"], weight: 3 },
+      { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 },
+      { name: "Chili powder, cumin & garlic powder", quantityNum: 2, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["seasoning"], weight: 0 }
+    ],
+    steps: [
+      "Heat oven to 425°F. Toss sliced bell peppers and steak strips with olive oil, chili powder, cumin, garlic powder, salt, and pepper.",
+      "Spread on a parchment-lined sheet pan in an even layer and roast 14–16 minutes until charred at the edges.",
+      "Broil 2 minutes for extra sizzle and serve inside warm tortillas topped with chunky salsa."
+    ],
+    chefTip: "Pairs neatly with a BOGO 3-pack of bell peppers and a second taco or salsa night."
+  },
+  {
+    id: "air-fryer-beef-cheddar-sliders",
+    title: "Air-Fryer Beef & Cheddar Sliders with Chopped Salad",
+    summary: "Crispy juicy mini beef burgers melted with sharp cheddar on toasted brioche buns alongside a crunchy chopped salad.",
+    cuisine: "American",
+    primaryProtein: "beef",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 14,
+    dietaryTags: ["kid-friendly"],
+    cookingMethods: ["air-fryer"],
+    nutrition: { calories: 640, proteinG: 39, carbsG: 42, fatG: 34 },
+    ingredients: [
+      { name: "Lean ground beef", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground beef", "beef"], weight: 5 },
+      { name: "Brioche buns", quantityNum: 4, unit: "buns", aisle: "Bakery", isPantryStaple: false, matchKeywords: ["brioche", "hamburger buns", "buns"], weight: 3 },
+      { name: "Sharp cheddar cheese", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "sharp cheddar", "cheese"], weight: 3 },
+      { name: "Chopped salad kit", quantityNum: 1, unit: "bag", aisle: "Produce", isPantryStaple: false, matchKeywords: ["chopped salad", "salad kit"], weight: 3 },
+      { name: "Grape tomatoes (halved)", quantityNum: 1, unit: "cup", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 2 },
+      { name: "Garlic powder & black pepper", quantityNum: 1, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["garlic powder"], weight: 0 }
+    ],
+    steps: [
+      "Form ground beef into 4–8 seasoned patties and place in a lightly oiled air-fryer basket.",
+      "Air-fry at 380°F for 9–11 minutes, flipping halfway, until internal temp reaches 160°F.",
+      "Top with sharp cheddar for 1 minute to melt, tuck into toasted brioche buns, and plate with chopped salad and grape tomatoes."
+    ],
+    chefTip: "Stretch BOGO sharp cheddar and chopped salad kits across tacos and bowls later this week."
+  },
+  {
+    id: "sheet-pan-honey-garlic-pork",
+    title: "Sheet-Pan Honey Garlic Pork Tenderloin & Green Beans",
+    summary: "Oven-roasted pork tenderloin brushed in honey-garlic glaze with crisp green beans and roasted russet potatoes.",
+    cuisine: "American",
+    primaryProtein: "pork",
+    baseServings: 4,
+    prepMinutes: 12,
+    cookMinutes: 25,
+    dietaryTags: ["dairy-free", "gluten-free", "kid-friendly"],
+    cookingMethods: ["sheet-pan", "baked"],
+    nutrition: { calories: 510, proteinG: 41, carbsG: 44, fatG: 18 },
+    ingredients: [
+      { name: "Pork tenderloin", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["pork tenderloin", "pork loin", "pork"], weight: 5 },
+      { name: "Russet potatoes (cubed)", quantityNum: 1.5, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potato", "idaho potato", "potatoes"], weight: 4 },
+      { name: "Fresh green beans (trimmed)", quantityNum: 1, unit: "lb", aisle: "Produce", isPantryStaple: false, matchKeywords: ["green beans"], weight: 3 },
+      { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 },
+      { name: "Honey & garlic", quantityNum: 3, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["honey", "garlic"], weight: 0 }
+    ],
+    steps: [
+      "Heat oven to 425°F. Toss cubed russet potatoes with olive oil, salt, and pepper on a sheet pan and roast 10 minutes.",
+      "Nestle pork tenderloin alongside potatoes, brush with honey-garlic glaze, and add green beans tossed in oil.",
+      "Roast 15 minutes until pork reaches 145°F; rest 5 minutes before slicing."
+    ],
+    chefTip: "Pork tenderloin is frequently BOGO in Florida — freeze the 2nd loin for an effortless future sheet-pan dinner."
+  },
+  {
+    id: "slow-cooker-mojo-pork-bowls",
+    title: "Slow-Cooker Cuban Mojo Pork & Black Bean Bowls",
+    summary: "Citrus-garlic shredded pork piled over jasmine rice with seasoned black beans and sweet bell peppers.",
+    cuisine: "Tex-Mex",
+    primaryProtein: "pork",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 300,
+    dietaryTags: ["dairy-free", "gluten-free"],
+    cookingMethods: ["slow-cooker", "one-pot"],
+    nutrition: { calories: 580, proteinG: 40, carbsG: 56, fatG: 21 },
+    ingredients: [
+      { name: "Boneless pork shoulder or loin", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["pork shoulder", "pork loin", "pork roast", "pork"], weight: 5 },
+      { name: "Black beans (drained & rinsed)", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 4 },
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 3 },
+      { name: "Sweet bell peppers (diced)", quantityNum: 1, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "sweet pepper"], weight: 2 },
+      { name: "Lime juice, cumin & garlic", quantityNum: 3, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["lime", "garlic"], weight: 0 }
+    ],
+    steps: [
+      "Rub pork with cumin, minced garlic, salt, pepper, and lime juice; add to slow cooker with diced bell pepper and 1/4 cup water.",
+      "Cook on LOW for 5 hours (or HIGH for 3 hours) until easy to shred with two forks.",
+      "Fold warmed black beans into bowls of jasmine rice and top generously with juicy shredded mojo pork."
+    ],
+    chefTip: "Shredded mojo pork freezes brilliantly — make a 2× batch for effortless Tuesday leftovers."
+  },
+  {
+    id: "air-fryer-crispy-tofu-peanut-noodles",
+    title: "Air-Fryer Crispy Tofu & Peanut Noodle Bowls",
+    summary: "Golden extra-firm tofu cubes tossed over warm pasta noodles with broccoli, bell pepper, and savory peanut-soy sauce.",
+    cuisine: "Asian",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 12,
+    cookMinutes: 18,
+    dietaryTags: ["vegetarian", "dairy-free"],
+    cookingMethods: ["air-fryer"],
+    nutrition: { calories: 520, proteinG: 37, carbsG: 50, fatG: 19 },
+    ingredients: [
+      { name: "Extra-firm high-protein tofu", quantityNum: 2, unit: "14 oz blocks", aisle: "Produce", isPantryStaple: false, matchKeywords: ["tofu"], weight: 5 },
+      { name: "Whole-wheat spaghetti or noodles", quantityNum: 12, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["spaghetti", "pasta", "noodles"], weight: 4 },
+      { name: "Broccoli crowns (florets)", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "broccoli florets"], weight: 3 },
+      { name: "Sweet bell pepper (sliced)", quantityNum: 1, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "sweet pepper"], weight: 2 },
+      { name: "Peanut butter", quantityNum: 0.33, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["peanut butter"], weight: 1 },
+      { name: "Soy sauce & garlic", quantityNum: 3, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["soy sauce", "garlic"], weight: 0 }
+    ],
+    steps: [
+      "Press tofu dry, cube, toss with a drizzle of oil and pinch of salt, and air-fry at 390°F for 13–15 minutes shaking halfway until crisp.",
+      "Boil noodles and add broccoli florets during the last 2 minutes; drain well.",
+      "Whisk peanut butter, soy sauce, garlic, and warm water into a glossy sauce and toss with noodles, sliced bell pepper, and crispy tofu."
+    ],
+    chefTip: "High-protein vegetarian anchor that stretches BOGO pasta and broccoli with pantry peanut butter."
+  },
+  {
+    id: "high-protein-cottage-cheese-ziti",
+    title: "High-Protein Cottage Cheese & Spinach Baked Ziti",
+    summary: "Creamy blended cottage cheese folded into rich marinara, tender pasta, baby spinach, and bubbly mozzarella.",
+    cuisine: "Italian",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 25,
+    dietaryTags: ["vegetarian", "kid-friendly"],
+    cookingMethods: ["baked"],
+    nutrition: { calories: 560, proteinG: 39, carbsG: 62, fatG: 17 },
+    ingredients: [
+      { name: "Ziti, penne, or rigatoni pasta", quantityNum: 16, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["penne", "rigatoni", "pasta", "ziti"], weight: 4 },
+      { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "tomato sauce", "red pasta sauce"], weight: 4 },
+      { name: "Low-fat cottage cheese", quantityNum: 2, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cottage cheese"], weight: 4 },
+      { name: "Shredded mozzarella cheese", quantityNum: 1.5, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "italian blend", "italian cheese"], weight: 4 },
+      { name: "Baby spinach", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach", "greens"], weight: 3 },
+      { name: "Italian seasoning & garlic powder", quantityNum: 2, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["seasoning"], weight: 0 }
+    ],
+    steps: [
+      "Heat oven to 375°F. Boil pasta 2 minutes shy of al dente and drain.",
+      "Blend cottage cheese with garlic powder and Italian seasoning until silky smooth; fold into cooked pasta with marinara and baby spinach.",
+      "Transfer to a baking dish, top with mozzarella, and bake 20 minutes until golden and bubbling."
+    ],
+    chefTip: "Blending cottage cheese delivers ricotta-like creaminess with 39g of protein per serving."
+  },
+  {
+    id: "no-cook-mediterranean-lentil-bowls",
+    title: "No-Cook Mediterranean Lentil & Feta Power Bowls",
+    summary: "Ready-to-eat steamed lentils layered with baby spinach, grape tomatoes, crisp bell pepper, chickpeas, and feta cheese.",
+    cuisine: "Mediterranean",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 0,
+    dietaryTags: ["vegetarian", "gluten-free"],
+    cookingMethods: ["no-cook"],
+    nutrition: { calories: 470, proteinG: 26, carbsG: 56, fatG: 16 },
+    ingredients: [
+      { name: "Steamed lentils (drained & rinsed)", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["lentils", "steamed lentils"], weight: 4 },
+      { name: "Chickpeas (drained & rinsed)", quantityNum: 1, unit: "15 oz can", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chickpeas", "garbanzo"], weight: 3 },
+      { name: "Baby spinach", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach", "greens"], weight: 3 },
+      { name: "Grape tomatoes (halved)", quantityNum: 1.5, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 3 },
+      { name: "Crumbled feta cheese", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["feta", "cheese"], weight: 3 },
+      { name: "Olive oil & lemon juice", quantityNum: 3, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 }
+    ],
+    steps: [
+      "Rinse and drain lentils and chickpeas well, then pat dry with a paper towel.",
+      "Toss lentils, chickpeas, halved grape tomatoes, and baby spinach with olive oil, lemon juice, salt, and pepper.",
+      "Divide into bowls and finish generously with crumbled feta cheese."
+    ],
+    chefTip: "Zero heat required — holds up beautifully in the fridge for 3 days of lunches."
+  },
+  {
+    id: "sheet-pan-chicken-souvlaki-bowls",
+    title: "Sheet-Pan Lemon-Herb Chicken Souvlaki Bowls",
+    summary: "Juicy oregano-lemon chicken roasted alongside sweet bell peppers and grape tomatoes, finished with feta over rice.",
+    cuisine: "Mediterranean",
+    primaryProtein: "chicken",
+    baseServings: 4,
+    prepMinutes: 12,
+    cookMinutes: 22,
+    dietaryTags: ["gluten-free", "kid-friendly"],
+    cookingMethods: ["sheet-pan", "baked"],
+    nutrition: { calories: 515, proteinG: 48, carbsG: 42, fatG: 17 },
+    ingredients: [
+      { name: "Boneless skinless chicken breasts (cubed)", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken thigh", "chicken"], weight: 5 },
+      { name: "Sweet bell peppers (chopped)", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "sweet pepper"], weight: 3 },
+      { name: "Grape tomatoes", quantityNum: 1.5, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 3 },
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 3 },
+      { name: "Crumbled feta cheese", quantityNum: 0.75, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["feta", "cheese"], weight: 2 },
+      { name: "Olive oil, lemon & oregano", quantityNum: 3, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 }
+    ],
+    steps: [
+      "Heat oven to 425°F. Toss cubed chicken, bell peppers, and grape tomatoes with olive oil, oregano, salt, and pepper.",
+      "Spread on a sheet pan and roast 20 minutes until chicken is golden and reaches 165°F.",
+      "Spoon over warm jasmine rice and finish with lemon juice and crumbled feta."
+    ],
+    chefTip: "High-protein Mediterranean crowd-pleaser using everyday Publix BOGO chicken and produce."
+  },
+  {
+    id: "air-fryer-blackened-fish-tacos",
+    title: "Air-Fryer Blackened Fish Tacos with Cabbage Slaw",
+    summary: "Flaky white fish fillets crisped in the air fryer with smoky paprika and tucked into warm tortillas with crunchy slaw.",
+    cuisine: "Seafood",
+    primaryProtein: "fish",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 12,
+    dietaryTags: ["dairy-free"],
+    cookingMethods: ["air-fryer"],
+    nutrition: { calories: 440, proteinG: 37, carbsG: 44, fatG: 12 },
+    ingredients: [
+      { name: "Tilapia or cod fillets", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["tilapia", "cod", "white fish", "mahi", "fish"], weight: 5 },
+      { name: "Flour tortillas", quantityNum: 8, unit: "tortillas", aisle: "Bakery", isPantryStaple: false, matchKeywords: ["tortilla", "tortillas"], weight: 3 },
+      { name: "Chopped salad kit or cabbage slaw", quantityNum: 1, unit: "bag", aisle: "Produce", isPantryStaple: false, matchKeywords: ["chopped salad", "salad kit", "slaw", "cabbage"], weight: 3 },
+      { name: "Chunky salsa", quantityNum: 0.75, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa", "picante"], weight: 2 },
+      { name: "Olive oil", quantityNum: 1.5, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 },
+      { name: "Smoked paprika, cumin & garlic powder", quantityNum: 1.5, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["seasoning"], weight: 0 }
+    ],
+    steps: [
+      "Pat fish fillets dry, brush lightly with olive oil, and coat with smoked paprika, cumin, garlic powder, salt, and pepper.",
+      "Air-fry at 390°F for 8–10 minutes until flaky and golden edges form.",
+      "Break fish into chunks inside warm tortillas and pile high with crunchy slaw and chunky salsa."
+    ],
+    chefTip: "Fresh or frozen Publix BOGO fish fillets go from freezer to dinner table in under 25 minutes."
   }
 ];

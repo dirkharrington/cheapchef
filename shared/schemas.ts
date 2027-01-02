@@ -96,6 +96,20 @@ export const CustomRecipeSchema = z.object({
 
 export const NutritionGoalSchema = z.enum(["high-protein", "light"]);
 
+export const WeeklyPresetSchema = z.object({
+  id: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(40),
+  servings: z.number().int().min(1).max(12).optional(),
+  cookNights: z.union([z.literal(4), z.literal(5), z.literal(7)]).optional(),
+  maxPrepMinutes: z.number().int().min(10).max(180).optional(),
+  dietaryTags: z.array(z.string().min(1)).default([]),
+  cookingMethods: z.array(CookingMethodSchema).default([]),
+  nutritionGoals: z.array(NutritionGoalSchema).default([]),
+  weeklyBudget: z.number().positive().max(1000).optional(),
+  avoidLastWeekRepeats: z.boolean().optional(),
+  builtIn: z.boolean().optional()
+});
+
 export const MealPlanPreferencesSchema = z.object({
   servings: z.number().int().min(1).max(12).default(4),
   dietaryTags: z.array(z.string().min(1)).default([]),
@@ -105,6 +119,8 @@ export const MealPlanPreferencesSchema = z.object({
   cookingMethods: z.array(CookingMethodSchema).optional().default([]),
   cookNights: z.number().int().min(4).max(7).optional(),
   nutritionGoals: z.array(NutritionGoalSchema).optional().default([]),
+  mustUseBogoIds: z.array(z.string().min(1)).max(20).optional().default([]),
+  avoidLastWeekRepeats: z.boolean().optional().default(false),
   excludedIngredients: z.array(z.string().min(1)).optional().default([]),
   weeklyBudget: z.number().positive().max(1000).optional(),
   favoriteRecipeIds: z.array(z.string().min(1)).optional().default([]),
@@ -221,6 +237,8 @@ export const WeeklyMenuSchema = z.object({
   estimatedBogoCount: z.number().int().nonnegative(),
   days: z.array(DayRecipeSchema.extend({ costBreakdown: MealCostBreakdownSchema })).length(7),
   costSummary: WeeklyCostSummarySchema,
+  couponSavings: z.number().nonnegative().max(2000).optional(),
+  actualReceiptTotal: z.number().nonnegative().max(2000).optional(),
   shoppingList: z.object({
     bogo: z.array(ShoppingListItemSchema),
     filler: z.array(ShoppingListItemSchema),
@@ -242,7 +260,8 @@ export const ProfileBackupSchema = z.object({
     savedMenus: z.array(WeeklyMenuSchema).max(20).optional(),
     activeMenu: WeeklyMenuSchema.nullable().optional(),
     themeOverride: z.enum(["light", "dark"]).nullable().optional(),
-    recipeNotes: z.record(z.string(), z.string().max(500)).optional()
+    recipeNotes: z.record(z.string(), z.string().max(500)).optional(),
+    savedPresets: z.array(WeeklyPresetSchema).max(5).optional()
   })
 });
 

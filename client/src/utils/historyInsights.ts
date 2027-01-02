@@ -6,6 +6,8 @@ export interface HistoryChartPoint {
   spend: number;
   savings: number;
   costPerServing: number;
+  couponSavings: number;
+  actualSpend?: number;
 }
 
 export interface TopBogoWinner {
@@ -18,9 +20,14 @@ export interface HistoryInsights {
   totalEstimatedSpend: number;
   totalRegularSpend: number;
   totalBogoSavings: number;
+  totalCouponSavings: number;
+  totalCombinedSavings: number;
   savingsPercent: number;
   avgWeeklySpend: number;
   avgCostPerServing: number;
+  actualLoggedCount: number;
+  avgActualSpend?: number;
+  actualVsEstDelta?: number;
   underBudgetCount: number;
   bestSavingsWeek?: { label: string; savings: number };
   chronologicalSeries: HistoryChartPoint[];
@@ -47,9 +54,12 @@ export function computeHistoryInsights(
       totalEstimatedSpend: 0,
       totalRegularSpend: 0,
       totalBogoSavings: 0,
+      totalCouponSavings: 0,
+      totalCombinedSavings: 0,
       savingsPercent: 0,
       avgWeeklySpend: 0,
       avgCostPerServing: 0,
+      actualLoggedCount: 0,
       underBudgetCount: 0,
       chronologicalSeries: [],
       topBogos: []
@@ -59,25 +69,47 @@ export function computeHistoryInsights(
   let totalEstimatedSpend = 0;
   let totalRegularSpend = 0;
   let totalBogoSavings = 0;
+  let totalCouponSavings = 0;
   let totalCostPerServing = 0;
+  let actualLoggedCount = 0;
+  let totalActualSpend = 0;
+  let totalEstForLoggedActuals = 0;
   let underBudgetCount = 0;
   let bestSavingsWeek: { label: string; savings: number } | undefined;
   const bogoCounts = new Map<string, { name: string; count: number }>();
 
   for (const menu of menus) {
     const cs = menu.costSummary;
+    const coupons =
+      typeof menu.couponSavings === "number" && Number.isFinite(menu.couponSavings)
+        ? Math.max(0, menu.couponSavings)
+        : 0;
+    const actual =
+      typeof menu.actualReceiptTotal === "number" && Number.isFinite(menu.actualReceiptTotal)
+        ? Math.max(0, menu.actualReceiptTotal)
+        : undefined;
+    const netSpendForBudget = actual ?? Math.max(0, cs.totalEstimatedCost - coupons);
+
     totalEstimatedSpend += cs.totalEstimatedCost;
     totalRegularSpend += cs.totalRegularCost;
     totalBogoSavings += cs.totalBogoSavings;
+    totalCouponSavings += coupons;
     totalCostPerServing += cs.averageCostPerServing;
 
-    if (typeof weeklyBudget === "number" && weeklyBudget > 0 && cs.totalEstimatedCost <= weeklyBudget) {
+    if (actual !== undefined) {
+      actualLoggedCount += 1;
+      totalActualSpend += actual;
+      totalEstForLoggedActuals += Math.max(0, cs.totalEstimatedCost - coupons);
+    }
+
+    if (typeof weeklyBudget === "number" && weeklyBudget > 0 && netSpendForBudget <= weeklyBudget) {
       underBudgetCount += 1;
     }
 
     const label = shortWeekLabel(menu);
-    if (!bestSavingsWeek || cs.totalBogoSavings > bestSavingsWeek.savings) {
-      bestSavingsWeek = { label, savings: cs.totalBogoSavings };
+    const combinedWeekSavings = cs.totalBogoSavings + coupons;
+    if (!bestSavingsWeek || combinedWeekSavings > bestSavingsWeek.savings) {
+      bestSavingsWeek = { label, savings: Number(combinedWeekSavings.toFixed(2)) };
     }
 
     const seenInWeek = new Set<string>();
@@ -92,8 +124,16 @@ export function computeHistoryInsights(
   }
 
   const weekCount = menus.length;
+  const totalCombinedSavings = totalBogoSavings + totalCouponSavings;
   const savingsPercent =
-    totalRegularSpend > 0 ? Math.round((totalBogoSavings / totalRegularSpend) * 100) : 0;
+    totalRegularSpend > 0 ? Math.round((totalCombinedSavings / totalRegularSpend) * 100) : 0;
+
+  const avgActualSpend =
+    actualLoggedCount > 0 ? Number((totalActualSpend / actualLoggedCount).toFixed(2)) : undefined;
+  const actualVsEstDelta =
+    actualLoggedCount > 0
+      ? Number(((totalActualSpend - totalEstForLoggedActuals) / actualLoggedCount).toFixed(2))
+      : undefined;
 
   const chronologicalSeries: HistoryChartPoint[] = [...menus]
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
@@ -103,7 +143,11 @@ export function computeHistoryInsights(
       label: shortWeekLabel(m),
       spend: Number(m.costSummary.totalEstimatedCost.toFixed(2)),
       savings: Number(m.costSummary.totalBogoSavings.toFixed(2)),
-      costPerServing: Number(m.costSummary.averageCostPerServing.toFixed(2))
+      costPerServing: Number(m.costSummary.averageCostPerServing.toFixed(2)),
+      couponSavings: Number((m.couponSavings ?? 0).toFixed(2)),
+      ...(typeof m.actualReceiptTotal === "number" && Number.isFinite(m.actualReceiptTotal)
+        ? { actualSpend: Number(m.actualReceiptTotal.toFixed(2)) }
+        : {})
     }));
 
   const topBogos: TopBogoWinner[] = Array.from(bogoCounts.values())
@@ -115,9 +159,14 @@ export function computeHistoryInsights(
     totalEstimatedSpend: Number(totalEstimatedSpend.toFixed(2)),
     totalRegularSpend: Number(totalRegularSpend.toFixed(2)),
     totalBogoSavings: Number(totalBogoSavings.toFixed(2)),
+    totalCouponSavings: Number(totalCouponSavings.toFixed(2)),
+    totalCombinedSavings: Number(totalCombinedSavings.toFixed(2)),
     savingsPercent,
     avgWeeklySpend: Number((totalEstimatedSpend / weekCount).toFixed(2)),
     avgCostPerServing: Number((totalCostPerServing / weekCount).toFixed(2)),
+    actualLoggedCount,
+    avgActualSpend,
+    actualVsEstDelta,
     underBudgetCount,
     bestSavingsWeek,
     chronologicalSeries,
@@ -147,7 +196,9 @@ export function formatHistoryCsv(menus: WeeklyMenu[]): string {
     "Est. Spend ($)",
     "Regular Price ($)",
     "BOGO Savings ($)",
-    "Avg Cost / Serving ($)"
+    "Avg Cost / Serving ($)",
+    "Coupons ($)",
+    "Actual Receipt ($)"
   ];
 
   const rows = menus.map((menu) => {
@@ -162,7 +213,13 @@ export function formatHistoryCsv(menus: WeeklyMenu[]): string {
       escapeCsvCell(menu.costSummary.totalEstimatedCost.toFixed(2)),
       escapeCsvCell(menu.costSummary.totalRegularCost.toFixed(2)),
       escapeCsvCell(menu.costSummary.totalBogoSavings.toFixed(2)),
-      escapeCsvCell(menu.costSummary.averageCostPerServing.toFixed(2))
+      escapeCsvCell(menu.costSummary.averageCostPerServing.toFixed(2)),
+      escapeCsvCell(
+        typeof menu.couponSavings === "number" ? menu.couponSavings.toFixed(2) : ""
+      ),
+      escapeCsvCell(
+        typeof menu.actualReceiptTotal === "number" ? menu.actualReceiptTotal.toFixed(2) : ""
+      )
     ].join(",");
   });
 

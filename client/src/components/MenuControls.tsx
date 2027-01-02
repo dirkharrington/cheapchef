@@ -1,13 +1,15 @@
 import { useState, type FormEvent } from "react";
-import { ChefHat, ChevronDown, ChevronUp, Plus, Loader2, Refrigerator, RotateCcw, X } from "lucide-react";
+import { BookmarkPlus, ChefHat, Loader2, Plus, Refrigerator, RotateCcw, Sparkles, X } from "lucide-react";
 import {
   COOKING_METHODS,
   NUTRITION_GOALS,
   type CookingMethod,
   type MealPlanPreferences,
   type NutritionGoal,
-  type PublixBogoRule
+  type PublixBogoRule,
+  type WeeklyPreset
 } from "../../../shared/types";
+import { BUILT_IN_PRESETS, MAX_CUSTOM_PRESETS, matchesWeeklyPreset } from "../utils/weeklyPresets";
 
 interface MenuControlsProps {
   preferences: MealPlanPreferences;
@@ -16,7 +18,12 @@ interface MenuControlsProps {
   mode: "auto" | "gemini" | "local";
   generating: boolean;
   hasMenuEdits?: boolean;
+  hasLastWeekHistory?: boolean;
   defaultPantryStaples: string[];
+  savedPresets?: WeeklyPreset[];
+  onApplyPreset?: (preset: WeeklyPreset) => void;
+  onSaveCustomPreset?: (name: string) => void;
+  onDeleteCustomPreset?: (id: string) => void;
   onChangePreferences: (next: MealPlanPreferences) => void;
   onChangeBogoRule?: (rule: PublixBogoRule) => void;
   onChangeMode: (next: "auto" | "gemini" | "local") => void;
@@ -41,16 +48,22 @@ export function MenuControls({
   mode,
   generating,
   hasMenuEdits = false,
+  hasLastWeekHistory = false,
   defaultPantryStaples,
+  savedPresets = [],
+  onApplyPreset,
+  onSaveCustomPreset,
+  onDeleteCustomPreset,
   onChangePreferences,
   onChangeBogoRule,
   onChangeMode,
   onGenerate
 }: MenuControlsProps) {
-  const [pantryOpen, setPantryOpen] = useState(false);
   const [pantryInput, setPantryInput] = useState("");
   const [fridgeInput, setFridgeInput] = useState("");
   const [dislikeInput, setDislikeInput] = useState("");
+  const [savingPreset, setSavingPreset] = useState(false);
+  const [presetNameDraft, setPresetNameDraft] = useState("");
 
   const excludedIngredients = preferences.excludedIngredients ?? [];
   const fridgeItems = preferences.fridgeItems ?? [];
@@ -59,6 +72,8 @@ export function MenuControls({
   const cookNights = preferences.cookNights ?? 7;
   const budgetValue = preferences.weeklyBudget;
   const bogoRule: PublixBogoRule = preferences.bogoRule ?? "true-bogo";
+  const avoidLastWeekRepeats = Boolean(preferences.avoidLastWeekRepeats);
+  const mustUseCount = preferences.mustUseBogoIds?.length ?? 0;
 
   const handleSelectBogoRule = (rule: PublixBogoRule) => {
     if (onChangeBogoRule) {
@@ -95,10 +110,7 @@ export function MenuControls({
   const addFridgeItem = (raw: string) => {
     const cleaned = raw.trim().toLowerCase();
     if (!cleaned || fridgeItems.includes(cleaned) || fridgeItems.length >= 25) return;
-    onChangePreferences({
-      ...preferences,
-      fridgeItems: [...fridgeItems, cleaned]
-    });
+    onChangePreferences({ ...preferences, fridgeItems: [...fridgeItems, cleaned] });
   };
 
   const removeFridgeItem = (target: string) => {
@@ -135,6 +147,12 @@ export function MenuControls({
     else addDislike(item);
   };
 
+  const handleDislikeSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    addDislike(dislikeInput);
+    setDislikeInput("");
+  };
+
   const addPantryStaple = (raw: string) => {
     const cleaned = raw.trim().toLowerCase();
     if (!cleaned || preferences.pantryStaples.includes(cleaned)) return;
@@ -151,42 +169,151 @@ export function MenuControls({
     });
   };
 
-  const handleDislikeSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    addDislike(dislikeInput);
-    setDislikeInput("");
-  };
-
   const handlePantrySubmit = (e: FormEvent) => {
     e.preventDefault();
     addPantryStaple(pantryInput);
     setPantryInput("");
   };
 
+  const handleSavePresetSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!onSaveCustomPreset) return;
+    const cleaned = presetNameDraft.trim();
+    if (cleaned.length < 2) return;
+    onSaveCustomPreset(cleaned);
+    setPresetNameDraft("");
+    setSavingPreset(false);
+  };
+
+  const allPresets = [...BUILT_IN_PRESETS, ...savedPresets];
+
   return (
     <section className="card no-print">
-      <div className="section-header">
+      <div className="section-header" style={{ marginBottom: 14 }}>
         <div className="section-title">
           <span className="step-pill">3</span>
-          <h2>Customize Your 7-Day Dinner Plan</h2>
+          <div>
+            <h2>Customize Your 7-Day Dinner Plan</h2>
+            <div style={{ fontSize: "0.86rem", color: "var(--text-muted)" }}>
+              Pick a quick preset or tune servings, cook nights, nutrition goals, cooking methods, and fridge items.
+              {mustUseCount > 0 ? ` · ${mustUseCount} Must-Use ${mustUseCount === 1 ? "deal" : "deals"} starred` : ""}
+            </div>
+          </div>
         </div>
-        <span className="badge">
-          {geminiAvailable ? "Gemini AI Ready" : "Local Recipe Matcher"}
-        </span>
       </div>
+
+      {onApplyPreset && (
+        <div className="preset-strip" role="region" aria-label="Quick-switch weekly presets">
+          <span className="control-label">
+            <Sparkles size={13} style={{ marginRight: 4, verticalAlign: "-2px" }} />
+            Presets:
+          </span>
+          <div className="tag-chip-row">
+            {allPresets.map((preset) => {
+              const active = matchesWeeklyPreset(preferences, preset);
+              return (
+                <span key={preset.id} className="preset-pill-wrap">
+                  <button
+                    type="button"
+                    className={`chip-btn ${active ? "active" : ""}`}
+                    aria-pressed={active}
+                    onClick={() => onApplyPreset(preset)}
+                  >
+                    {preset.name}
+                  </button>
+                  {!preset.builtIn && onDeleteCustomPreset && (
+                    <button
+                      type="button"
+                      className="preset-del-btn"
+                      aria-label={`Delete preset ${preset.name}`}
+                      onClick={() => onDeleteCustomPreset(preset.id)}
+                    >
+                      <X size={11} />
+                    </button>
+                  )}
+                </span>
+              );
+            })}
+            {onSaveCustomPreset && savedPresets.length < MAX_CUSTOM_PRESETS && !savingPreset && (
+              <button
+                type="button"
+                className="chip-btn"
+                onClick={() => setSavingPreset(true)}
+              >
+                <BookmarkPlus size={12} />
+                Save Current
+              </button>
+            )}
+          </div>
+          {savingPreset && onSaveCustomPreset && (
+            <form className="inline-tag-form" onSubmit={handleSavePresetSubmit}>
+              <input
+                type="text"
+                name="presetName"
+                className="input input-compact"
+                placeholder="Preset name (e.g. Weeknight GF)"
+                value={presetNameDraft}
+                maxLength={40}
+                onChange={(e) => setPresetNameDraft(e.target.value)}
+                aria-label="Custom preset name"
+                autoFocus
+              />
+              <button
+                type="submit"
+                className="btn btn-sm btn-primary"
+                disabled={presetNameDraft.trim().length < 2}
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                  setSavingPreset(false);
+                  setPresetNameDraft("");
+                }}
+              >
+                Cancel
+              </button>
+            </form>
+          )}
+        </div>
+      )}
 
       <div className="controls-grid">
         <div className="control-group">
-          <span className="control-label">Servings per Dinner</span>
-          <div className="segmented" role="group" aria-label="Servings">
-            {[2, 4, 6].map((count) => (
+          <span className="control-label">Servings</span>
+          <div className="segmented" role="group" aria-label="Servings per meal">
+            {[2, 4, 6].map((num) => (
               <button
-                key={count}
+                key={num}
                 type="button"
-                className={preferences.servings === count ? "active" : ""}
-                onClick={() => onChangePreferences({ ...preferences, servings: count })}
+                className={preferences.servings === num ? "active" : ""}
+                onClick={() => onChangePreferences({ ...preferences, servings: num })}
               >
-                {count}
+                {num}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="control-group">
+          <span className="control-label">Cook Nights / Week</span>
+          <div className="segmented" role="group" aria-label="Cook nights per week">
+            {[
+              { count: 7, label: "7", title: "Cook 7 different dinners" },
+              { count: 5, label: "5", title: "Cook 5 nights (Mon & Thu 2× batch cover Tue & Fri)" },
+              { count: 4, label: "4", title: "Cook 4 nights (Mon, Wed & Fri 2× batch cover Tue, Thu & Sat)" }
+            ].map((opt) => (
+              <button
+                key={opt.count}
+                type="button"
+                className={cookNights === opt.count ? "active" : ""}
+                aria-pressed={cookNights === opt.count}
+                title={opt.title}
+                onClick={() => onChangePreferences({ ...preferences, cookNights: opt.count })}
+              >
+                {opt.label}
               </button>
             ))}
           </div>
@@ -239,99 +366,6 @@ export function MenuControls({
           </div>
         </div>
 
-        <div className="control-group">
-          <span className="control-label">Publix BOGO Rule</span>
-          <div className="segmented" role="group" aria-label="Publix BOGO pricing rule">
-            <button
-              type="button"
-              className={bogoRule === "true-bogo" ? "active" : ""}
-              aria-pressed={bogoRule === "true-bogo"}
-              title="Florida Publix: Buy 2 to get 2nd free (prioritizes reusing 2-for-1 packs)"
-              onClick={() => handleSelectBogoRule("true-bogo")}
-            >
-              FL Buy 2
-            </button>
-            <button
-              type="button"
-              className={bogoRule === "half-price-singles" ? "active" : ""}
-              aria-pressed={bogoRule === "half-price-singles"}
-              title="GA, NC, SC, TN, AL, VA, KY: Single items ring up 50% off"
-              onClick={() => handleSelectBogoRule("half-price-singles")}
-            >
-              Half-Off 1
-            </button>
-          </div>
-        </div>
-
-        <div className="control-group control-group-budget">
-          <span className="control-label">Weekly Budget</span>
-          <div className="budget-control-row">
-            <div className="segmented" role="group" aria-label="Weekly budget presets">
-              {[
-                { label: "Any", value: undefined },
-                { label: "$50", value: 50 },
-                { label: "$75", value: 75 },
-                { label: "$100", value: 100 }
-              ].map((opt) => (
-                <button
-                  key={opt.label}
-                  type="button"
-                  className={budgetValue === opt.value ? "active" : ""}
-                  onClick={() =>
-                    onChangePreferences({ ...preferences, weeklyBudget: opt.value })
-                  }
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-            <input
-              type="number"
-              name="weeklyBudget"
-              min="15"
-              max="500"
-              step="5"
-              className="input budget-input"
-              placeholder="Custom $"
-              aria-label="Custom weekly budget in dollars"
-              value={budgetValue ?? ""}
-              onChange={(e) => {
-                const raw = e.target.value.trim();
-                if (!raw) {
-                  onChangePreferences({ ...preferences, weeklyBudget: undefined });
-                  return;
-                }
-                const num = Number(raw);
-                if (Number.isFinite(num) && num > 0) {
-                  onChangePreferences({ ...preferences, weeklyBudget: num });
-                }
-              }}
-            />
-          </div>
-        </div>
-
-        <div className="control-group">
-          <span className="control-label">Cook Nights / Week</span>
-          <div className="segmented" role="group" aria-label="Cook nights per week">
-            {[
-              { count: 7, label: "7", title: "Cook 7 different dinners" },
-              { count: 5, label: "5", title: "Cook 5 nights (Mon & Thu 2× batch cover Tue & Fri)" },
-              { count: 4, label: "4", title: "Cook 4 nights (Mon, Wed & Fri 2× batch cover Tue, Thu & Sat)" }
-            ].map((opt) => (
-              <button
-                key={opt.count}
-                type="button"
-                className={cookNights === opt.count ? "active" : ""}
-                aria-pressed={cookNights === opt.count}
-                title={opt.title}
-                onClick={() => onChangePreferences({ ...preferences, cookNights: opt.count })}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
         <div className="control-group control-group-cta">
           <button
             type="button"
@@ -374,15 +408,6 @@ export function MenuControls({
             </button>
           );
         })}
-        <button
-          type="button"
-          className="chip-btn pantry-toggle-btn"
-          aria-expanded={pantryOpen}
-          onClick={() => setPantryOpen((prev) => !prev)}
-        >
-          My Pantry ({preferences.pantryStaples.length})
-          {pantryOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-        </button>
       </div>
 
       <div className="pref-sub-row">
@@ -476,57 +501,166 @@ export function MenuControls({
         </div>
       </div>
 
-      <div className="pref-sub-row">
-        <span className="control-label">Skip Ingredients:</span>
-        <form className="inline-tag-form" onSubmit={handleDislikeSubmit}>
-          <input
-            type="text"
-            name="excludedIngredient"
-            className="input input-compact"
-            placeholder="e.g. olives, mushrooms"
-            value={dislikeInput}
-            onChange={(e) => setDislikeInput(e.target.value)}
-            aria-label="Add ingredient to skip"
-          />
-          <button
-            type="submit"
-            className="btn btn-sm"
-            disabled={!dislikeInput.trim()}
-          >
-            <Plus size={13} />
-            Skip
-          </button>
-        </form>
-        <div className="tag-chip-row">
-          {excludedIngredients.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className="chip-btn chip-exclude"
-              onClick={() => removeDislike(item)}
-              aria-label={`Remove ${item} from skipped ingredients`}
-            >
-              {item}
-              <X size={12} />
-            </button>
-          ))}
-          {QUICK_DISLIKES.filter((item) => !excludedIngredients.includes(item)).map((item) => (
-            <button
-              key={item}
-              type="button"
-              className="chip-btn"
-              onClick={() => toggleQuickDislike(item)}
-            >
-              + {item}
-            </button>
-          ))}
-        </div>
-      </div>
+      <details className="pref-disclosure">
+        <summary className="pref-disclosure-summary">
+          <span>More Options (Budget, BOGO Rule, Repeats, Dislikes &amp; Pantry)</span>
+          <span className="pref-summary-pills">
+            <span className="pill-tag">{bogoRule === "half-price-singles" ? "Half-Off 1" : "FL Buy 2"}</span>
+            {typeof budgetValue === "number" && budgetValue > 0 && (
+              <span className="pill-tag">${budgetValue}/wk</span>
+            )}
+            {avoidLastWeekRepeats && <span className="pill-tag">No-Repeat</span>}
+            {excludedIngredients.length > 0 && (
+              <span className="pill-tag">Skip ({excludedIngredients.length})</span>
+            )}
+            <span className="pill-tag">Pantry ({preferences.pantryStaples.length})</span>
+          </span>
+        </summary>
 
-      {pantryOpen && (
-        <div className="pantry-editor">
-          <div className="pref-sub-row" style={{ marginTop: 0, borderTop: "none", paddingTop: 0 }}>
-            <span className="control-label">On Hand:</span>
+        <div className="pref-disclosure-body">
+          <div className="controls-grid" style={{ marginTop: 10 }}>
+            <div className="control-group">
+              <span className="control-label">Publix BOGO Rule</span>
+              <div className="segmented" role="group" aria-label="Publix BOGO pricing rule">
+                <button
+                  type="button"
+                  className={bogoRule === "true-bogo" ? "active" : ""}
+                  aria-pressed={bogoRule === "true-bogo"}
+                  title="Florida Publix: Buy 2 to get 2nd free (prioritizes reusing 2-for-1 packs)"
+                  onClick={() => handleSelectBogoRule("true-bogo")}
+                >
+                  FL Buy 2
+                </button>
+                <button
+                  type="button"
+                  className={bogoRule === "half-price-singles" ? "active" : ""}
+                  aria-pressed={bogoRule === "half-price-singles"}
+                  title="GA, NC, SC, TN, AL, VA, KY: Single items ring up 50% off"
+                  onClick={() => handleSelectBogoRule("half-price-singles")}
+                >
+                  Half-Off 1
+                </button>
+              </div>
+            </div>
+
+            <div className="control-group control-group-budget">
+              <span className="control-label">Weekly Budget</span>
+              <div className="budget-control-row">
+                <div className="segmented" role="group" aria-label="Weekly budget presets">
+                  {[
+                    { label: "Any", value: undefined },
+                    { label: "$50", value: 50 },
+                    { label: "$75", value: 75 },
+                    { label: "$100", value: 100 }
+                  ].map((opt) => (
+                    <button
+                      key={opt.label}
+                      type="button"
+                      className={budgetValue === opt.value ? "active" : ""}
+                      onClick={() =>
+                        onChangePreferences({ ...preferences, weeklyBudget: opt.value })
+                      }
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="number"
+                  name="weeklyBudget"
+                  min="15"
+                  max="500"
+                  step="5"
+                  className="input budget-input"
+                  placeholder="Custom $"
+                  aria-label="Custom weekly budget in dollars"
+                  value={budgetValue ?? ""}
+                  onChange={(e) => {
+                    const raw = e.target.value.trim();
+                    if (!raw) {
+                      onChangePreferences({ ...preferences, weeklyBudget: undefined });
+                      return;
+                    }
+                    const num = Number(raw);
+                    if (Number.isFinite(num) && num > 0) {
+                      onChangePreferences({ ...preferences, weeklyBudget: num });
+                    }
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="control-group">
+              <span className="control-label">Variety</span>
+              <label className="inline-check-toggle">
+                <input
+                  type="checkbox"
+                  name="avoidLastWeekRepeats"
+                  checked={avoidLastWeekRepeats}
+                  onChange={(e) =>
+                    onChangePreferences({
+                      ...preferences,
+                      avoidLastWeekRepeats: e.target.checked
+                    })
+                  }
+                />
+                <span>
+                  Skip last week&apos;s dinners
+                  {!hasLastWeekHistory ? " (save a week first)" : ""}
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div className="pref-sub-row">
+            <span className="control-label">Skip Ingredients:</span>
+            <form className="inline-tag-form" onSubmit={handleDislikeSubmit}>
+              <input
+                type="text"
+                name="excludedIngredient"
+                className="input input-compact"
+                placeholder="e.g. olives, mushrooms"
+                value={dislikeInput}
+                onChange={(e) => setDislikeInput(e.target.value)}
+                aria-label="Add ingredient to skip"
+              />
+              <button
+                type="submit"
+                className="btn btn-sm"
+                disabled={!dislikeInput.trim()}
+              >
+                <Plus size={13} />
+                Skip
+              </button>
+            </form>
+            <div className="tag-chip-row">
+              {excludedIngredients.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className="chip-btn chip-exclude"
+                  onClick={() => removeDislike(item)}
+                  aria-label={`Remove ${item} from skipped ingredients`}
+                >
+                  {item}
+                  <X size={12} />
+                </button>
+              ))}
+              {QUICK_DISLIKES.filter((item) => !excludedIngredients.includes(item)).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className="chip-btn"
+                  onClick={() => toggleQuickDislike(item)}
+                >
+                  + {item}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="pref-sub-row">
+            <span className="control-label">My Pantry:</span>
             <form className="inline-tag-form" onSubmit={handlePantrySubmit}>
               <input
                 type="text"
@@ -559,33 +693,33 @@ export function MenuControls({
               <RotateCcw size={13} />
               Reset defaults
             </button>
-          </div>
-          <div className="tag-chip-row">
-            {preferences.pantryStaples.map((item) => (
-              <button
-                key={item}
-                type="button"
-                className="chip-btn active"
-                onClick={() => removePantryStaple(item)}
-                aria-label={`Remove ${item} from pantry staples`}
-              >
-                {item}
-                <X size={12} />
-              </button>
-            ))}
-            {QUICK_PANTRY_ADDS.filter((item) => !preferences.pantryStaples.includes(item)).map((item) => (
-              <button
-                key={item}
-                type="button"
-                className="chip-btn"
-                onClick={() => addPantryStaple(item)}
-              >
-                + {item}
-              </button>
-            ))}
+            <div className="tag-chip-row">
+              {preferences.pantryStaples.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className="chip-btn active"
+                  onClick={() => removePantryStaple(item)}
+                  aria-label={`Remove ${item} from pantry staples`}
+                >
+                  {item}
+                  <X size={12} />
+                </button>
+              ))}
+              {QUICK_PANTRY_ADDS.filter((item) => !preferences.pantryStaples.includes(item)).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className="chip-btn"
+                  onClick={() => addPantryStaple(item)}
+                >
+                  + {item}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      )}
+      </details>
     </section>
   );
 }

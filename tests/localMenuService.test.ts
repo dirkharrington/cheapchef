@@ -277,11 +277,11 @@ describe("generateLocalWeeklyMenu", () => {
     }
   });
 
-  it("ships 65 unique curated dinners with 20+ dairy-free options", async () => {
+  it("ships 75 unique curated dinners with 20+ dairy-free options", async () => {
     const { RECIPE_CATALOG } = await import("../server/data/recipeCatalog.js");
-    expect(RECIPE_CATALOG).toHaveLength(65);
+    expect(RECIPE_CATALOG).toHaveLength(75);
     const ids = new Set(RECIPE_CATALOG.map((r) => r.id));
-    expect(ids.size).toBe(65);
+    expect(ids.size).toBe(75);
     const dairyFreeCount = RECIPE_CATALOG.filter((r) =>
       r.dietaryTags.includes("dairy-free")
     ).length;
@@ -427,10 +427,12 @@ describe("generateLocalWeeklyMenu", () => {
     }
   });
 
-  it("expands catalog to 65 dinners, supports slow-cooker/air-fryer/nutrition goal filters, and auto-leftovers", async () => {
+  it("expands catalog to 75 dinners, supports slow-cooker/air-fryer/nutrition goal filters, and auto-leftovers", async () => {
     const { RECIPE_CATALOG } = await import("../server/data/recipeCatalog.js");
     const { summarizeWeeklyNutrition } = await import("../server/services/nutritionService.js");
-    expect(RECIPE_CATALOG.length).toBe(65);
+    expect(RECIPE_CATALOG.length).toBe(75);
+    expect(RECIPE_CATALOG.filter((r) => r.primaryProtein === "beef").length).toBeGreaterThanOrEqual(6);
+    expect(RECIPE_CATALOG.filter((r) => r.primaryProtein === "pork").length).toBeGreaterThanOrEqual(6);
     expect(RECIPE_CATALOG.filter((r) => r.cookingMethods.includes("slow-cooker")).length).toBeGreaterThanOrEqual(8);
     expect(RECIPE_CATALOG.filter((r) => r.cookingMethods.includes("air-fryer")).length).toBeGreaterThanOrEqual(10);
     expect(RECIPE_CATALOG.filter((r) => r.cookingMethods.includes("no-cook")).length).toBeGreaterThanOrEqual(4);

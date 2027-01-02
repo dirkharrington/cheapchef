@@ -11,7 +11,10 @@ import type {
   WeeklyMenu
 } from "../../../shared/types";
 import { slugifyId } from "../../../server/services/bogoParser";
-import { buildDayRecipeFromCustomRecipe } from "../../../server/services/localMenuService";
+import {
+  buildDayRecipeFromCatalogId,
+  buildDayRecipeFromCustomRecipe
+} from "../../../server/services/localMenuService";
 import {
   addCustomShoppingItem,
   applyBogoRuleToMenu,
@@ -39,8 +42,10 @@ export const MAX_SAVED_MENUS = 20;
 interface UseMenuEditingParams {
   menu: WeeklyMenu | null;
   setMenu: Dispatch<SetStateAction<WeeklyMenu | null>>;
+  savedMenus: WeeklyMenu[];
   setSavedMenus: Dispatch<SetStateAction<WeeklyMenu[]>>;
   setCheckedKeys: Dispatch<SetStateAction<Record<string, boolean>>>;
+  setPrepChecks: Dispatch<SetStateAction<Record<string, boolean>>>;
   setPreferences: Dispatch<SetStateAction<MealPlanPreferences>>;
   setBogoRulePinned: Dispatch<SetStateAction<boolean>>;
   bogoItems: BogoItem[];
@@ -57,8 +62,10 @@ interface UseMenuEditingParams {
 export function useMenuEditing({
   menu,
   setMenu,
+  savedMenus,
   setSavedMenus,
   setCheckedKeys,
+  setPrepChecks,
   setPreferences,
   setBogoRulePinned,
   bogoItems,
@@ -112,18 +119,34 @@ export function useMenuEditing({
     setMenuError(undefined);
     setMenuNotice(undefined);
     try {
+      let excludeRecipeIds: string[] | undefined;
+      let excludeTitles: string[] | undefined;
+      if (effectivePreferences.avoidLastWeekRepeats && savedMenus.length > 0) {
+        const lastWeek = (menu ? savedMenus.find((m) => m.id !== menu.id) : undefined) ?? savedMenus[0];
+        if (lastWeek) {
+          const activeDays = lastWeek.days.filter((d) => !d.skipped);
+          excludeRecipeIds = activeDays
+            .map((d) => d.recipeId)
+            .filter((id): id is string => Boolean(id));
+          excludeTitles = activeDays.map((d) => d.title);
+        }
+      }
+
       const res = await generateMenu({
         bogoItems,
         preferences: effectivePreferences,
         zipCode,
         validRange,
-        mode
+        mode,
+        ...(excludeRecipeIds && excludeRecipeIds.length > 0 ? { excludeRecipeIds } : {}),
+        ...(excludeTitles && excludeTitles.length > 0 ? { excludeTitles } : {})
       });
       setMenu(res.menu);
       archiveMenu(res.menu);
       resetEditingState();
       setMenuNotice(res.fallbackNotice);
       setCheckedKeys({});
+      setPrepChecks({});
       setSelectedRecipe(null);
       setSwapPickerDay(null);
       setActiveView("menu");
@@ -325,6 +348,52 @@ export function useMenuEditing({
     commitMenuEdit(replaceDayRecipe(menu, day, built, bogoItems), `Assigned ${recipe.title} to ${day}.`);
   };
 
+  const handleAssignCatalogRecipeToDay = (recipeId: string, day: DayOfWeek) => {
+    if (!menu) return;
+    const built = buildDayRecipeFromCatalogId(day, recipeId, bogoItems, effectivePreferences);
+    if (!built) return;
+    commitMenuEdit(replaceDayRecipe(menu, day, built, bogoItems), `Assigned ${built.title} to ${day}.`);
+  };
+
+  const handleUpdateCheckoutMetrics = (
+    couponSavings?: number,
+    actualReceiptTotal?: number
+  ) => {
+    if (!menu) return;
+    const updated: WeeklyMenu = {
+      ...menu,
+      ...(couponSavings !== undefined ? { couponSavings } : {}),
+      ...(actualReceiptTotal !== undefined ? { actualReceiptTotal } : {})
+    };
+    if (couponSavings === undefined) delete updated.couponSavings;
+    if (actualReceiptTotal === undefined) delete updated.actualReceiptTotal;
+    setMenu(updated);
+    setSavedMenus((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+  };
+
+  const handleUpdateHistoryReceipt = (menuId: string, actualReceiptTotal?: number) => {
+    setSavedMenus((prev) =>
+      prev.map((m) => {
+        if (m.id !== menuId) return m;
+        const updated: WeeklyMenu = { ...m };
+        if (actualReceiptTotal === undefined) delete updated.actualReceiptTotal;
+        else updated.actualReceiptTotal = actualReceiptTotal;
+        return updated;
+      })
+    );
+    if (menu?.id === menuId) {
+      const updated: WeeklyMenu = { ...menu };
+      if (actualReceiptTotal === undefined) delete updated.actualReceiptTotal;
+      else updated.actualReceiptTotal = actualReceiptTotal;
+      setMenu(updated);
+    }
+    announce(
+      actualReceiptTotal === undefined
+        ? "Cleared logged receipt total."
+        : `Logged actual receipt total of $${actualReceiptTotal.toFixed(2)}.`
+    );
+  };
+
   const handleMarkAsPantry = (ingredientName: string) => {
     if (!menu) return;
     const norm = ingredientName.trim().toLowerCase();
@@ -423,6 +492,9 @@ export function useMenuEditing({
     handleChangeBogoRule,
     handleRepriceWithBogos,
     handleAssignCustomRecipeToDay,
+    handleAssignCatalogRecipeToDay,
+    handleUpdateCheckoutMetrics,
+    handleUpdateHistoryReceipt,
     handleMarkAsPantry,
     handleAddCustomItem,
     handleRemoveCustomItem,

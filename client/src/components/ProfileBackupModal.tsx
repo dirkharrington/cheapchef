@@ -80,7 +80,8 @@ export function ProfileBackupModal({
     pantry: currentProfile.preferences.pantryStaples.length,
     fridge: currentProfile.preferences.fridgeItems?.length ?? 0,
     favorites: currentProfile.preferences.favoriteRecipeIds?.length ?? 0,
-    notes: Object.keys(currentProfile.recipeNotes ?? {}).length
+    notes: Object.keys(currentProfile.recipeNotes ?? {}).length,
+    presets: currentProfile.savedPresets?.length ?? 0
   };
 
   const handleFileChange = async (file: File | undefined) => {
@@ -126,7 +127,7 @@ export function ProfileBackupModal({
               Backup &amp; Restore Profile
             </h1>
             <p className="swap-current-subtitle">
-              Export or restore your recipes, notes, pantry, fridge items, favorites, aisle order, and saved menus.
+              Export or restore your recipes, notes, presets, pantry, fridge items, favorites, aisle order, and saved menus.
             </p>
           </div>
           <button
@@ -163,6 +164,10 @@ export function ProfileBackupModal({
           <div className="backup-stat">
             <span className="modal-cost-label">Recipe Notes</span>
             <strong>{currentStats.notes}</strong>
+          </div>
+          <div className="backup-stat">
+            <span className="modal-cost-label">Saved Presets</span>
+            <strong>{currentStats.presets}</strong>
           </div>
         </div>
 
