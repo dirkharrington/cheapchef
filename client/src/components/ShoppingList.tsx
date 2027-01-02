@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -11,14 +11,11 @@ import {
   ListChecks,
   Loader2,
   PackageCheck,
-  Plus,
   Printer,
   RotateCcw,
   Share2,
   ShoppingBag,
-  Sparkles,
-  SunMedium,
-  Trash2
+  SunMedium
 } from "lucide-react";
 import type {
   BogoItem,
@@ -37,6 +34,8 @@ import {
   groupShoppingByAisle,
   makeShoppingItemKey
 } from "../utils/shoppingExport";
+import { ShopModeView, type UnifiedAisleEntry, type UnifiedAisleGroup } from "./ShopModeView";
+import { ShoppingExtrasSection } from "./ShoppingExtrasSection";
 
 interface ShoppingListProps {
   menu: WeeklyMenu;
@@ -58,17 +57,6 @@ interface ExportBannerState {
   tone: "info" | "warning";
   message: string;
   showNotesDeepLink?: boolean;
-}
-
-interface UnifiedAisleEntry {
-  key: string;
-  name: string;
-  detail: string;
-  aisle: ShoppingAisle;
-  kind: "bogo" | "filler" | "custom";
-  estimatedCost?: number;
-  isBogo?: boolean;
-  customId?: string;
 }
 
 function formatMoney(value: number): string {
@@ -119,12 +107,6 @@ export function ShoppingList({
   const [exportingNotes, setExportingNotes] = useState(false);
   const [exportBanner, setExportBanner] = useState<ExportBannerState | null>(null);
 
-  const [extraName, setExtraName] = useState("");
-  const [extraQty, setExtraQty] = useState("1");
-  const [extraAisle, setExtraAisle] = useState<ShoppingAisle>("Other");
-  const [extraPrice, setExtraPrice] = useState("");
-
-  // Acquire Screen Wake Lock while Shop Mode is active
   useEffect(() => {
     if (!shopMode) {
       wakeLockRef.current?.release().catch(() => {});
@@ -137,7 +119,12 @@ export function ShoppingList({
     const acquireLock = async () => {
       try {
         const nav = navigator as Navigator & {
-          wakeLock?: { request: (type: "screen") => Promise<{ release: () => Promise<void>; addEventListener?: (t: string, cb: () => void) => void }> };
+          wakeLock?: {
+            request: (type: "screen") => Promise<{
+              release: () => Promise<void>;
+              addEventListener?: (t: string, cb: () => void) => void;
+            }>;
+          };
         };
         if (!nav.wakeLock) return;
         const sentinel = await nav.wakeLock.request("screen");
@@ -225,7 +212,7 @@ export function ShoppingList({
     [menu.shoppingList.filler, aisleOrder]
   );
 
-  const unifiedAisles = useMemo(() => {
+  const unifiedAisles = useMemo<UnifiedAisleGroup[]>(() => {
     const map = new Map<ShoppingAisle, UnifiedAisleEntry[]>();
     const push = (entry: UnifiedAisleEntry) => {
       const list = map.get(entry.aisle) ?? [];
@@ -237,11 +224,7 @@ export function ShoppingList({
       push({
         key: makeShoppingItemKey(item.kind, item.name),
         name: item.name,
-        detail: [
-          item.quantity,
-          item.usedInDays.map((d) => d.slice(0, 3)).join(", "),
-          item.dealNote
-        ]
+        detail: [item.quantity, item.usedInDays.map((d) => d.slice(0, 3)).join(", "), item.dealNote]
           .filter(Boolean)
           .join(" · "),
         aisle: item.aisle,
@@ -276,9 +259,7 @@ export function ShoppingList({
     return aisleOrder
       .map((aisle) => {
         const entries = map.get(aisle) ?? [];
-        const visible = hideCheckedInShop
-          ? entries.filter((e) => !checkedKeys[e.key])
-          : entries;
+        const visible = hideCheckedInShop ? entries.filter((e) => !checkedKeys[e.key]) : entries;
         return { aisle, allCount: entries.length, items: visible };
       })
       .filter((group) => group.allCount > 0);
@@ -296,33 +277,11 @@ export function ShoppingList({
   };
 
   const isAppleDevice = useMemo(
-    () =>
-      typeof navigator !== "undefined" &&
-      /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent),
+    () => typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent),
     []
   );
 
-  const canWebShare =
-    typeof navigator !== "undefined" && typeof navigator.share === "function";
-
-  const handleAddExtraSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const cleaned = extraName.trim();
-    if (!cleaned) return;
-    const parsedPrice = extraPrice.trim() ? Number(extraPrice) : undefined;
-    onAddCustomItem({
-      name: cleaned,
-      quantity: extraQty.trim() || "1",
-      aisle: extraAisle,
-      estimatedCost:
-        parsedPrice !== undefined && Number.isFinite(parsedPrice) && parsedPrice >= 0
-          ? parsedPrice
-          : undefined
-    });
-    setExtraName("");
-    setExtraQty("1");
-    setExtraPrice("");
-  };
+  const canWebShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   const handleCopy = async () => {
     const text = formatForMarkdown(menu, checkedKeys, uncheckedOnly, aisleOrder);
@@ -357,10 +316,7 @@ export function ShoppingList({
       setExportingNotes(true);
       try {
         await exportToAppleNotes(title, htmlBody);
-        setExportBanner({
-          tone: "info",
-          message: `Created "${title}" directly in Apple Notes!`
-        });
+        setExportBanner({ tone: "info", message: `Created "${title}" directly in Apple Notes!` });
         return;
       } catch (error) {
         await copyRichOrPlain(htmlBody, plainText);
@@ -380,8 +336,7 @@ export function ShoppingList({
     await copyRichOrPlain(htmlBody, plainText);
     setExportBanner({
       tone: "info",
-      message:
-        "Copied formatted shopping list for Apple Notes — open Notes and paste!",
+      message: "Copied formatted shopping list for Apple Notes — open Notes and paste!",
       showNotesDeepLink: isAppleDevice
     });
   };
@@ -477,11 +432,7 @@ export function ShoppingList({
                   : "Copy formatted shopping list for Apple Notes"
               }
             >
-              {exportingNotes ? (
-                <Loader2 size={15} className="spin" />
-              ) : (
-                <FileText size={15} />
-              )}
+              {exportingNotes ? <Loader2 size={15} className="spin" /> : <FileText size={15} />}
               {exportingNotes ? "Saving..." : "Apple Notes"}
             </button>
             {canWebShare && (
@@ -603,145 +554,23 @@ export function ShoppingList({
       </div>
 
       {shopMode ? (
-        <div className="shop-aisle-list">
-          {unifiedAisles.length === 0 ? (
-            <div className="card empty-state">
-              <p style={{ margin: 0 }}>No items on the list yet.</p>
-            </div>
-          ) : (
-            unifiedAisles.map((group) => (
-              <section key={group.aisle} className="shopping-section shop-aisle-card">
-                <h3>
-                  <span>{group.aisle}</span>
-                  <span className="section-cost-pills">
-                    <span className="badge">
-                      {group.items.length} left
-                    </span>
-                    {onChangeAisleOrder && (
-                      <span className="aisle-inline-btns no-print">
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          disabled={aisleOrder.indexOf(group.aisle) === 0}
-                          aria-label={`Move ${group.aisle} earlier`}
-                          onClick={() => moveAisle(group.aisle, -1)}
-                        >
-                          <ArrowUp size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          disabled={aisleOrder.indexOf(group.aisle) === aisleOrder.length - 1}
-                          aria-label={`Move ${group.aisle} later`}
-                          onClick={() => moveAisle(group.aisle, 1)}
-                        >
-                          <ArrowDown size={13} />
-                        </button>
-                      </span>
-                    )}
-                  </span>
-                </h3>
-                {group.items.length === 0 ? (
-                  <p className="prep-empty-note">All items in {group.aisle} checked off!</p>
-                ) : (
-                  group.items.map((entry) => {
-                    const checked = Boolean(checkedKeys[entry.key]);
-                    return (
-                      <div
-                        key={entry.key}
-                        className={`check-row shop-check-row check-row-actionable ${checked ? "checked" : ""}`}
-                      >
-                        <label className="check-label-main">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => onToggleKey(entry.key)}
-                          />
-                          <div className="check-content">
-                            <div className="check-title-row">
-                              <span className="check-title">{entry.name}</span>
-                              {entry.isBogo && <span className="bogo-tag deal">BOGO</span>}
-                              {typeof entry.estimatedCost === "number" && entry.estimatedCost > 0 && (
-                                <span className="item-cost-pill">
-                                  {formatMoney(entry.estimatedCost)}
-                                </span>
-                              )}
-                            </div>
-                            <div className="check-detail">{entry.detail}</div>
-                          </div>
-                        </label>
-                        {entry.kind === "filler" && (
-                          <button
-                            type="button"
-                            className="btn-have-it no-print"
-                            onClick={() => onMarkAsPantry(entry.name)}
-                          >
-                            <PackageCheck size={13} />
-                            Have it
-                          </button>
-                        )}
-                        {entry.kind === "custom" && entry.customId && (
-                          <button
-                            type="button"
-                            className="icon-btn no-print"
-                            aria-label={`Remove ${entry.name}`}
-                            onClick={() => onRemoveCustomItem(entry.customId!)}
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })
-                )}
-              </section>
-            ))
-          )}
-
-          {menu.shoppingList.pantry.length > 0 && (
-            <details className="shopping-section shop-pantry-details">
-              <summary className="shop-pantry-summary">
-                <span>Pantry Check ({menu.shoppingList.pantry.length} staples at home)</span>
-              </summary>
-              <div style={{ marginTop: 10 }}>
-                {menu.shoppingList.pantry.map((item) => {
-                  const key = makeShoppingItemKey(item.kind, item.name);
-                  const checked = Boolean(checkedKeys[key]);
-                  return (
-                    <label key={key} className={`check-row shop-check-row ${checked ? "checked" : ""}`}>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => onToggleKey(key)}
-                      />
-                      <div className="check-content">
-                        <div className="check-title-row">
-                          <span className="check-title">{item.name}</span>
-                          {item.dealNote?.toLowerCase().includes("fridge") && (
-                            <span className="bogo-tag fridge-tag">Fridge</span>
-                          )}
-                        </div>
-                        <div className="check-detail">
-                          {item.quantity} · {item.usedInDays.map((d) => d.slice(0, 3)).join(", ")}
-                          {item.dealNote ? ` · ${item.dealNote}` : ""}
-                        </div>
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
-            </details>
-          )}
-        </div>
+        <ShopModeView
+          menu={menu}
+          unifiedAisles={unifiedAisles}
+          checkedKeys={checkedKeys}
+          aisleOrder={aisleOrder}
+          onToggleKey={onToggleKey}
+          onMarkAsPantry={onMarkAsPantry}
+          onRemoveCustomItem={onRemoveCustomItem}
+          onMoveAisle={onChangeAisleOrder ? moveAisle : undefined}
+        />
       ) : (
         <div className="shopping-columns">
           <section className="shopping-section bogo-section">
             <h3>
               <span>Publix BOGO Deals</span>
               <span className="section-cost-pills">
-                <span className="badge badge-green">
-                  {formatMoney(costStats.bogoTotal)}
-                </span>
+                <span className="badge badge-green">{formatMoney(costStats.bogoTotal)}</span>
                 <span className="badge">{menu.shoppingList.bogo.length}</span>
               </span>
             </h3>
@@ -756,11 +585,7 @@ export function ShoppingList({
               const checked = Boolean(checkedKeys[key]);
               return (
                 <label key={key} className={`check-row ${checked ? "checked" : ""}`}>
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => onToggleKey(key)}
-                  />
+                  <input type="checkbox" checked={checked} onChange={() => onToggleKey(key)} />
                   <div className="check-content">
                     <div className="check-title-row">
                       <span className="check-title">{item.name}</span>
@@ -782,9 +607,7 @@ export function ShoppingList({
             <h3>
               <span>Filler Items (Non-BOGO)</span>
               <span className="section-cost-pills">
-                <span className="badge badge-accent">
-                  {formatMoney(costStats.fillerTotal)}
-                </span>
+                <span className="badge badge-accent">{formatMoney(costStats.fillerTotal)}</span>
                 <span className="badge">{menu.shoppingList.filler.length}</span>
               </span>
             </h3>
@@ -805,18 +628,12 @@ export function ShoppingList({
                     return (
                       <div key={key} className={`check-row check-row-actionable ${checked ? "checked" : ""}`}>
                         <label className="check-label-main">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => onToggleKey(key)}
-                          />
+                          <input type="checkbox" checked={checked} onChange={() => onToggleKey(key)} />
                           <div className="check-content">
                             <div className="check-title-row">
                               <span className="check-title">{item.name}</span>
                               {typeof item.estimatedCost === "number" && item.estimatedCost > 0 && (
-                                <span className="item-cost-pill">
-                                  {formatMoney(item.estimatedCost)}
-                                </span>
+                                <span className="item-cost-pill">{formatMoney(item.estimatedCost)}</span>
                               )}
                             </div>
                             <div className="check-detail">
@@ -858,11 +675,7 @@ export function ShoppingList({
               const isFridge = Boolean(item.dealNote?.toLowerCase().includes("fridge"));
               return (
                 <label key={key} className={`check-row ${checked ? "checked" : ""}`}>
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={() => onToggleKey(key)}
-                  />
+                  <input type="checkbox" checked={checked} onChange={() => onToggleKey(key)} />
                   <div className="check-content">
                     <div className="check-title-row">
                       <span className="check-title">{item.name}</span>
@@ -880,134 +693,16 @@ export function ShoppingList({
         </div>
       )}
 
-      <section className="shopping-section extras-section">
-        <h3>
-          <span>Extras &amp; Non-Dinner Cart</span>
-          <span className="section-cost-pills">
-            {costStats.customTotal > 0 && (
-              <span className="badge">{formatMoney(costStats.customTotal)}</span>
-            )}
-            <span className="badge">{customItems.length}</span>
-          </span>
-        </h3>
-        <p className="shopping-sub">
-          Add household staples, snacks, drinks, or non-dinner Publix BOGO deals so you have one master list.
-        </p>
-
-        {selectedNonDinnerBogos.length > 0 && (
-          <div className="alert alert-info no-print" style={{ marginTop: 0, marginBottom: 14 }}>
-            <div className="alert-content">
-              <Sparkles size={16} style={{ flexShrink: 0, marginTop: 2 }} />
-              <span>
-                You selected <strong>{selectedNonDinnerBogos.length}</strong> non-dinner BOGO{" "}
-                {selectedNonDinnerBogos.length === 1 ? "deal" : "deals"} (
-                {selectedNonDinnerBogos.slice(0, 3).map((i) => i.name).join(", ")}
-                {selectedNonDinnerBogos.length > 3 ? "…" : ""}).
-              </span>
-            </div>
-            <div className="alert-actions">
-              <button
-                type="button"
-                className="btn btn-sm btn-primary"
-                onClick={() => onAddNonDinnerBogos(selectedNonDinnerBogos)}
-              >
-                <Plus size={14} />
-                Add {selectedNonDinnerBogos.length} Selected Non-Dinner BOGOs
-              </button>
-            </div>
-          </div>
-        )}
-
-        <form className="extras-add-form no-print" onSubmit={handleAddExtraSubmit}>
-          <input
-            type="text"
-            className="input"
-            placeholder="Item name (e.g., Whole Milk, Paper Towels)"
-            value={extraName}
-            onChange={(e) => setExtraName(e.target.value)}
-            aria-label="Extra shopping item name"
-          />
-          <input
-            type="text"
-            className="input extras-qty-input"
-            placeholder="Qty"
-            value={extraQty}
-            onChange={(e) => setExtraQty(e.target.value)}
-            aria-label="Extra shopping item quantity"
-          />
-          <select
-            className="select"
-            value={extraAisle}
-            onChange={(e) => setExtraAisle(e.target.value as ShoppingAisle)}
-            aria-label="Extra shopping item aisle"
-          >
-            {AISLE_ORDER.map((aisle) => (
-              <option key={aisle} value={aisle}>
-                {aisle}
-              </option>
-            ))}
-          </select>
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            className="input inline-price-input"
-            placeholder="Est. $"
-            value={extraPrice}
-            onChange={(e) => setExtraPrice(e.target.value)}
-            aria-label="Optional estimated price in dollars"
-          />
-          <button
-            type="submit"
-            className="btn btn-sm btn-primary"
-            disabled={!extraName.trim()}
-          >
-            <Plus size={14} />
-            Add Item
-          </button>
-        </form>
-
-        {customItems.length > 0 && (
-          <div className="extras-list">
-            {customItems.map((item) => {
-              const key = makeShoppingItemKey("custom", item.name);
-              const checked = Boolean(checkedKeys[key]);
-              return (
-                <div key={item.id} className={`check-row check-row-actionable ${checked ? "checked" : ""}`}>
-                  <label className="check-label-main">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => onToggleKey(key)}
-                    />
-                    <div className="check-content">
-                      <div className="check-title-row">
-                        <span className="check-title">{item.name}</span>
-                        {item.isBogo && <span className="bogo-tag deal">BOGO</span>}
-                        {typeof item.estimatedCost === "number" && item.estimatedCost > 0 && (
-                          <span className="item-cost-pill">{formatMoney(item.estimatedCost)}</span>
-                        )}
-                      </div>
-                      <div className="check-detail">
-                        {item.quantity} · {item.aisle}
-                        {item.dealNote ? ` · ${item.dealNote}` : ""}
-                      </div>
-                    </div>
-                  </label>
-                  <button
-                    type="button"
-                    className="icon-btn no-print"
-                    aria-label={`Remove ${item.name}`}
-                    onClick={() => onRemoveCustomItem(item.id)}
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+      <ShoppingExtrasSection
+        customItems={customItems}
+        customTotal={costStats.customTotal}
+        selectedNonDinnerBogos={selectedNonDinnerBogos}
+        checkedKeys={checkedKeys}
+        onToggleKey={onToggleKey}
+        onAddCustomItem={onAddCustomItem}
+        onRemoveCustomItem={onRemoveCustomItem}
+        onAddNonDinnerBogos={onAddNonDinnerBogos}
+      />
     </div>
   );
 }

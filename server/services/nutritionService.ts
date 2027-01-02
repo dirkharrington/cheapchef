@@ -1,4 +1,4 @@
-import type { CookingMethod, NutritionEstimate, ShoppingAisle } from "../../shared/types.js";
+import type { CookingMethod, DayRecipe, NutritionEstimate, NutritionGoal, ShoppingAisle } from "../../shared/types.js";
 import { parseSingleAmount } from "./quantityMath.js";
 
 export interface NutritionIngredientInput {
@@ -154,4 +154,44 @@ export function inferCookingMethodsFromText(text: string): CookingMethod[] {
   }
   if (methods.length === 0) methods.push("skillet");
   return Array.from(new Set(methods));
+}
+
+export function matchesNutritionGoals(
+  nutrition: NutritionEstimate | undefined,
+  goals?: NutritionGoal[]
+): boolean {
+  if (!goals || goals.length === 0) return true;
+  if (!nutrition) return false;
+  return goals.every((goal) => {
+    if (goal === "high-protein") return nutrition.proteinG >= 35;
+    if (goal === "light") return nutrition.calories <= 550;
+    return true;
+  });
+}
+
+export function summarizeWeeklyNutrition(days: DayRecipe[]): NutritionEstimate | null {
+  let totalWeight = 0;
+  let calories = 0;
+  let proteinG = 0;
+  let carbsG = 0;
+  let fatG = 0;
+
+  for (const day of days) {
+    if (day.skipped || !day.nutrition) continue;
+    const weight = Math.max(1, day.batchMultiplier ?? 1);
+    totalWeight += weight;
+    calories += day.nutrition.calories * weight;
+    proteinG += day.nutrition.proteinG * weight;
+    carbsG += day.nutrition.carbsG * weight;
+    fatG += day.nutrition.fatG * weight;
+  }
+
+  if (totalWeight === 0) return null;
+
+  return {
+    calories: Math.round(calories / totalWeight / 5) * 5,
+    proteinG: Math.round(proteinG / totalWeight),
+    carbsG: Math.round(carbsG / totalWeight),
+    fatG: Math.round(fatG / totalWeight)
+  };
 }

@@ -5,20 +5,24 @@ import {
   CalendarOff,
   ChefHat,
   Clock,
+  CopyPlus,
   DollarSign,
   Flame,
   Heart,
   Loader2,
   Lock,
   Minus,
+  PackageCheck,
   Pause,
   Play,
   Plus,
+  Printer,
   RefreshCw,
   Refrigerator,
   Repeat,
   RotateCcw,
   Sparkles,
+  StickyNote,
   Sun,
   Timer,
   Unlock,
@@ -26,6 +30,7 @@ import {
   X
 } from "lucide-react";
 import type { DayOfWeek, DayRecipe } from "../../../shared/types";
+import { getRecipeNoteKey } from "../utils/recipeFork";
 import { extractTimersFromStep, formatCountdown } from "../utils/stepTimers";
 
 interface RecipeModalProps {
@@ -33,6 +38,7 @@ interface RecipeModalProps {
   swapping?: boolean;
   isFavorite?: boolean;
   isHidden?: boolean;
+  note?: string;
   onClose: () => void;
   onToggleLock?: (day: DayOfWeek) => void;
   onChangeServings?: (day: DayOfWeek, nextServings: number) => void;
@@ -41,6 +47,10 @@ interface RecipeModalProps {
   onSkip?: (day: DayOfWeek) => void;
   onToggleFavorite?: (recipeId: string, title: string) => void;
   onToggleHidden?: (recipeId: string, title: string) => void;
+  onSaveNote?: (recipeKey: string, note: string) => void;
+  onForkToMyRecipes?: (recipe: DayRecipe) => void;
+  onMarkAsPantry?: (ingredientName: string) => void;
+  onPrintRecipe?: () => void;
 }
 
 interface TimerState {
@@ -80,6 +90,7 @@ export function RecipeModal({
   swapping = false,
   isFavorite = false,
   isHidden = false,
+  note = "",
   onClose,
   onToggleLock,
   onChangeServings,
@@ -87,7 +98,11 @@ export function RecipeModal({
   onOpenSwapPicker,
   onSkip,
   onToggleFavorite,
-  onToggleHidden
+  onToggleHidden,
+  onSaveNote,
+  onForkToMyRecipes,
+  onMarkAsPantry,
+  onPrintRecipe
 }: RecipeModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
@@ -99,6 +114,7 @@ export function RecipeModal({
   const [checkedSteps, setCheckedSteps] = useState<Record<number, boolean>>({});
   const [timerStates, setTimerStates] = useState<Record<string, TimerState>>({});
   const [timerNotice, setTimerNotice] = useState("");
+  const [noteDraft, setNoteDraft] = useState(note);
 
   const supportsWakeLock =
     typeof navigator !== "undefined" && "wakeLock" in navigator;
@@ -114,11 +130,12 @@ export function RecipeModal({
     setCheckedSteps({});
     setTimerStates({});
     setTimerNotice("");
+    setNoteDraft(note);
     if (!recipe) {
       setCookMode(false);
       setWakeLockDesired(false);
     }
-  }, [recipe?.day, recipe?.title, Boolean(recipe)]);
+  }, [recipe?.day, recipe?.title, Boolean(recipe), note]);
 
   // Sync native <dialog> via showModal() / close()
   useEffect(() => {
@@ -432,6 +449,28 @@ export function RecipeModal({
                   Skip Night
                 </button>
               )}
+              {onForkToMyRecipes && (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => onForkToMyRecipes(recipe)}
+                  title="Copy this recipe into My Recipes to customize it"
+                >
+                  <CopyPlus size={14} />
+                  Customize Copy
+                </button>
+              )}
+              {onPrintRecipe && (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={onPrintRecipe}
+                  title="Print this recipe card cleanly"
+                >
+                  <Printer size={14} />
+                  Print Recipe
+                </button>
+              )}
               {onToggleHidden && recipe.recipeId && (
                 <button
                   type="button"
@@ -581,9 +620,22 @@ export function RecipeModal({
                     ) : ing.isPantryStaple ? (
                       <span className="bogo-tag">Pantry</span>
                     ) : (
-                      <span className="bogo-tag" style={{ background: "var(--accent-soft)", color: "var(--accent-text)" }}>
-                        Filler
-                      </span>
+                      <>
+                        <span className="bogo-tag" style={{ background: "var(--accent-soft)", color: "var(--accent-text)" }}>
+                          Filler
+                        </span>
+                        {onMarkAsPantry && !cookMode && (
+                          <button
+                            type="button"
+                            className="btn-have-it no-print"
+                            title="Move to Pantry Check ($0) and save to My Pantry Staples"
+                            onClick={() => onMarkAsPantry(ing.name)}
+                          >
+                            <PackageCheck size={11} />
+                            Have it
+                          </button>
+                        )}
+                      </>
                     )}
                   </div>
                 </li>
@@ -678,6 +730,54 @@ export function RecipeModal({
                 <Sparkles size={15} /> BOGO Stretch Tip:
               </strong>
               {recipe.chefTip}
+            </div>
+          )}
+
+          {onSaveNote && (
+            <div className="recipe-notes-box no-print">
+              <div className="recipe-notes-head">
+                <label htmlFor="recipe-kitchen-note" className="control-label">
+                  <StickyNote size={13} style={{ marginRight: 5, verticalAlign: "-2px" }} />
+                  My Kitchen Notes
+                </label>
+                <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                  {noteDraft.trim() && (
+                    <span className="check-detail">Saved locally</span>
+                  )}
+                  {noteDraft && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-subtle"
+                      onClick={() => {
+                        setNoteDraft("");
+                        onSaveNote(getRecipeNoteKey(recipe), "");
+                      }}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+              <textarea
+                id="recipe-kitchen-note"
+                name="recipeNote"
+                className="textarea recipe-note-textarea"
+                rows={2}
+                maxLength={500}
+                placeholder="e.g., Kids loved extra mozzarella; swap jalapeno for sweet pepper next time."
+                value={noteDraft}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setNoteDraft(val);
+                  onSaveNote(getRecipeNoteKey(recipe), val);
+                }}
+              />
+            </div>
+          )}
+
+          {noteDraft.trim() && (
+            <div className="recipe-notes-print">
+              <strong>Kitchen Notes:</strong> {noteDraft.trim()}
             </div>
           )}
         </div>

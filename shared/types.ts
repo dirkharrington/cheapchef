@@ -128,6 +128,27 @@ export interface CustomRecipe {
   nutrition?: NutritionEstimate;
 }
 
+export type CookNightsPerWeek = 4 | 5 | 7;
+
+export type NutritionGoal = "high-protein" | "light";
+
+export const NUTRITION_GOALS: Array<{
+  id: NutritionGoal;
+  label: string;
+  description: string;
+}> = [
+  {
+    id: "high-protein",
+    label: "High-Protein (35g+)",
+    description: "At least 35g protein per serving"
+  },
+  {
+    id: "light",
+    label: "Light (≤550 kcal)",
+    description: "550 calories or fewer per serving"
+  }
+];
+
 export interface MealPlanPreferences {
   servings: number;
   dietaryTags: string[];
@@ -135,6 +156,8 @@ export interface MealPlanPreferences {
   pantryStaples: string[];
   fridgeItems?: string[];
   cookingMethods?: CookingMethod[];
+  cookNights?: number;
+  nutritionGoals?: NutritionGoal[];
   excludedIngredients?: string[];
   weeklyBudget?: number;
   favoriteRecipeIds?: string[];

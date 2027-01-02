@@ -16,6 +16,7 @@ import {
   Refrigerator,
   Repeat,
   RotateCcw,
+  StickyNote,
   Tag,
   Unlock,
   UtensilsCrossed
@@ -28,11 +29,13 @@ import {
   type DayRecipe,
   type SkipReason
 } from "../../../shared/types";
+import { getRecipeNoteKey } from "../utils/recipeFork";
 
 interface WeeklyMenuGridProps {
   days: DayRecipe[];
   swappingDay: DayOfWeek | null;
   favoriteRecipeIds?: string[];
+  recipeNotes?: Record<string, string>;
   onSelectRecipe: (recipe: DayRecipe) => void;
   onToggleLock: (day: DayOfWeek) => void;
   onToggleFavorite?: (recipeId: string, title: string) => void;
@@ -68,6 +71,7 @@ export function WeeklyMenuGrid({
   days,
   swappingDay,
   favoriteRecipeIds = [],
+  recipeNotes = {},
   onSelectRecipe,
   onToggleLock,
   onToggleFavorite,
@@ -95,6 +99,7 @@ export function WeeklyMenuGrid({
         const isLocked = Boolean(recipe.locked && !recipe.skipped);
         const isSkipped = Boolean(recipe.skipped);
         const isFavorite = Boolean(recipe.recipeId && favoriteRecipeIds.includes(recipe.recipeId));
+        const hasNote = Boolean(!isSkipped && recipeNotes[getRecipeNoteKey(recipe)]?.trim());
         const isSwapping = swappingDay === recipe.day;
         const isFirst = idx === 0;
         const isLast = idx === days.length - 1;
@@ -272,6 +277,7 @@ export function WeeklyMenuGrid({
                       </label>
                       <select
                         id={`leftover-src-${recipe.day}`}
+                        name="leftoversFromDay"
                         className="select select-compact"
                         value={linkedSource?.day ?? ""}
                         onChange={(e) =>
@@ -308,6 +314,12 @@ export function WeeklyMenuGrid({
                       <span className="macro-pill" title={`Est. per serving: ${recipe.nutrition.calories} kcal, ${recipe.nutrition.proteinG}g protein, ${recipe.nutrition.carbsG}g carbs, ${recipe.nutrition.fatG}g fat`}>
                         <Flame size={11} />
                         {recipe.nutrition.calories} kcal · {recipe.nutrition.proteinG}g P
+                      </span>
+                    )}
+                    {hasNote && (
+                      <span className="note-indicator-pill" title="Has saved kitchen note">
+                        <StickyNote size={11} />
+                        Note
                       </span>
                     )}
                     {recipe.isCustom && (

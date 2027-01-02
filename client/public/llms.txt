@@ -1,0 +1,21 @@
+# CheapChef
+
+> Turn weekly Publix Buy One, Get One (BOGO) grocery deals into a cohesive 7-day dinner menu, prep guide, and aisle-sorted shopping list—running either full-stack (Express + Gemini AI) or 100% client-side on GitHub Pages.
+
+## Core Features
+
+- Live Publix Weekly Ad, Sneak Peek, and Extra Savings BOGO lookup by ZIP code (plus paste & sample datasets)
+- Auto-Leftover Week Planner (`Cook 4`, `5`, or `7` nights) with `2× Batch` drift-free scaling and per-day servings (`1–12`)
+- Fridge Clearance (`$0.00` zero-cost booster), FL vs. Non-FL Publix BOGO pricing rule, and weekly budget tracking
+- 65 curated weeknight dinners tagged by cooking method (`one-pot`, `sheet-pan`, `skillet`, `baked`, `slow-cooker`, `air-fryer`, `no-cook`) with estimated per-serving macros (`kcal / P / C / F`) and nutrition goal filters
+- Custom `My Recipes` builder with plain-text & Schema.org `Recipe` JSON-LD Paste-to-Import, Fork-to-My-Recipes, personal kitchen notes, and full profile JSON backup/restore
+- In-store Shop Mode, Cook Mode with step timers, printable single-recipe cards & 1-page fridge menu sheets, and 20-week Savings & History Insights with CSV export
+
+## Links
+
+- [Live App (GitHub Pages)](https://dirkharrington.github.io/cheapchef/)
+- [Source Repository](https://github.com/dirkharrington/cheapchef)
+- [Documentation Wiki](https://github.com/dirkharrington/cheapchef/blob/main/docs/wiki/Home.md)
+- [Architecture Overview](https://github.com/dirkharrington/cheapchef/blob/main/docs/wiki/Architecture.md)
+- [Menu Generation Engine](https://github.com/dirkharrington/cheapchef/blob/main/docs/wiki/Menu-Generation-Engine.md)
+- [API Reference](https://github.com/dirkharrington/cheapchef/blob/main/docs/wiki/API-Reference.md)

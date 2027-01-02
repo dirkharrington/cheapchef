@@ -16,6 +16,7 @@ export interface CheapChefProfileData {
   savedMenus: WeeklyMenu[];
   activeMenu: WeeklyMenu | null;
   themeOverride: ThemeOverride;
+  recipeNotes?: Record<string, string>;
 }
 
 export interface CheapChefProfileBackup {
@@ -32,11 +33,17 @@ export interface ProfileBackupSummary {
   pantryCount: number;
   fridgeCount: number;
   favoritesCount: number;
+  notesCount: number;
   hasActiveMenu: boolean;
   zipCode?: string;
 }
 
 export function buildProfileBackup(state: CheapChefProfileData): CheapChefProfileBackup {
+  const cleanedNotes: Record<string, string> = {};
+  for (const [k, v] of Object.entries(state.recipeNotes ?? {})) {
+    const trimmed = v.trim();
+    if (trimmed) cleanedNotes[k] = trimmed.slice(0, 500);
+  }
   return {
     schemaVersion: 1,
     app: "cheapchef",
@@ -50,9 +57,10 @@ export function buildProfileBackup(state: CheapChefProfileData): CheapChefProfil
       },
       aisleOrder: state.aisleOrder,
       customRecipes: state.customRecipes.slice(0, 50),
-      savedMenus: state.savedMenus.slice(0, 10),
+      savedMenus: state.savedMenus.slice(0, 20),
       activeMenu: state.activeMenu,
-      themeOverride: state.themeOverride
+      themeOverride: state.themeOverride,
+      recipeNotes: cleanedNotes
     }
   };
 }
@@ -82,6 +90,7 @@ export function summarizeProfileBackup(backup: CheapChefProfileBackup): ProfileB
     pantryCount: d.preferences?.pantryStaples?.length ?? 0,
     fridgeCount: d.preferences?.fridgeItems?.length ?? 0,
     favoritesCount: d.preferences?.favoriteRecipeIds?.length ?? 0,
+    notesCount: Object.keys(d.recipeNotes ?? {}).length,
     hasActiveMenu: Boolean(d.activeMenu),
     zipCode: d.zipCode
   };
@@ -123,6 +132,14 @@ function dedupeStrings(a: string[] = [], b: string[] = []): string[] {
   return out;
 }
 
+function capNotes(notes: Record<string, string>): Record<string, string> {
+  const entries = Object.entries(notes)
+    .map(([k, v]) => [k, v.trim().slice(0, 500)] as const)
+    .filter(([, v]) => v.length > 0)
+    .slice(0, 200);
+  return Object.fromEntries(entries);
+}
+
 export function mergeProfileBackup(
   current: CheapChefProfileData,
   incoming: CheapChefProfileBackup,
@@ -141,6 +158,8 @@ export function mergeProfileBackup(
         pantryStaples: d.preferences?.pantryStaples ?? [],
         fridgeItems: d.preferences?.fridgeItems ?? [],
         cookingMethods: d.preferences?.cookingMethods ?? [],
+        cookNights: d.preferences?.cookNights ?? 7,
+        nutritionGoals: d.preferences?.nutritionGoals ?? [],
         excludedIngredients: d.preferences?.excludedIngredients ?? [],
         weeklyBudget: d.preferences?.weeklyBudget,
         favoriteRecipeIds: d.preferences?.favoriteRecipeIds ?? [],
@@ -149,9 +168,10 @@ export function mergeProfileBackup(
       },
       aisleOrder: d.aisleOrder && d.aisleOrder.length > 0 ? d.aisleOrder : current.aisleOrder,
       customRecipes: (d.customRecipes ?? []).slice(0, 50),
-      savedMenus: (d.savedMenus ?? []).slice(0, 10),
+      savedMenus: (d.savedMenus ?? []).slice(0, 20),
       activeMenu: d.activeMenu !== undefined ? d.activeMenu : current.activeMenu,
-      themeOverride: d.themeOverride !== undefined ? d.themeOverride : current.themeOverride
+      themeOverride: d.themeOverride !== undefined ? d.themeOverride : current.themeOverride,
+      recipeNotes: capNotes(d.recipeNotes ?? {})
     };
   }
 
@@ -167,13 +187,14 @@ export function mergeProfileBackup(
   }
   const mergedMenus = Array.from(menuMap.values())
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, 10);
+    .slice(0, 20);
 
   return {
     zipCode: current.zipCode || d.zipCode || "33101",
     bogoRulePinned: current.bogoRulePinned || Boolean(d.bogoRulePinned),
     preferences: {
       ...current.preferences,
+      cookNights: current.preferences.cookNights ?? d.preferences?.cookNights ?? 7,
       pantryStaples: dedupeStrings(current.preferences.pantryStaples, d.preferences?.pantryStaples),
       fridgeItems: dedupeStrings(current.preferences.fridgeItems, d.preferences?.fridgeItems).slice(0, 25),
       excludedIngredients: dedupeStrings(
@@ -190,12 +211,16 @@ export function mergeProfileBackup(
       ),
       cookingMethods: Array.from(
         new Set([...(current.preferences.cookingMethods ?? []), ...(d.preferences?.cookingMethods ?? [])])
+      ),
+      nutritionGoals: Array.from(
+        new Set([...(current.preferences.nutritionGoals ?? []), ...(d.preferences?.nutritionGoals ?? [])])
       )
     },
     aisleOrder: current.aisleOrder,
     customRecipes: Array.from(recipeMap.values()).slice(0, 50),
     savedMenus: mergedMenus,
     activeMenu: current.activeMenu ?? d.activeMenu ?? null,
-    themeOverride: current.themeOverride ?? d.themeOverride ?? null
+    themeOverride: current.themeOverride ?? d.themeOverride ?? null,
+    recipeNotes: capNotes({ ...(current.recipeNotes ?? {}), ...(d.recipeNotes ?? {}) })
   };
 }

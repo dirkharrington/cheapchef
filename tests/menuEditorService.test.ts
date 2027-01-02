@@ -337,4 +337,20 @@ describe("menuEditorService", () => {
       swappedStillBefore.days.find((d) => d.day === "Tuesday")?.batchMultiplier
     ).toBe(2);
   });
+
+  it("applyAutoLeftoverPlan schedules pairs while preserving locked days", async () => {
+    const { applyAutoLeftoverPlan } = await import("../server/services/menuEditorService.js");
+    const bogos = getSampleBogos();
+    const base = generateLocalWeeklyMenu({
+      bogoItems: bogos,
+      preferences: { servings: 4, dietaryTags: [], pantryStaples: ["olive oil"] }
+    });
+    const withLockedTue = toggleLockDay(base, "Tuesday");
+    const planned = applyAutoLeftoverPlan(withLockedTue, bogos, 5);
+    // Tuesday was locked so it stays cooked; Thursday->Friday still pairs!
+    expect(planned.days.find((d) => d.day === "Tuesday")?.skipped).toBe(false);
+    expect(planned.days.find((d) => d.day === "Monday")?.batchMultiplier).toBe(1);
+    expect(planned.days.find((d) => d.day === "Friday")?.leftoversFromDay).toBe("Thursday");
+    expect(planned.days.find((d) => d.day === "Thursday")?.batchMultiplier).toBe(2);
+  });
 });

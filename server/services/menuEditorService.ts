@@ -819,3 +819,62 @@ export function pruneCheckedKeys(
   }
   return next;
 }
+
+export function getAutoLeftoverPairs(
+  cookNights: number
+): Array<{ sourceDay: DayOfWeek; leftoverDay: DayOfWeek }> {
+  if (cookNights === 4) {
+    return [
+      { sourceDay: "Monday", leftoverDay: "Tuesday" },
+      { sourceDay: "Wednesday", leftoverDay: "Thursday" },
+      { sourceDay: "Friday", leftoverDay: "Saturday" }
+    ];
+  }
+  if (cookNights === 5) {
+    return [
+      { sourceDay: "Monday", leftoverDay: "Tuesday" },
+      { sourceDay: "Thursday", leftoverDay: "Friday" }
+    ];
+  }
+  if (cookNights === 6) {
+    return [{ sourceDay: "Monday", leftoverDay: "Tuesday" }];
+  }
+  return [];
+}
+
+export function applyAutoLeftoverPlan(
+  menu: WeeklyMenu,
+  bogoItems: BogoItem[],
+  cookNights: number,
+  options: { bogoRule?: PublixBogoRule } = {}
+): WeeklyMenu {
+  const pairs = getAutoLeftoverPairs(cookNights);
+  if (pairs.length === 0) return menu;
+
+  const byDay = new Map<DayOfWeek, DayRecipe>(menu.days.map((d) => [d.day, d]));
+  let changed = false;
+
+  for (const { sourceDay, leftoverDay } of pairs) {
+    const source = byDay.get(sourceDay);
+    const target = byDay.get(leftoverDay);
+    if (!source || source.skipped) continue;
+    if (!target || target.locked || target.skipped) continue;
+    byDay.set(leftoverDay, {
+      ...target,
+      skipped: true,
+      skipReason: "leftovers",
+      leftoversFromDay: sourceDay,
+      locked: false
+    });
+    changed = true;
+  }
+
+  if (!changed) return menu;
+
+  const updatedDays = DAYS_OF_WEEK.map((d) => byDay.get(d)!);
+  return rebuildWeeklyMenuDerivedState(
+    { ...menu, days: updatedDays },
+    bogoItems,
+    { bogoRule: options.bogoRule ?? menu.bogoRule }
+  );
+}

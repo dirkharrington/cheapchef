@@ -12,12 +12,18 @@ import {
 } from "../../shared/types.js";
 import { RECIPE_CATALOG, type CatalogIngredient, type CatalogRecipe } from "../data/recipeCatalog.js";
 import {
+  applyAutoLeftoverPlan,
+  getAutoLeftoverPairs,
   rebuildWeeklyMenuDerivedState,
   replaceDayRecipe,
   resolveBogoItemForIngredient,
   stripPrepNote
 } from "./menuEditorService.js";
-import { estimateRecipeNutrition, inferCookingMethodsFromText } from "./nutritionService.js";
+import {
+  estimateRecipeNutrition,
+  inferCookingMethodsFromText,
+  matchesNutritionGoals
+} from "./nutritionService.js";
 import {
   calculateIngredientPricing,
   summarizeDayCost,
@@ -656,6 +662,7 @@ function doesRecipeMatchPreferences(
 ): boolean {
   if (!matchesDietaryTags(recipe, preferences.dietaryTags)) return false;
   if (!matchesCookingMethods(recipe, preferences.cookingMethods)) return false;
+  if (!matchesNutritionGoals(recipe.nutrition, preferences.nutritionGoals)) return false;
   if (
     preferences.maxPrepMinutes &&
     recipe.prepMinutes + recipe.cookMinutes > preferences.maxPrepMinutes
@@ -725,6 +732,15 @@ function getEligibleRecipesAndPool(
     );
     if (byMethod.length >= 7) {
       strictEligible = byMethod;
+    }
+  }
+
+  if (preferences.nutritionGoals && preferences.nutritionGoals.length > 0) {
+    const byNutrition = strictEligible.filter((r) =>
+      matchesNutritionGoals(r.nutrition, preferences.nutritionGoals)
+    );
+    if (byNutrition.length >= 7) {
+      strictEligible = byNutrition;
     }
   }
 
@@ -891,6 +907,7 @@ function scoreCandidateForSlot(params: {
   excludeTitlesNorm: Set<string>;
   isCustom?: boolean;
   variationSeed?: number;
+  batchSourceDays?: Set<DayOfWeek>;
 }): number {
   const {
     candidate,
@@ -906,7 +923,8 @@ function scoreCandidateForSlot(params: {
     excludeIds,
     excludeTitlesNorm,
     isCustom,
-    variationSeed
+    variationSeed,
+    batchSourceDays
   } = params;
 
   let score = candidate.baseScore;
@@ -923,6 +941,28 @@ function scoreCandidateForSlot(params: {
     matchesCookingMethods(candidate.recipe, preferences.cookingMethods)
   ) {
     score += 24;
+  }
+
+  // Reward recipes matching nutrition goals
+  if (preferences.nutritionGoals && preferences.nutritionGoals.length > 0) {
+    for (const goal of preferences.nutritionGoals) {
+      if (matchesNutritionGoals(candidate.recipe.nutrition, [goal])) {
+        score += 18;
+      }
+    }
+  }
+
+  // Gently favor batch-friendly meals on designated 2x batch source nights
+  if (batchSourceDays?.has(day)) {
+    const methods = candidate.recipe.cookingMethods ?? [];
+    if (
+      methods.includes("one-pot") ||
+      methods.includes("slow-cooker") ||
+      methods.includes("baked") ||
+      methods.includes("skillet")
+    ) {
+      score += 6;
+    }
   }
 
   // Strong first-use bonus for perishable fridge items the user wants to use up
@@ -1087,6 +1127,16 @@ export function generateLocalWeeklyMenu(input: {
     (input.excludeTitles ?? []).map((t) => normalizeText(t))
   );
 
+  const isFreshAutoLeftover =
+    (!input.preservedDays || input.preservedDays.length === 0) &&
+    typeof input.preferences.cookNights === "number" &&
+    input.preferences.cookNights < 7;
+  const batchSourceDays = isFreshAutoLeftover
+    ? new Set<DayOfWeek>(
+        getAutoLeftoverPairs(input.preferences.cookNights!).map((p) => p.sourceDay)
+      )
+    : undefined;
+
   DAYS_OF_WEEK.forEach((day, slotIndex) => {
     if (daysBySlot.has(day) || remaining.length === 0) return;
 
@@ -1109,7 +1159,8 @@ export function generateLocalWeeklyMenu(input: {
         excludeIds,
         excludeTitlesNorm,
         isCustom: customIds.has(candidate.recipe.id),
-        variationSeed: input.variationSeed
+        variationSeed: input.variationSeed,
+        batchSourceDays
       });
       if (score > bestScore) {
         bestScore = score;
@@ -1161,7 +1212,13 @@ export function generateLocalWeeklyMenu(input: {
     }
   };
 
-  return rebuildWeeklyMenuDerivedState(draftMenu, input.bogoItems, { bogoRule });
+  const rebuilt = rebuildWeeklyMenuDerivedState(draftMenu, input.bogoItems, { bogoRule });
+  if (isFreshAutoLeftover) {
+    return applyAutoLeftoverPlan(rebuilt, input.bogoItems, input.preferences.cookNights!, {
+      bogoRule
+    });
+  }
+  return rebuilt;
 }
 
 export function getSwapCandidatesForDay(input: {

@@ -117,4 +117,69 @@ test.describe("CheapChef Wave 4 E2E smoke", () => {
     await page.getByRole("tab", { name: /Prep Guide/i }).click();
     await checkNoOverflow();
   });
+
+  test("supports Cook 5 auto-leftovers, High-Protein goal, recipe notes, fork copy, and History Insights", async ({
+    page
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /Try Sample Publix BOGOs/i }).click();
+    await page.getByRole("group", { name: "Cook nights per week" }).getByRole("button", { name: "5" }).click();
+    await page.getByRole("button", { name: /High-Protein \(35g\+\)/i }).click();
+    await page.getByRole("button", { name: /Build 5-Cook \+ 2-Leftover Menu/i }).click();
+
+    await expect(page.getByText(/Your 5-Cook \+ 2-Leftover Menu/i)).toBeVisible();
+    await expect(page.locator(".avg-macro-badge")).toBeVisible();
+    await expect(page.locator(".day-card.leftover-linked")).toHaveCount(2);
+
+    // Save a personal kitchen note and fork into My Recipes
+    await page.locator(".day-card").first().getByRole("button", { name: "Recipe", exact: true }).click();
+    await page.getByLabel(/My Kitchen Notes/i).fill("Kids loved extra garlic!");
+    await page.getByRole("button", { name: /Customize Copy/i }).click();
+    await expect(page.getByLabel(/Recipe Title/i)).toHaveValue(/\(My Version\)/);
+    await page.getByRole("button", { name: /^Save Recipe$/i }).click();
+    await page.getByRole("button", { name: /Close My Recipes/i }).click();
+    await expect(page.locator(".note-indicator-pill").first()).toBeVisible();
+
+    // Verify History Insights KPIs, SVG chart, and CSV export button
+    await page.getByRole("button", { name: /History/i }).click();
+    await expect(page.getByText("Lifetime BOGO Savings")).toBeVisible();
+    await expect(page.locator("svg.insights-chart-svg")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Export CSV/i })).toBeVisible();
+  });
+
+  test("keeps initial Cumulative Layout Shift (CLS) under 0.05 even with delayed webfont load", async ({
+    page
+  }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { __clsTotal: number }).__clsTotal = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as Array<PerformanceEntry & { hadRecentInput?: boolean; value?: number }>) {
+          if (!entry.hadRecentInput && typeof entry.value === "number") {
+            (window as unknown as { __clsTotal: number }).__clsTotal += entry.value;
+          }
+        }
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+
+    await page.route("https://fonts.gstatic.com/**", async (route) => {
+      await new Promise((r) => setTimeout(r, 400));
+      await route.continue().catch(() => {});
+    });
+
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => {
+      const evt = new Event("beforeinstallprompt", { cancelable: true }) as Event & {
+        prompt: () => Promise<void>;
+        userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+      };
+      evt.prompt = async () => {};
+      evt.userChoice = Promise.resolve({ outcome: "dismissed" });
+      window.dispatchEvent(evt);
+    });
+    await expect(page.getByRole("button", { name: /Install App/i })).toBeVisible();
+    await page.waitForTimeout(250);
+    const cls = await page.evaluate(() => (window as unknown as { __clsTotal: number }).__clsTotal);
+    expect(cls).toBeLessThan(0.05);
+  });
 });

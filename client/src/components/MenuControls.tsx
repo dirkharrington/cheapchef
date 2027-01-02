@@ -2,8 +2,10 @@ import { useState, type FormEvent } from "react";
 import { ChefHat, ChevronDown, ChevronUp, Plus, Loader2, Refrigerator, RotateCcw, X } from "lucide-react";
 import {
   COOKING_METHODS,
+  NUTRITION_GOALS,
   type CookingMethod,
   type MealPlanPreferences,
+  type NutritionGoal,
   type PublixBogoRule
 } from "../../../shared/types";
 
@@ -53,6 +55,8 @@ export function MenuControls({
   const excludedIngredients = preferences.excludedIngredients ?? [];
   const fridgeItems = preferences.fridgeItems ?? [];
   const selectedMethods = preferences.cookingMethods ?? [];
+  const selectedNutritionGoals = preferences.nutritionGoals ?? [];
+  const cookNights = preferences.cookNights ?? 7;
   const budgetValue = preferences.weeklyBudget;
   const bogoRule: PublixBogoRule = preferences.bogoRule ?? "true-bogo";
 
@@ -78,6 +82,14 @@ export function MenuControls({
       ? selectedMethods.filter((m) => m !== method)
       : [...selectedMethods, method];
     onChangePreferences({ ...preferences, cookingMethods: nextMethods });
+  };
+
+  const toggleNutritionGoal = (goal: NutritionGoal) => {
+    const exists = selectedNutritionGoals.includes(goal);
+    const nextGoals = exists
+      ? selectedNutritionGoals.filter((g) => g !== goal)
+      : [...selectedNutritionGoals, goal];
+    onChangePreferences({ ...preferences, nutritionGoals: nextGoals });
   };
 
   const addFridgeItem = (raw: string) => {
@@ -298,6 +310,28 @@ export function MenuControls({
           </div>
         </div>
 
+        <div className="control-group">
+          <span className="control-label">Cook Nights / Week</span>
+          <div className="segmented" role="group" aria-label="Cook nights per week">
+            {[
+              { count: 7, label: "7", title: "Cook 7 different dinners" },
+              { count: 5, label: "5", title: "Cook 5 nights (Mon & Thu 2× batch cover Tue & Fri)" },
+              { count: 4, label: "4", title: "Cook 4 nights (Mon, Wed & Fri 2× batch cover Tue, Thu & Sat)" }
+            ].map((opt) => (
+              <button
+                key={opt.count}
+                type="button"
+                className={cookNights === opt.count ? "active" : ""}
+                aria-pressed={cookNights === opt.count}
+                title={opt.title}
+                onClick={() => onChangePreferences({ ...preferences, cookNights: opt.count })}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="control-group control-group-cta">
           <button
             type="button"
@@ -312,10 +346,12 @@ export function MenuControls({
               <ChefHat size={18} />
             )}
             {generating
-              ? "Planning 7 Dinners..."
-              : hasMenuEdits
-                ? `Build Fresh 7-Day Menu (${selectedBogoCount} BOGOs)`
-                : `Build 7-Day Menu (${selectedBogoCount} BOGOs)`}
+              ? "Planning Dinners..."
+              : cookNights < 7
+                ? `Build ${cookNights}-Cook + ${7 - cookNights}-Leftover Menu (${selectedBogoCount} BOGOs)`
+                : hasMenuEdits
+                  ? `Build Fresh 7-Day Menu (${selectedBogoCount} BOGOs)`
+                  : `Build 7-Day Menu (${selectedBogoCount} BOGOs)`}
           </button>
         </div>
       </div>
@@ -350,9 +386,30 @@ export function MenuControls({
       </div>
 
       <div className="pref-sub-row">
+        <span className="control-label">Nutrition Goals:</span>
+        <div className="tag-chip-row" role="group" aria-label="Nutrition goals">
+          {NUTRITION_GOALS.map((goal) => {
+            const active = selectedNutritionGoals.includes(goal.id);
+            return (
+              <button
+                key={goal.id}
+                type="button"
+                className={`chip-btn ${active ? "active" : ""}`}
+                aria-pressed={active}
+                title={goal.description}
+                onClick={() => toggleNutritionGoal(goal.id)}
+              >
+                {goal.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="pref-sub-row">
         <span className="control-label">Cooking Method:</span>
         <div className="tag-chip-row" role="group" aria-label="Cooking method filters">
-          {COOKING_METHODS.filter((m) => m.id !== "no-cook").map((method) => {
+          {COOKING_METHODS.map((method) => {
             const active = selectedMethods.includes(method.id);
             return (
               <button

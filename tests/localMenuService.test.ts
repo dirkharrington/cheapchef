@@ -277,11 +277,11 @@ describe("generateLocalWeeklyMenu", () => {
     }
   });
 
-  it("ships 50 unique curated dinners with 20+ dairy-free options", async () => {
+  it("ships 65 unique curated dinners with 20+ dairy-free options", async () => {
     const { RECIPE_CATALOG } = await import("../server/data/recipeCatalog.js");
-    expect(RECIPE_CATALOG).toHaveLength(50);
+    expect(RECIPE_CATALOG).toHaveLength(65);
     const ids = new Set(RECIPE_CATALOG.map((r) => r.id));
-    expect(ids.size).toBe(50);
+    expect(ids.size).toBe(65);
     const dairyFreeCount = RECIPE_CATALOG.filter((r) =>
       r.dietaryTags.includes("dairy-free")
     ).length;
@@ -425,5 +425,73 @@ describe("generateLocalWeeklyMenu", () => {
       expect(methods.includes("one-pot") || methods.includes("sheet-pan")).toBe(true);
       expect(day.nutrition?.calories).toBeGreaterThan(0);
     }
+  });
+
+  it("expands catalog to 65 dinners, supports slow-cooker/air-fryer/nutrition goal filters, and auto-leftovers", async () => {
+    const { RECIPE_CATALOG } = await import("../server/data/recipeCatalog.js");
+    const { summarizeWeeklyNutrition } = await import("../server/services/nutritionService.js");
+    expect(RECIPE_CATALOG.length).toBe(65);
+    expect(RECIPE_CATALOG.filter((r) => r.cookingMethods.includes("slow-cooker")).length).toBeGreaterThanOrEqual(8);
+    expect(RECIPE_CATALOG.filter((r) => r.cookingMethods.includes("air-fryer")).length).toBeGreaterThanOrEqual(10);
+    expect(RECIPE_CATALOG.filter((r) => r.cookingMethods.includes("no-cook")).length).toBeGreaterThanOrEqual(4);
+
+    const bogoItems = getSampleBogos();
+    const slowMenu = generateLocalWeeklyMenu({
+      bogoItems,
+      preferences: {
+        servings: 4,
+        dietaryTags: [],
+        pantryStaples: ["olive oil"],
+        cookingMethods: ["slow-cooker"]
+      }
+    });
+    for (const day of slowMenu.days) {
+      expect(day.cookingMethods).toContain("slow-cooker");
+    }
+
+    const hpLightMenu = generateLocalWeeklyMenu({
+      bogoItems,
+      preferences: {
+        servings: 4,
+        dietaryTags: [],
+        pantryStaples: ["olive oil"],
+        nutritionGoals: ["high-protein", "light"]
+      }
+    });
+    for (const day of hpLightMenu.days) {
+      expect(day.nutrition?.proteinG).toBeGreaterThanOrEqual(35);
+      expect(day.nutrition?.calories).toBeLessThanOrEqual(550);
+    }
+    const avgMacros = summarizeWeeklyNutrition(hpLightMenu.days);
+    expect(avgMacros?.proteinG).toBeGreaterThanOrEqual(35);
+    expect(avgMacros?.calories).toBeLessThanOrEqual(550);
+
+    const cook5Menu = generateLocalWeeklyMenu({
+      bogoItems,
+      preferences: {
+        servings: 4,
+        cookNights: 5,
+        dietaryTags: [],
+        pantryStaples: ["olive oil"]
+      }
+    });
+    expect(cook5Menu.days.filter((d) => !d.skipped)).toHaveLength(5);
+    expect(cook5Menu.days.filter((d) => d.skipped && d.leftoversFromDay)).toHaveLength(2);
+    expect(cook5Menu.days.find((d) => d.day === "Monday")?.batchMultiplier).toBe(2);
+    expect(cook5Menu.days.find((d) => d.day === "Thursday")?.batchMultiplier).toBe(2);
+    expect(cook5Menu.days.find((d) => d.day === "Tuesday")?.leftoversFromDay).toBe("Monday");
+    expect(cook5Menu.days.find((d) => d.day === "Friday")?.leftoversFromDay).toBe("Thursday");
+
+    const cook4Menu = generateLocalWeeklyMenu({
+      bogoItems,
+      preferences: {
+        servings: 4,
+        cookNights: 4,
+        dietaryTags: [],
+        pantryStaples: ["olive oil"]
+      }
+    });
+    expect(cook4Menu.days.filter((d) => !d.skipped)).toHaveLength(4);
+    expect(cook4Menu.days.filter((d) => d.skipped && d.leftoversFromDay)).toHaveLength(3);
   });
 });
