@@ -75,6 +75,31 @@ export interface BogoFetchResponse {
   items: BogoItem[];
 }
 
+export type PublixBogoRule = "true-bogo" | "half-price-singles";
+
+export interface CustomRecipeIngredient {
+  name: string;
+  quantityNum: number;
+  unit: string;
+  aisle: ShoppingAisle;
+  isPantryStaple: boolean;
+}
+
+export interface CustomRecipe {
+  id: string;
+  title: string;
+  summary: string;
+  cuisine: string;
+  primaryProtein: string;
+  baseServings: number;
+  prepMinutes: number;
+  cookMinutes: number;
+  dietaryTags: string[];
+  ingredients: CustomRecipeIngredient[];
+  steps: string[];
+  chefTip?: string;
+}
+
 export interface MealPlanPreferences {
   servings: number;
   dietaryTags: string[];
@@ -84,6 +109,8 @@ export interface MealPlanPreferences {
   weeklyBudget?: number;
   favoriteRecipeIds?: string[];
   hiddenRecipeIds?: string[];
+  bogoRule?: PublixBogoRule;
+  customRecipes?: CustomRecipe[];
 }
 
 export type PriceSource = "circular" | "estimated" | "pantry";
@@ -129,6 +156,7 @@ export interface DayRecipe {
   locked?: boolean;
   skipped?: boolean;
   skipReason?: SkipReason;
+  isCustom?: boolean;
 }
 
 export interface SwapCandidate {
@@ -138,6 +166,7 @@ export interface SwapCandidate {
   matchScore: number;
   reusedBogoNames: string[];
   matchesPreferences: boolean;
+  isCustom?: boolean;
 }
 
 export interface ShoppingListItem {
@@ -174,6 +203,7 @@ export interface WeeklyMenu {
   createdAt: string;
   zipCode?: string;
   validRange?: string;
+  bogoRule?: PublixBogoRule;
   generator: "gemini" | "local";
   modelUsed?: string;
   summary: string;

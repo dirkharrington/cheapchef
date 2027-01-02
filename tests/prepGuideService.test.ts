@@ -67,4 +67,48 @@ describe("prepGuideService", () => {
     expect(emptyGuide.splitItems).toEqual([]);
     expect(emptyGuide.prepTasks).toEqual([]);
   });
+
+  it("omits bonus 2nd-pack stockpile tips under half-price-singles while preserving splits and thaw cues", () => {
+    const bogos = getSampleBogos();
+    const menu = generateLocalWeeklyMenu({
+      bogoItems: bogos,
+      preferences: {
+        servings: 4,
+        dietaryTags: [],
+        pantryStaples: ["olive oil"],
+        bogoRule: "half-price-singles"
+      }
+    });
+
+    const halfOffMenu = {
+      ...menu,
+      bogoRule: "half-price-singles" as const,
+      shoppingList: {
+        ...menu.shoppingList,
+        bogo: [
+          {
+            name: "Perdue Chicken Breasts",
+            quantity: "2 packs/units (50% off each)",
+            aisle: "Meat & Seafood" as const,
+            kind: "bogo" as const,
+            usedInDays: ["Monday", "Friday"] as const
+          },
+          {
+            name: "Atlantic Salmon Fillets",
+            quantity: "1 pack/unit (50% off single)",
+            aisle: "Meat & Seafood" as const,
+            kind: "bogo" as const,
+            usedInDays: ["Saturday"] as const
+          }
+        ].map((i) => ({ ...i, usedInDays: [...i.usedInDays] }))
+      }
+    };
+
+    const guide = buildWeeklyPrepGuide(halfOffMenu);
+    expect(guide.bogoRule).toBe("half-price-singles");
+    expect(guide.bonusPacks).toEqual([]);
+    expect(guide.splitItems).toHaveLength(1);
+    expect(guide.splitItems[0].needsThaw).toBe(true);
+    expect(guide.prepTasks.some((t) => t.kind === "thaw" && t.day === "Friday")).toBe(true);
+  });
 });

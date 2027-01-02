@@ -150,4 +150,53 @@ describe("shoppingExport", () => {
     expect(formatForAppleNotesText(withCustom, {})).toContain("Extras & Household");
     expect(formatForAppleNotesHtml(withCustom, {})).toContain("Extras &amp; Household");
   });
+
+  it("respects custom aisleOrder in grouping and exports", async () => {
+    const { groupShoppingByAisle } = await import("../client/src/utils/shoppingExport.js");
+    const multiAisleMenu: WeeklyMenu = {
+      ...MOCK_MENU,
+      shoppingList: {
+        ...MOCK_MENU.shoppingList,
+        filler: [
+          {
+            name: "Whole Milk",
+            quantity: "1 gal",
+            aisle: "Dairy & Eggs",
+            kind: "filler",
+            usedInDays: ["Monday"]
+          },
+          {
+            name: "Fresh Lemon",
+            quantity: "1 whole",
+            aisle: "Produce",
+            kind: "filler",
+            usedInDays: ["Tuesday"]
+          },
+          {
+            name: "Penne Pasta",
+            quantity: "16 oz box",
+            aisle: "Pantry & Pasta",
+            kind: "filler",
+            usedInDays: ["Wednesday"]
+          }
+        ]
+      }
+    };
+
+    const customOrder = ["Pantry & Pasta", "Produce", "Dairy & Eggs"];
+    const grouped = groupShoppingByAisle(multiAisleMenu.shoppingList.filler, customOrder);
+    expect(grouped.map(([aisle]) => aisle)).toEqual([
+      "Pantry & Pasta",
+      "Produce",
+      "Dairy & Eggs"
+    ]);
+
+    const keep = formatForGoogleKeep(multiAisleMenu, {}, false, customOrder);
+    expect(keep.indexOf("Penne Pasta")).toBeLessThan(keep.indexOf("Fresh Lemon"));
+    expect(keep.indexOf("Fresh Lemon")).toBeLessThan(keep.indexOf("Whole Milk"));
+
+    const md = formatForMarkdown(multiAisleMenu, {}, false, customOrder);
+    expect(md.indexOf("Penne Pasta")).toBeLessThan(md.indexOf("Fresh Lemon"));
+    expect(md.indexOf("Fresh Lemon")).toBeLessThan(md.indexOf("Whole Milk"));
+  });
 });

@@ -1,6 +1,7 @@
 import {
   DAYS_OF_WEEK,
   type BogoItem,
+  type CustomRecipe,
   type DayOfWeek,
   type DayRecipe,
   type MealPlanPreferences,
@@ -12,7 +13,8 @@ import { RECIPE_CATALOG, type CatalogIngredient, type CatalogRecipe } from "../d
 import {
   rebuildWeeklyMenuDerivedState,
   replaceDayRecipe,
-  resolveBogoItemForIngredient
+  resolveBogoItemForIngredient,
+  stripPrepNote
 } from "./menuEditorService.js";
 import {
   calculateIngredientPricing,
@@ -391,9 +393,129 @@ function formatMatchedIngredientName(baseName: string, bogoName: string): string
   return `${bogoName} (${prepNote})`;
 }
 
-function inferProteinFromDay(day: DayRecipe): string {
+const KEYWORD_STOP_WORDS = new Set([
+  "fresh",
+  "boneless",
+  "skinless",
+  "sliced",
+  "diced",
+  "chopped",
+  "minced",
+  "shredded",
+  "large",
+  "small",
+  "medium",
+  "lean",
+  "sweet",
+  "baby",
+  "extra",
+  "virgin",
+  "whole",
+  "raw",
+  "cooked",
+  "canned",
+  "dried",
+  "drained",
+  "rinsed",
+  "with",
+  "and",
+  "for",
+  "the",
+  "of",
+  "or"
+]);
+
+function deriveMatchKeywords(name: string): string[] {
+  const cleaned = stripPrepNote(name);
+  const normFull = normalizeText(cleaned);
+  if (!normFull) return [];
+
+  const keywords = new Set<string>([normFull]);
+  const tokens = normFull
+    .split(" ")
+    .filter((tok) => tok.length >= 3 && !KEYWORD_STOP_WORDS.has(tok));
+
+  if (tokens.length >= 2) {
+    keywords.add(tokens.join(" "));
+    for (let i = 0; i < tokens.length - 1; i++) {
+      keywords.add(`${tokens[i]} ${tokens[i + 1]}`);
+    }
+  }
+  for (const tok of tokens) {
+    if (tok.length >= 4) {
+      keywords.add(tok);
+    }
+  }
+  return Array.from(keywords);
+}
+
+export function customRecipeToCatalogRecipe(recipe: CustomRecipe): CatalogRecipe {
+  const normProtein = normalizeText(recipe.primaryProtein);
+  return {
+    id: recipe.id,
+    title: recipe.title,
+    summary: recipe.summary,
+    cuisine: recipe.cuisine,
+    primaryProtein: recipe.primaryProtein,
+    baseServings: recipe.baseServings || 4,
+    prepMinutes: recipe.prepMinutes,
+    cookMinutes: recipe.cookMinutes,
+    dietaryTags: recipe.dietaryTags ?? [],
+    ingredients: recipe.ingredients.map((ing) => {
+      const matchKeywords = deriveMatchKeywords(ing.name);
+      const isProtein =
+        ing.aisle === "Meat & Seafood" ||
+        (normProtein.length >= 3 && normalizeText(ing.name).includes(normProtein));
+      const weight = ing.isPantryStaple
+        ? 1
+        : isProtein
+          ? 5
+          : ing.aisle === "Pantry & Pasta" || ing.aisle === "Frozen"
+            ? 4
+            : ing.aisle === "Spices & Condiments"
+              ? 1
+              : 3;
+      return {
+        name: ing.name,
+        quantityNum: ing.quantityNum,
+        unit: ing.unit,
+        aisle: ing.aisle,
+        isPantryStaple: ing.isPantryStaple,
+        matchKeywords,
+        weight
+      };
+    }),
+    steps: recipe.steps,
+    chefTip: recipe.chefTip ?? "Custom family favorite — swap or lock it anytime."
+  };
+}
+
+function getCombinedCatalog(preferences: MealPlanPreferences): {
+  catalog: CatalogRecipe[];
+  customIds: Set<string>;
+} {
+  const customList = preferences.customRecipes ?? [];
+  const customIds = new Set<string>();
+  const seen = new Set<string>();
+  const catalog: CatalogRecipe[] = [];
+
+  for (const custom of customList) {
+    if (!custom.id || seen.has(custom.id)) continue;
+    seen.add(custom.id);
+    customIds.add(custom.id);
+    catalog.push(customRecipeToCatalogRecipe(custom));
+  }
+  for (const builtin of RECIPE_CATALOG) {
+    if (seen.has(builtin.id)) continue;
+    seen.add(builtin.id);
+    catalog.push(builtin);
+  }
+  return { catalog, customIds };
+}
+
+function inferProteinFromDay(day: DayRecipe, catalog: CatalogRecipe[] = RECIPE_CATALOG): string {
   if (day.recipeId) {
-    const found = RECIPE_CATALOG.find((r) => r.id === day.recipeId);
+    const found = catalog.find((r) => r.id === day.recipeId);
     if (found) return found.primaryProtein;
   }
   const haystack = `${day.title} ${day.ingredients.map((i) => i.name).join(" ")}`.toLowerCase();
@@ -408,9 +530,12 @@ function inferProteinFromDay(day: DayRecipe): string {
   return "vegetarian";
 }
 
-function inferCuisineFromDay(day: DayRecipe): string | undefined {
+function inferCuisineFromDay(
+  day: DayRecipe,
+  catalog: CatalogRecipe[] = RECIPE_CATALOG
+): string | undefined {
   if (!day.recipeId) return undefined;
-  return RECIPE_CATALOG.find((r) => r.id === day.recipeId)?.cuisine;
+  return catalog.find((r) => r.id === day.recipeId)?.cuisine;
 }
 
 function getMatchedBogoIdsForDay(day: DayRecipe, bogoPool: BogoItem[]): string[] {
@@ -481,9 +606,12 @@ function getEligibleRecipesAndPool(
   preferences: MealPlanPreferences
 ): {
   bogoPool: BogoItem[];
+  allCatalog: CatalogRecipe[];
+  customIds: Set<string>;
   strictEligible: CatalogRecipe[];
   dietaryEligible: CatalogRecipe[];
 } {
+  const { catalog: allCatalog, customIds } = getCombinedCatalog(preferences);
   const activeBogos = bogoItems.filter((item) => item.selected);
   const rawPool = activeBogos.length > 0 ? activeBogos : bogoItems;
   const isVegetarian = preferences.dietaryTags.some(
@@ -506,11 +634,11 @@ function getEligibleRecipesAndPool(
     return true;
   });
 
-  let dietaryEligible = RECIPE_CATALOG.filter((recipe) =>
+  let dietaryEligible = allCatalog.filter((recipe) =>
     matchesDietaryTags(recipe, preferences.dietaryTags)
   );
   if (dietaryEligible.length < 7) {
-    dietaryEligible = RECIPE_CATALOG;
+    dietaryEligible = allCatalog;
   }
 
   let strictEligible = dietaryEligible;
@@ -540,15 +668,16 @@ function getEligibleRecipesAndPool(
     }
   }
 
-  return { bogoPool, strictEligible, dietaryEligible };
+  return { bogoPool, allCatalog, customIds, strictEligible, dietaryEligible };
 }
 
 function buildDayRecipeFromCatalog(
   day: DayOfWeek,
   entry: EvaluatedRecipe,
-  preferences: MealPlanPreferences
+  preferences: MealPlanPreferences,
+  isCustom = false
 ): DayRecipe {
-  const scaleFactor = preferences.servings / 4;
+  const scaleFactor = preferences.servings / Math.max(1, entry.recipe.baseServings || 4);
   const recipe = entry.recipe;
   const bogoNamesForDay = new Set<string>();
 
@@ -607,15 +736,28 @@ function buildDayRecipeFromCatalog(
     chefTip: recipe.chefTip,
     costBreakdown,
     locked: false,
-    skipped: false
+    skipped: false,
+    ...(isCustom ? { isCustom: true } : {})
   };
+}
+
+export function buildDayRecipeFromCustomRecipe(
+  day: DayOfWeek,
+  customRecipe: CustomRecipe,
+  bogoItems: BogoItem[],
+  preferences: MealPlanPreferences
+): DayRecipe {
+  const { bogoPool } = getEligibleRecipesAndPool(bogoItems, preferences);
+  const catalogRecipe = customRecipeToCatalogRecipe(customRecipe);
+  const [evaluated] = evaluateCatalog([catalogRecipe], bogoPool);
+  return buildDayRecipeFromCatalog(day, evaluated, preferences, true);
 }
 
 function estimateCandidateMealCost(
   entry: EvaluatedRecipe,
   preferences: MealPlanPreferences
 ): number {
-  const scaleFactor = preferences.servings / 4;
+  const scaleFactor = preferences.servings / Math.max(1, entry.recipe.baseServings || 4);
   let total = 0;
   for (const ing of entry.recipe.ingredients) {
     const matchedBogo = entry.ingredientMatches.get(ing.name);
@@ -648,6 +790,7 @@ function scoreCandidateForSlot(params: {
   dayCuisineBySlot: Map<number, string>;
   excludeIds: Set<string>;
   excludeTitlesNorm: Set<string>;
+  isCustom?: boolean;
   variationSeed?: number;
 }): number {
   const {
@@ -662,10 +805,16 @@ function scoreCandidateForSlot(params: {
     dayCuisineBySlot,
     excludeIds,
     excludeTitlesNorm,
+    isCustom,
     variationSeed
   } = params;
 
   let score = candidate.baseScore;
+
+  // Give user-created recipes a gentle nudge when they match at least one BOGO
+  if (isCustom && candidate.matchedBogoIds.length > 0) {
+    score += 6;
+  }
 
   // Favorite & hidden recipe preferences
   const favorites = preferences.favoriteRecipeIds ?? [];
@@ -691,10 +840,12 @@ function scoreCandidateForSlot(params: {
     }
   }
 
-  // Encourage reusing a BOGO item up to 2 nights so both packs get used
+  // Encourage reusing a BOGO item up to 2 nights in FL true-BOGO states;
+  // in half-price-singles states, soften the bonus to encourage meal variety.
+  const reuseBonus = preferences.bogoRule === "half-price-singles" ? 2 : 8;
   for (const bogoId of candidate.matchedBogoIds) {
     const uses = bogoUseCount.get(bogoId) ?? 0;
-    if (uses === 1) score += 8;
+    if (uses === 1) score += reuseBonus;
     if (uses >= 2) score -= 4;
   }
 
@@ -740,7 +891,7 @@ export function generateLocalWeeklyMenu(input: {
   excludeTitles?: string[];
   variationSeed?: number;
 }): WeeklyMenu {
-  const { bogoPool, strictEligible } = getEligibleRecipesAndPool(
+  const { bogoPool, allCatalog, customIds, strictEligible } = getEligibleRecipesAndPool(
     input.bogoItems,
     input.preferences
   );
@@ -774,11 +925,11 @@ export function generateLocalWeeklyMenu(input: {
     if (preserved.recipeId) lockedIds.add(preserved.recipeId);
     lockedTitles.add(normalizeText(preserved.title));
 
-    const protein = inferProteinFromDay(preserved);
+    const protein = inferProteinFromDay(preserved, allCatalog);
     dayProteinBySlot.set(slotIndex, protein);
     proteinCount.set(protein, (proteinCount.get(protein) ?? 0) + 1);
 
-    const cuisine = inferCuisineFromDay(preserved);
+    const cuisine = inferCuisineFromDay(preserved, allCatalog);
     if (cuisine) dayCuisineBySlot.set(slotIndex, cuisine);
 
     for (const bogoId of getMatchedBogoIdsForDay(preserved, bogoPool)) {
@@ -793,7 +944,7 @@ export function generateLocalWeeklyMenu(input: {
   const candidateRecipes =
     baseCandidates.length >= openSlotCount
       ? baseCandidates
-      : RECIPE_CATALOG.filter(
+      : allCatalog.filter(
           (r) => !lockedIds.has(r.id) && !lockedTitles.has(normalizeText(r.title))
         );
 
@@ -830,6 +981,7 @@ export function generateLocalWeeklyMenu(input: {
         dayCuisineBySlot,
         excludeIds,
         excludeTitlesNorm,
+        isCustom: customIds.has(candidate.recipe.id),
         variationSeed: input.variationSeed
       });
       if (score > bestScore) {
@@ -839,7 +991,12 @@ export function generateLocalWeeklyMenu(input: {
     }
 
     const [picked] = remaining.splice(bestIdx, 1);
-    const built = buildDayRecipeFromCatalog(day, picked, input.preferences);
+    const built = buildDayRecipeFromCatalog(
+      day,
+      picked,
+      input.preferences,
+      customIds.has(picked.recipe.id)
+    );
     daysBySlot.set(day, built);
 
     for (const bogoId of picked.matchedBogoIds) {
@@ -852,12 +1009,14 @@ export function generateLocalWeeklyMenu(input: {
   });
 
   const days = DAYS_OF_WEEK.map((day) => daysBySlot.get(day)!);
+  const bogoRule = input.preferences.bogoRule ?? "true-bogo";
 
   const draftMenu: WeeklyMenu = {
     id: createId(),
     createdAt: new Date().toISOString(),
     zipCode: input.zipCode,
     validRange: input.validRange,
+    bogoRule,
     generator: "local",
     summary: "",
     estimatedBogoCount: 0,
@@ -871,7 +1030,7 @@ export function generateLocalWeeklyMenu(input: {
     }
   };
 
-  return rebuildWeeklyMenuDerivedState(draftMenu, input.bogoItems);
+  return rebuildWeeklyMenuDerivedState(draftMenu, input.bogoItems, { bogoRule });
 }
 
 export function getSwapCandidatesForDay(input: {
@@ -881,7 +1040,7 @@ export function getSwapCandidatesForDay(input: {
   preferences: MealPlanPreferences;
   includeRelaxed?: boolean;
 }): SwapCandidate[] {
-  const { bogoPool, strictEligible } = getEligibleRecipesAndPool(
+  const { bogoPool, allCatalog, customIds, strictEligible } = getEligibleRecipesAndPool(
     input.bogoItems,
     input.preferences
   );
@@ -903,10 +1062,10 @@ export function getSwapCandidatesForDay(input: {
     if (active.recipeId) disallowedIds.add(active.recipeId);
     disallowedTitles.add(normalizeText(active.title));
     const slotIdx = DAYS_OF_WEEK.indexOf(active.day);
-    const protein = inferProteinFromDay(active);
+    const protein = inferProteinFromDay(active, allCatalog);
     proteinCount.set(protein, (proteinCount.get(protein) ?? 0) + 1);
     dayProteinBySlot.set(slotIdx, protein);
-    const cuisine = inferCuisineFromDay(active);
+    const cuisine = inferCuisineFromDay(active, allCatalog);
     if (cuisine) dayCuisineBySlot.set(slotIdx, cuisine);
     for (const bogoId of getMatchedBogoIdsForDay(active, bogoPool)) {
       bogoUseCount.set(bogoId, (bogoUseCount.get(bogoId) ?? 0) + 1);
@@ -927,7 +1086,7 @@ export function getSwapCandidatesForDay(input: {
     input.includeRelaxed || strictRecipes.length < 6
       ? [
           ...strictRecipes,
-          ...RECIPE_CATALOG.filter(
+          ...allCatalog.filter(
             (r) =>
               !strictIds.has(r.id) &&
               !disallowedIds.has(r.id) &&
@@ -941,7 +1100,13 @@ export function getSwapCandidatesForDay(input: {
 
   return evaluated
     .map((entry) => {
-      const builtRecipe = buildDayRecipeFromCatalog(input.day, entry, input.preferences);
+      const isCustom = customIds.has(entry.recipe.id);
+      const builtRecipe = buildDayRecipeFromCatalog(
+        input.day,
+        entry,
+        input.preferences,
+        isCustom
+      );
       const matchScore = scoreCandidateForSlot({
         candidate: entry,
         slotIndex: targetIndex,
@@ -953,7 +1118,8 @@ export function getSwapCandidatesForDay(input: {
         dayProteinBySlot,
         dayCuisineBySlot,
         excludeIds: new Set(),
-        excludeTitlesNorm: new Set()
+        excludeTitlesNorm: new Set(),
+        isCustom
       });
 
       const reusedBogoNames = entry.matchedBogoIds
@@ -967,7 +1133,8 @@ export function getSwapCandidatesForDay(input: {
         primaryProtein: entry.recipe.primaryProtein,
         matchScore,
         reusedBogoNames,
-        matchesPreferences: doesRecipeMatchPreferences(entry.recipe, input.preferences)
+        matchesPreferences: doesRecipeMatchPreferences(entry.recipe, input.preferences),
+        ...(isCustom ? { isCustom: true } : {})
       };
     })
     .sort((a, b) => {

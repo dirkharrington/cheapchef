@@ -980,5 +980,277 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
       "Top with sharp cheddar, cover 1 minute to melt, and serve hot."
     ],
     chefTip: "Zero peeling or chopping spuds—frozen potatoes go straight from the bag into the skillet."
+  },
+  {
+    id: "teriyaki-chicken-broccoli-rice",
+    title: "Sticky Teriyaki Chicken & Broccoli Bowls",
+    summary: "Quick seared chicken breast bites tossed with tender broccoli florets over fluffy jasmine rice in a glossy garlic-ginger glaze.",
+    cuisine: "Asian",
+    primaryProtein: "chicken",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 15,
+    dietaryTags: ["dairy-free", "gluten-free", "kid-friendly"],
+    ingredients: [
+      { name: "Boneless skinless chicken breasts (cubed)", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
+      { name: "Broccoli florets", quantityNum: 4, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 4 },
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
+      { name: "Soy sauce or tamari", quantityNum: 3, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["soy sauce", "tamari"], weight: 1 },
+      { name: "Honey", quantityNum: 2, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["honey"], weight: 1 },
+      { name: "Olive oil", quantityNum: 1, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 0 }
+    ],
+    steps: [
+      "Rinse and cook jasmine rice according to package directions (about 15 minutes).",
+      "Sear cubed chicken in olive oil over medium-high heat for 6 minutes until golden and cooked through.",
+      "Add broccoli florets with 2 tbsp water, cover 3 minutes, then toss with soy sauce and honey until glazed and spoon over rice."
+    ],
+    chefTip: "Uses half of your BOGO chicken and jasmine rice — double the sauce to drizzle over leftovers."
+  },
+  {
+    id: "sheet-pan-kielbasa-peppers-potatoes",
+    title: "Sheet-Pan Smoked Sausage, Peppers & Potatoes",
+    summary: "One-pan roasted russet potatoes, sweet bell peppers, and smoky kielbasa tossed with paprika and garlic oil.",
+    cuisine: "American",
+    primaryProtein: "sausage",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 18,
+    dietaryTags: ["dairy-free", "gluten-free", "kid-friendly"],
+    ingredients: [
+      { name: "Smoked sausage or kielbasa (sliced)", quantityNum: 14, unit: "oz package", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["smoked sausage", "kielbasa"], weight: 5 },
+      { name: "Russet potatoes (cubed small)", quantityNum: 1.5, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potato", "russet potatoes", "potatoes"], weight: 4 },
+      { name: "Sweet bell peppers (sliced)", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
+      { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 },
+      { name: "Smoked paprika & garlic powder", quantityNum: 2, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["paprika", "garlic powder"], weight: 0 }
+    ],
+    steps: [
+      "Heat oven to 425°F. Toss small-cubed potatoes with olive oil, paprika, garlic powder, salt, and pepper on a sheet pan.",
+      "Roast potatoes 10 minutes first, then scatter sliced smoked sausage and bell peppers across the pan.",
+      "Roast 8–10 minutes more until potatoes are tender-crisp and sausage edges caramelize."
+    ],
+    chefTip: "Dice potatoes into 1/2-inch cubes so the entire sheet pan finishes together in under 30 minutes."
+  },
+  {
+    id: "tuscan-white-bean-spinach-soup",
+    title: "One-Pot Tuscan Chickpea & Spinach Soup",
+    summary: "Cozy tomato-broth soup loaded with hearty chickpeas, baby spinach, mushrooms, and toasted sourdough for dipping.",
+    cuisine: "Italian",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 17,
+    dietaryTags: ["vegetarian", "dairy-free"],
+    ingredients: [
+      { name: "Chickpeas (drained & rinsed)", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chickpeas", "garbanzo", "beans"], weight: 4 },
+      { name: "Vegetable or chicken broth", quantityNum: 32, unit: "oz carton", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["vegetable broth", "chicken broth", "broth", "stock"], weight: 4 },
+      { name: "Marinara sauce", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "tomato sauce"], weight: 3 },
+      { name: "Baby spinach", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 3 },
+      { name: "Sliced mushrooms", quantityNum: 8, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["mushroom", "baby bella"], weight: 2 },
+      { name: "Sourdough bread (sliced)", quantityNum: 4, unit: "slices", aisle: "Bakery", isPantryStaple: false, matchKeywords: ["sourdough", "bread"], weight: 3 },
+      { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 0 }
+    ],
+    steps: [
+      "Sauté mushrooms in olive oil with Italian seasoning and garlic for 5 minutes until golden.",
+      "Pour in broth, marinara sauce, and chickpeas; simmer 10 minutes (mash a spoonful of chickpeas to thicken).",
+      "Stir in baby spinach until wilted and serve hot with toasted sourdough slices."
+    ],
+    chefTip: "Freeze the extra slices of sourdough individually so they go straight into the toaster on soup nights."
+  },
+  {
+    id: "slow-cooker-salsa-chicken-bowls",
+    title: "Slow-Cooker Salsa Chicken & Black Bean Bowls",
+    summary: "Tender shredded chicken simmered in chunky salsa and black beans, served over jasmine rice with crisp bell pepper.",
+    cuisine: "Tex-Mex",
+    primaryProtein: "chicken",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 17,
+    dietaryTags: ["dairy-free", "gluten-free", "kid-friendly"],
+    ingredients: [
+      { name: "Boneless skinless chicken breasts", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
+      { name: "Chunky salsa", quantityNum: 16, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa", "picante"], weight: 4 },
+      { name: "Black beans (drained & rinsed)", quantityNum: 1, unit: "15 oz can", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 4 },
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
+      { name: "Sweet bell pepper (diced)", quantityNum: 1, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 2 },
+      { name: "Cumin & chili powder", quantityNum: 2, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["cumin", "chili powder"], weight: 0 }
+    ],
+    steps: [
+      "Place chicken breasts, chunky salsa, cumin, and chili powder in a slow cooker (3–4 hours on High or 6 hours on Low) — or simmer covered in a pot 15–17 minutes until 165°F.",
+      "Shred chicken directly in the salsa juices and fold in rinsed black beans to warm through.",
+      "Cook jasmine rice and top bowls with salsa chicken, black beans, and crisp diced bell pepper."
+    ],
+    chefTip: "Prep a double batch on Sunday — leftover shredded salsa chicken fills flour tortillas fast."
+  },
+  {
+    id: "lemon-herb-salmon-broccoli-sheet-pan",
+    title: "Lemon Herb Salmon & Roasted Broccoli Sheet Pan",
+    summary: "Flaky oven-roasted salmon fillets baked alongside crisp-tender broccoli and juicy grape tomatoes with garlic olive oil.",
+    cuisine: "Seafood",
+    primaryProtein: "salmon",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 14,
+    dietaryTags: ["dairy-free", "gluten-free"],
+    ingredients: [
+      { name: "Atlantic salmon fillets", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["salmon"], weight: 5 },
+      { name: "Broccoli florets", quantityNum: 4, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 4 },
+      { name: "Grape tomatoes", quantityNum: 1, unit: "cup", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "cherry tomatoes", "tomato"], weight: 3 },
+      { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 },
+      { name: "Garlic powder & dried dill", quantityNum: 1.5, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["garlic", "dill"], weight: 0 }
+    ],
+    steps: [
+      "Preheat oven to 400°F. Toss broccoli florets and grape tomatoes with 1 tbsp olive oil, salt, and pepper on a lined sheet pan.",
+      "Nestle salmon fillets on the pan, brush with remaining olive oil, and sprinkle with garlic powder and dill.",
+      "Roast 12–14 minutes until salmon flakes easily with a fork and tomatoes blister."
+    ],
+    chefTip: "Use parchment paper or foil for zero-scrub weeknight cleanup."
+  },
+  {
+    id: "garlic-shrimp-fried-jasmine-rice",
+    title: "Garlic Shrimp & Egg Fried Jasmine Rice",
+    summary: "Takeout-style fried rice packed with seared white shrimp, fluffy scrambled eggs, broccoli bits, and savory soy glaze.",
+    cuisine: "Asian",
+    primaryProtein: "shrimp",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 12,
+    dietaryTags: ["dairy-free", "gluten-free", "kid-friendly"],
+    ingredients: [
+      { name: "Large white shrimp (peeled & deveined)", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["shrimp"], weight: 5 },
+      { name: "Jasmine rice (cooked & cooled)", quantityNum: 3, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
+      { name: "Large eggs", quantityNum: 3, unit: "eggs", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["egg", "eggs"], weight: 3 },
+      { name: "Broccoli florets (finely chopped)", quantityNum: 2, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 3 },
+      { name: "Soy sauce or tamari", quantityNum: 3, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["soy sauce", "tamari"], weight: 1 },
+      { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 0 }
+    ],
+    steps: [
+      "Sear shrimp in 1 tbsp olive oil over high heat for 2 minutes until pink; set aside.",
+      "Cook finely chopped broccoli 3 minutes, push to the side, scramble eggs in the pan, then stir in cooked rice.",
+      "Toss rice with soy sauce and return shrimp for 1 minute until hot and fragrant."
+    ],
+    chefTip: "Cook extra jasmine rice on Monday so fried rice hits the table in 15 minutes flat."
+  },
+  {
+    id: "dairy-free-turkey-bolognese-spaghetti",
+    title: "Quick Turkey & Mushroom Spaghetti Bolognese",
+    summary: "Rich weeknight meat sauce made with lean ground turkey, finely chopped mushrooms, baby spinach, and BOGO marinara over spaghetti.",
+    cuisine: "Italian",
+    primaryProtein: "turkey",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 18,
+    dietaryTags: ["dairy-free", "kid-friendly"],
+    ingredients: [
+      { name: "Lean ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey"], weight: 5 },
+      { name: "Spaghetti pasta", quantityNum: 16, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["spaghetti", "pasta"], weight: 4 },
+      { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "tomato sauce", "red pasta sauce"], weight: 4 },
+      { name: "Sliced mushrooms (finely chopped)", quantityNum: 8, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["mushroom", "baby bella"], weight: 3 },
+      { name: "Baby spinach", quantityNum: 2, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 2 },
+      { name: "Olive oil", quantityNum: 1, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 0 }
+    ],
+    steps: [
+      "Boil salted water and cook spaghetti until al dente; drain, saving 1/4 cup pasta water.",
+      "Brown ground turkey and finely chopped mushrooms in olive oil for 7 minutes, breaking up finely.",
+      "Simmer with marinara sauce for 6 minutes, wilt baby spinach in, and toss with spaghetti and pasta water."
+    ],
+    chefTip: "Finely minced mushrooms blend seamlessly into turkey for a richer, stretch-further Bolognese."
+  },
+  {
+    id: "crispy-chickpea-pepper-tacos",
+    title: "Crispy Spiced Chickpea & Bell Pepper Tacos",
+    summary: "Smoky pan-roasted chickpeas and charred sweet bell peppers tucked into warm flour tortillas with chunky salsa.",
+    cuisine: "Tex-Mex",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 14,
+    dietaryTags: ["vegetarian", "dairy-free", "kid-friendly"],
+    ingredients: [
+      { name: "Chickpeas (drained & patted dry)", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chickpeas", "garbanzo", "beans"], weight: 4 },
+      { name: "Sweet bell peppers (sliced)", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 4 },
+      { name: "Flour tortillas", quantityNum: 8, unit: "tortillas", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["tortilla", "taco"], weight: 4 },
+      { name: "Chunky salsa", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa", "picante"], weight: 3 },
+      { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 0 },
+      { name: "Cumin & chili powder", quantityNum: 2, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["cumin", "chili powder"], weight: 0 }
+    ],
+    steps: [
+      "Heat olive oil in a wide skillet over medium-high heat and crisp dry chickpeas with cumin and chili powder for 7 minutes.",
+      "Toss in sliced bell peppers and cook 5–6 minutes until blistered at the edges.",
+      "Warm tortillas and fill with crispy chickpeas, peppers, and generous spoonfuls of salsa."
+    ],
+    chefTip: "Pat chickpeas dry with a towel first so they brown and blister instead of steaming."
+  },
+  {
+    id: "air-fryer-garlic-herb-chicken-potatoes",
+    title: "Air-Fryer Garlic Herb Chicken & Crispy Potatoes",
+    summary: "Juicy seasoned chicken bites paired with golden frozen potato chunks and a side of crisp chopped salad.",
+    cuisine: "American",
+    primaryProtein: "chicken",
+    baseServings: 4,
+    prepMinutes: 6,
+    cookMinutes: 20,
+    dietaryTags: ["dairy-free", "gluten-free", "kid-friendly"],
+    ingredients: [
+      { name: "Boneless skinless chicken breasts (cubed)", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
+      { name: "Frozen diced potatoes or fries", quantityNum: 24, unit: "oz bag", aisle: "Frozen", isPantryStaple: false, matchKeywords: ["ore ida", "frozen potatoes", "tater tots", "french fries"], weight: 5 },
+      { name: "Chopped salad kit", quantityNum: 1, unit: "bag", aisle: "Produce", isPantryStaple: false, matchKeywords: ["chopped salad", "salad kit"], weight: 3 },
+      { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 },
+      { name: "Garlic powder & Italian seasoning", quantityNum: 2, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["garlic", "seasoning"], weight: 0 }
+    ],
+    steps: [
+      "Air-fry frozen potatoes at 400°F for 12 minutes, shaking halfway (or roast at 425°F in the oven).",
+      "Toss cubed chicken with olive oil, garlic powder, Italian seasoning, salt, and pepper; air-fry 8–10 minutes until golden and 165°F.",
+      "Toss the chopped salad kit (set dressing aside if strictly dairy-free) and serve alongside hot chicken and potatoes."
+    ],
+    chefTip: "No air fryer? Roast both on separate halves of a large baking sheet at 425°F."
+  },
+  {
+    id: "balsamic-mushroom-spinach-gnocchi",
+    title: "Crispy Garlic Mushroom & Spinach Gnocchi",
+    summary: "Pan-seared golden potato gnocchi tossed with caramelized mushrooms, blistered grape tomatoes, and wilted spinach.",
+    cuisine: "Italian",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 6,
+    cookMinutes: 14,
+    dietaryTags: ["vegetarian", "dairy-free"],
+    ingredients: [
+      { name: "Potato gnocchi", quantityNum: 16, unit: "oz package", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["gnocchi", "potato gnocchi"], weight: 5 },
+      { name: "Sliced mushrooms", quantityNum: 8, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["mushroom", "baby bella"], weight: 4 },
+      { name: "Grape tomatoes (halved)", quantityNum: 1, unit: "cup", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "cherry tomatoes", "tomato"], weight: 3 },
+      { name: "Baby spinach", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach"], weight: 3 },
+      { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 0 },
+      { name: "Balsamic vinegar", quantityNum: 1, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["vinegar"], weight: 0 }
+    ],
+    steps: [
+      "Pan-fry gnocchi straight from the package in olive oil for 5 minutes until crisp and golden on one side; transfer to a plate.",
+      "Cook sliced mushrooms 5 minutes until browned, then add halved grape tomatoes until juicy.",
+      "Return gnocchi with baby spinach and a splash of balsamic vinegar; toss 2 minutes until glossy."
+    ],
+    chefTip: "Skipping the boiling pot keeps gnocchi pleasantly chewy on the inside and crisp outside."
+  },
+  {
+    id: "honey-mustard-salmon-rice-bowls",
+    title: "Honey-Mustard Glazed Salmon & Rice Bowls",
+    summary: "Sweet-tangy baked salmon fillets flaked over warm jasmine rice with roasted broccoli and crisp salad greens.",
+    cuisine: "Seafood",
+    primaryProtein: "salmon",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 16,
+    dietaryTags: ["dairy-free", "gluten-free", "kid-friendly"],
+    ingredients: [
+      { name: "Atlantic salmon fillets", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["salmon"], weight: 5 },
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
+      { name: "Broccoli florets", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 3 },
+      { name: "Honey & Dijon mustard", quantityNum: 3, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["honey", "mustard"], weight: 1 },
+      { name: "Olive oil", quantityNum: 1, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 0 }
+    ],
+    steps: [
+      "Cook jasmine rice per package directions (about 15 minutes). Heat oven to 400°F.",
+      "Whisk honey, mustard, salt, and pepper; brush generously over salmon fillets alongside oiled broccoli florets.",
+      "Bake 12–14 minutes until salmon flakes easily, then serve over warm jasmine rice."
+    ],
+    chefTip: "A 2-ingredient honey-mustard glaze locks moisture into salmon and pairs nicely with leftover chicken too."
   }
 ];

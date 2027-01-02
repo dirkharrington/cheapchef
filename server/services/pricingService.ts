@@ -3,6 +3,7 @@ import type {
   DayRecipe,
   MealCostBreakdown,
   PriceSource,
+  PublixBogoRule,
   RecipeIngredient,
   ShoppingAisle,
   WeeklyCostSummary
@@ -10,6 +11,22 @@ import type {
 
 export function roundCurrency(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+/**
+ * Florida Publix stores require buying 2 units for BOGO (true-bogo),
+ * whereas stores in GA, NC, SC, TN, AL, VA, and KY generally ring up
+ * single units at 50% off (half-price-singles).
+ */
+export function inferPublixBogoRuleFromZip(zipCode?: string): PublixBogoRule {
+  if (!zipCode) return "true-bogo";
+  const cleaned = zipCode.trim();
+  if (!/^\d{5}$/.test(cleaned)) return "true-bogo";
+  const num = Number(cleaned);
+  if (num >= 32000 && num <= 34999) {
+    return "true-bogo";
+  }
+  return "half-price-singles";
 }
 
 export function estimatePortionFraction(quantityNum: number, unit: string): number {

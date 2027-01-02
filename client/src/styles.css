@@ -1,26 +1,235 @@
 :root {
-  --bg: #faf8f4;
-  --surface: #ffffff;
-  --surface-muted: #f3efe6;
-  --border: #e4ded2;
-  --text: #1c241e;
-  --text-muted: #5a665d;
-  --green: #1f6e3d;
-  --green-dark: #17542e;
-  --green-soft: #e8f3ec;
-  --green-border: #b7dcc4;
-  --accent: #d96b27;
-  --accent-soft: #fdf0e7;
-  --warning-bg: #fff8e6;
-  --warning-border: #f0d799;
-  --error-bg: #fdeeee;
-  --error-border: #f1bcbc;
-  --error-text: #9b2c2c;
+  --bg-light: #faf8f4;
+  --bg-dark: #111613;
+  --surface-light: #ffffff;
+  --surface-dark: #18201b;
+  --surface-muted-light: #f3efe6;
+  --surface-muted-dark: #212b25;
+  --surface-soft-light: #f5fbf7;
+  --surface-soft-dark: #1a2820;
+  --border-light: #e4ded2;
+  --border-dark: #314037;
+  --border-subtle-light: #f0ece3;
+  --border-subtle-dark: #26322b;
+  --border-dashed-light: #cfc6b5;
+  --border-dashed-dark: #44574b;
+  --text-light: #1c241e;
+  --text-dark: #edf3ee;
+  --text-muted-light: #5a665d;
+  --text-muted-dark: #a6b6ab;
+  --green-light: #1f6e3d;
+  --green-dark-accent: #247a47;
+  --green-text-light: #17542e;
+  --green-text-dark: #8ee0ad;
+  --green-soft-light: #e8f3ec;
+  --green-soft-dark: #1a3324;
+  --green-soft-strong-light: #d8f1e1;
+  --green-soft-strong-dark: #214430;
+  --green-border-light: #b7dcc4;
+  --green-border-dark: #2f5c41;
+  --accent-light: #c85c1b;
+  --accent-dark: #b85114;
+  --accent-hover-light: #a94c14;
+  --accent-hover-dark: #9c420e;
+  --accent-soft-light: #fdf0e7;
+  --accent-soft-dark: #362216;
+  --accent-text-light: #9b430e;
+  --accent-text-dark: #ffbe8f;
+  --accent-border-light: #f3c8ac;
+  --accent-border-dark: #6b3f22;
+  --warning-bg-light: #fff8e6;
+  --warning-bg-dark: #2e2614;
+  --warning-border-light: #f0d799;
+  --warning-border-dark: #635022;
+  --warning-text-light: #6b4c08;
+  --warning-text-dark: #f5d88a;
+  --error-bg-light: #fdeeee;
+  --error-bg-dark: #36191a;
+  --error-border-light: #f1bcbc;
+  --error-border-dark: #7a3335;
+  --error-text-light: #9b2c2c;
+  --error-text-dark: #ffb4b4;
+  --info-bg-light: #e6f4f9;
+  --info-bg-dark: #142a33;
+  --info-border-light: #b3dce9;
+  --info-border-dark: #27566a;
+  --info-text-light: #0b5d7a;
+  --info-text-dark: #8bd7f0;
+  --keep-bg-light: #fef7d6;
+  --keep-bg-dark: #352e12;
+  --keep-hover-light: #fcefa9;
+  --keep-hover-dark: #453c17;
+  --keep-border-light: #eed47a;
+  --keep-border-dark: #736023;
+  --keep-text-light: #5c4500;
+  --keep-text-dark: #fae396;
+  --apple-bg-light: #f4f4f6;
+  --apple-bg-dark: #26292e;
+  --apple-hover-light: #e9e9ee;
+  --apple-hover-dark: #32363d;
+  --apple-border-light: #d6d6dc;
+  --apple-border-dark: #495059;
+  --apple-text-light: #1f2328;
+  --apple-text-dark: #eceff4;
+  --skipped-bg-light: #f6f3ed;
+  --skipped-bg-dark: #1a211d;
+  --backdrop-light: rgba(18, 28, 21, 0.56);
+  --backdrop-dark: rgba(6, 10, 8, 0.72);
+  --scrollbar-track-light: #ede9e0;
+  --scrollbar-track-dark: #18201b;
+  --scrollbar-thumb-light: #6e7870;
+  --scrollbar-thumb-dark: #6b7d72;
+
+  /* Default (light) resolved tokens + fallback for browsers without light-dark() */
+  --bg: var(--bg-light);
+  --surface: var(--surface-light);
+  --surface-muted: var(--surface-muted-light);
+  --surface-soft: var(--surface-soft-light);
+  --border: var(--border-light);
+  --border-subtle: var(--border-subtle-light);
+  --border-dashed: var(--border-dashed-light);
+  --text: var(--text-light);
+  --text-muted: var(--text-muted-light);
+  --green: var(--green-light);
+  --green-dark: var(--green-text-light);
+  --green-soft: var(--green-soft-light);
+  --green-soft-strong: var(--green-soft-strong-light);
+  --green-border: var(--green-border-light);
+  --accent: var(--accent-light);
+  --accent-hover: var(--accent-hover-light);
+  --accent-soft: var(--accent-soft-light);
+  --accent-text: var(--accent-text-light);
+  --accent-border: var(--accent-border-light);
+  --warning-bg: var(--warning-bg-light);
+  --warning-border: var(--warning-border-light);
+  --warning-text: var(--warning-text-light);
+  --error-bg: var(--error-bg-light);
+  --error-border: var(--error-border-light);
+  --error-text: var(--error-text-light);
+  --info-bg: var(--info-bg-light);
+  --info-border: var(--info-border-light);
+  --info-text: var(--info-text-light);
+  --keep-bg: var(--keep-bg-light);
+  --keep-hover: var(--keep-hover-light);
+  --keep-border: var(--keep-border-light);
+  --keep-text: var(--keep-text-light);
+  --apple-bg: var(--apple-bg-light);
+  --apple-hover: var(--apple-hover-light);
+  --apple-border: var(--apple-border-light);
+  --apple-text: var(--apple-text-light);
+  --skipped-bg: var(--skipped-bg-light);
+  --backdrop: var(--backdrop-light);
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
   --shadow-sm: 0 1px 3px rgba(20, 35, 24, 0.06);
   --shadow-md: 0 8px 24px rgba(20, 35, 24, 0.08);
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
+
+  color-scheme: light dark;
+  accent-color: var(--green);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: var(--bg-dark);
+    --surface: var(--surface-dark);
+    --surface-muted: var(--surface-muted-dark);
+    --surface-soft: var(--surface-soft-dark);
+    --border: var(--border-dark);
+    --border-subtle: var(--border-subtle-dark);
+    --border-dashed: var(--border-dashed-dark);
+    --text: var(--text-dark);
+    --text-muted: var(--text-muted-dark);
+    --green: var(--green-dark-accent);
+    --green-dark: var(--green-text-dark);
+    --green-soft: var(--green-soft-dark);
+    --green-soft-strong: var(--green-soft-strong-dark);
+    --green-border: var(--green-border-dark);
+    --accent: var(--accent-dark);
+    --accent-hover: var(--accent-hover-dark);
+    --accent-soft: var(--accent-soft-dark);
+    --accent-text: var(--accent-text-dark);
+    --accent-border: var(--accent-border-dark);
+    --warning-bg: var(--warning-bg-dark);
+    --warning-border: var(--warning-border-dark);
+    --warning-text: var(--warning-text-dark);
+    --error-bg: var(--error-bg-dark);
+    --error-border: var(--error-border-dark);
+    --error-text: var(--error-text-dark);
+    --info-bg: var(--info-bg-dark);
+    --info-border: var(--info-border-dark);
+    --info-text: var(--info-text-dark);
+    --keep-bg: var(--keep-bg-dark);
+    --keep-hover: var(--keep-hover-dark);
+    --keep-border: var(--keep-border-dark);
+    --keep-text: var(--keep-text-dark);
+    --apple-bg: var(--apple-bg-dark);
+    --apple-hover: var(--apple-hover-dark);
+    --apple-border: var(--apple-border-dark);
+    --apple-text: var(--apple-text-dark);
+    --skipped-bg: var(--skipped-bg-dark);
+    --backdrop: var(--backdrop-dark);
+    --scrollbar-track: var(--scrollbar-track-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.32);
+    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --bg: light-dark(var(--bg-light), var(--bg-dark));
+    --surface: light-dark(var(--surface-light), var(--surface-dark));
+    --surface-muted: light-dark(var(--surface-muted-light), var(--surface-muted-dark));
+    --surface-soft: light-dark(var(--surface-soft-light), var(--surface-soft-dark));
+    --border: light-dark(var(--border-light), var(--border-dark));
+    --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
+    --border-dashed: light-dark(var(--border-dashed-light), var(--border-dashed-dark));
+    --text: light-dark(var(--text-light), var(--text-dark));
+    --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+    --green: light-dark(var(--green-light), var(--green-dark-accent));
+    --green-dark: light-dark(var(--green-text-light), var(--green-text-dark));
+    --green-soft: light-dark(var(--green-soft-light), var(--green-soft-dark));
+    --green-soft-strong: light-dark(var(--green-soft-strong-light), var(--green-soft-strong-dark));
+    --green-border: light-dark(var(--green-border-light), var(--green-border-dark));
+    --accent: light-dark(var(--accent-light), var(--accent-dark));
+    --accent-hover: light-dark(var(--accent-hover-light), var(--accent-hover-dark));
+    --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+    --accent-text: light-dark(var(--accent-text-light), var(--accent-text-dark));
+    --accent-border: light-dark(var(--accent-border-light), var(--accent-border-dark));
+    --warning-bg: light-dark(var(--warning-bg-light), var(--warning-bg-dark));
+    --warning-border: light-dark(var(--warning-border-light), var(--warning-border-dark));
+    --warning-text: light-dark(var(--warning-text-light), var(--warning-text-dark));
+    --error-bg: light-dark(var(--error-bg-light), var(--error-bg-dark));
+    --error-border: light-dark(var(--error-border-light), var(--error-border-dark));
+    --error-text: light-dark(var(--error-text-light), var(--error-text-dark));
+    --info-bg: light-dark(var(--info-bg-light), var(--info-bg-dark));
+    --info-border: light-dark(var(--info-border-light), var(--info-border-dark));
+    --info-text: light-dark(var(--info-text-light), var(--info-text-dark));
+    --keep-bg: light-dark(var(--keep-bg-light), var(--keep-bg-dark));
+    --keep-hover: light-dark(var(--keep-hover-light), var(--keep-hover-dark));
+    --keep-border: light-dark(var(--keep-border-light), var(--keep-border-dark));
+    --keep-text: light-dark(var(--keep-text-light), var(--keep-text-dark));
+    --apple-bg: light-dark(var(--apple-bg-light), var(--apple-bg-dark));
+    --apple-hover: light-dark(var(--apple-hover-light), var(--apple-hover-dark));
+    --apple-border: light-dark(var(--apple-border-light), var(--apple-border-dark));
+    --apple-text: light-dark(var(--apple-text-light), var(--apple-text-dark));
+    --skipped-bg: light-dark(var(--skipped-bg-light), var(--skipped-bg-dark));
+    --backdrop: light-dark(var(--backdrop-light), var(--backdrop-dark));
+    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
 }
 
 * {
@@ -127,8 +336,8 @@ select {
 
 .badge-accent {
   background: var(--accent-soft);
-  color: #9b430e;
-  border-color: #f3c8ac;
+  color: var(--accent-text);
+  border-color: var(--accent-border);
 }
 
 .card {
@@ -222,7 +431,7 @@ select {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   padding: 10px 12px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
   font-size: 0.95rem;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -296,8 +505,8 @@ select {
 }
 
 .btn-accent:hover:not(:disabled) {
-  background: #bf5a1c;
-  border-color: #bf5a1c;
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 .btn-sm {
@@ -353,7 +562,7 @@ select {
 .alert-warning {
   background: var(--warning-bg);
   border: 1px solid var(--warning-border);
-  color: #6b4c08;
+  color: var(--warning-text);
 }
 
 .alert-error {
@@ -440,7 +649,7 @@ select {
   padding: 10px 12px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--surface);
   cursor: pointer;
   text-align: left;
   transition: border-color 0.15s ease, background 0.15s ease;
@@ -448,7 +657,7 @@ select {
 
 .bogo-card.selected {
   border-color: var(--green);
-  background: #f5fbf7;
+  background: var(--surface-soft);
 }
 
 .bogo-card input[type="checkbox"] {
@@ -743,7 +952,7 @@ select {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(18, 28, 21, 0.56);
+  background: var(--backdrop);
   display: grid;
   place-items: center;
   padding: 16px;
@@ -941,7 +1150,7 @@ select {
 
 .shopping-section.bogo-section {
   border-color: var(--green-border);
-  background: linear-gradient(180deg, #f5fbf7 0%, #ffffff 70px);
+  background: linear-gradient(180deg, var(--surface-soft) 0%, var(--surface) 70px);
 }
 
 .shopping-section h3 {
@@ -972,7 +1181,7 @@ select {
   align-items: flex-start;
   gap: 10px;
   padding: 8px 6px;
-  border-bottom: 1px solid #f0ece3;
+  border-bottom: 1px solid var(--border-subtle);
   cursor: pointer;
 }
 
@@ -1027,24 +1236,24 @@ select {
 }
 
 .btn-keep {
-  background: #fef7d6;
-  border-color: #eed47a;
-  color: #5c4500;
+  background: var(--keep-bg);
+  border-color: var(--keep-border);
+  color: var(--keep-text);
 }
 
 .btn-keep:hover:not(:disabled) {
-  background: #fcefa9;
-  border-color: #e2c155;
+  background: var(--keep-hover);
+  border-color: var(--keep-border);
 }
 
 .btn-apple {
-  background: #f4f4f6;
-  border-color: #d6d6dc;
-  color: #1f2328;
+  background: var(--apple-bg);
+  border-color: var(--apple-border);
+  color: var(--apple-text);
 }
 
 .btn-apple:hover:not(:disabled) {
-  background: #e9e9ee;
+  background: var(--apple-hover);
 }
 
 .empty-state {
@@ -1128,13 +1337,13 @@ select {
 
 .day-card.locked {
   border-color: var(--green);
-  background: linear-gradient(180deg, #f3faf5 0%, #ffffff 68px);
+  background: linear-gradient(180deg, var(--surface-soft) 0%, var(--surface) 68px);
 }
 
 .day-card.skipped {
   border-style: dashed;
-  border-color: #cfc6b5;
-  background: #f6f3ed;
+  border-color: var(--border-dashed);
+  background: var(--skipped-bg);
 }
 
 .day-card.dragging {
@@ -1206,7 +1415,7 @@ select {
   .icon-btn:hover:not(:disabled) {
     background: var(--surface-muted);
     color: var(--text);
-    border-color: #cfc6b5;
+    border-color: var(--border-dashed);
   }
 }
 
@@ -1255,7 +1464,7 @@ select {
   flex-wrap: wrap;
   gap: 5px;
   padding-top: 8px;
-  border-top: 1px solid #f0ece3;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .day-card-actions .btn-sm {
@@ -1327,7 +1536,7 @@ dialog.swap-dialog:modal {
 }
 
 dialog.swap-dialog::backdrop {
-  background: rgba(18, 28, 21, 0.56);
+  background: var(--backdrop);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -1430,14 +1639,14 @@ dialog.swap-dialog::backdrop {
 }
 
 .bogo-chip-reuse {
-  background: #d8f1e1;
+  background: var(--green-soft-strong);
   border-color: var(--green);
   color: var(--green-dark);
 }
 
 .swap-outside-tag {
   background: var(--warning-bg);
-  color: #6b4c08;
+  color: var(--warning-text);
   border: 1px solid var(--warning-border);
 }
 
@@ -1532,6 +1741,10 @@ dialog.swap-dialog::backdrop {
 
   .control-group-budget {
     grid-column: span 2;
+  }
+
+  .control-group-cta {
+    grid-column: 1 / -1;
   }
 }
 
@@ -1811,9 +2024,9 @@ dialog.swap-dialog::backdrop {
 .icon-btn.fav-btn[aria-pressed="true"]:hover,
 .icon-btn.fav-btn[aria-pressed="true"]:focus-visible,
 .btn-favorite-active {
-  background: #fdeeee;
-  border-color: #e8b1b1;
-  color: #b42318;
+  background: var(--error-bg);
+  border-color: var(--error-border);
+  color: var(--error-text);
 }
 
 /* Native Recipe & History Dialogs + Cook Mode */
@@ -1836,7 +2049,7 @@ dialog.history-dialog:modal {
 
 dialog.recipe-dialog::backdrop,
 dialog.history-dialog::backdrop {
-  background: rgba(18, 28, 21, 0.56);
+  background: var(--backdrop);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -1931,7 +2144,7 @@ dialog.history-dialog::backdrop {
 .timer-chip.running {
   background: var(--accent-soft);
   border-color: var(--accent);
-  color: #9b430e;
+  color: var(--accent-text);
 }
 
 .timer-chip.done {
@@ -2003,9 +2216,9 @@ dialog.history-dialog::backdrop {
   margin-top: 6px;
   font-size: 0.75rem;
   font-weight: 700;
-  color: #0b5d7a;
-  background: #e6f4f9;
-  border: 1px solid #b3dce9;
+  color: var(--info-text);
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
   padding: 2px 8px;
   border-radius: 999px;
 }
@@ -2018,19 +2231,297 @@ dialog.history-dialog::backdrop {
 
 .history-current {
   border-color: var(--green);
-  background: #f5fbf7;
+  background: var(--surface-soft);
+}
+
+.theme-toggle-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+}
+
+.alert-info {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  color: var(--info-text);
+}
+
+.alert-warning {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+  color: var(--warning-text);
+}
+
+.alert-error {
+  background: var(--error-bg);
+  border-color: var(--error-border);
+  color: var(--error-text);
+}
+
+/* Shop Mode & Aisle Reorder */
+.shop-mode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  border: 1px solid var(--green-border);
+}
+
+.shop-mode-meta,
+.shop-mode-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.aisle-reorder-panel {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+}
+
+.aisle-reorder-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.aisle-reorder-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.aisle-reorder-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.88rem;
+}
+
+.aisle-move-btns,
+.aisle-inline-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.shop-aisle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.shop-aisle-card {
+  padding: 16px 18px;
+}
+
+.shop-check-row {
+  min-height: 54px;
+  padding: 12px 10px;
+  align-items: center;
+  border-radius: var(--radius-sm);
+}
+
+.shop-check-row input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  margin-top: 0;
+}
+
+.shop-pantry-details {
+  padding: 14px 18px;
+}
+
+.shop-pantry-summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: var(--text);
+}
+
+/* My Recipes native <dialog> */
+dialog.my-recipes-dialog {
+  width: min(760px, calc(100vw - 24px));
+  max-height: min(88vh, 840px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+dialog.my-recipes-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.my-recipes-dialog::backdrop {
+  background: var(--backdrop);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.recipe-modal-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.recipe-backup-actions,
+.recipe-row-actions,
+.recipe-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.recipe-form-actions {
+  justify-content: flex-end;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.assign-day-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.custom-recipe-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.form-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.field-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.section-mini-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.field-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.field-error {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--error-text);
+}
+
+.custom-recipe-form :is(input, textarea, select):user-invalid {
+  border-color: var(--error-text);
+  background: var(--error-bg);
+}
+
+.recipe-ing-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) 74px 86px 140px auto auto;
+  gap: 6px;
+  align-items: center;
+}
+
+@media (max-width: 720px) {
+  .recipe-ing-row {
+    grid-template-columns: 1fr 1fr;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-muted);
+  }
+}
+
+.ing-pantry-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .btn-primary,
+  .btn-accent,
+  .view-tab.active,
+  .chip-btn.active,
+  .segmented button.active,
+  dialog.swap-dialog,
+  dialog.recipe-dialog,
+  dialog.history-dialog,
+  dialog.my-recipes-dialog {
+    border: 2px solid ButtonText;
+  }
+
+  .day-card.locked {
+    outline: 2px solid Highlight;
+  }
 }
 
 @media print {
   .no-print,
   dialog.swap-dialog,
   dialog.recipe-dialog,
-  dialog.history-dialog {
+  dialog.history-dialog,
+  dialog.my-recipes-dialog {
     display: none !important;
   }
 
   body {
     background: #fff;
+    color: #000;
   }
 
   .app-shell {

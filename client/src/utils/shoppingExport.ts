@@ -31,7 +31,8 @@ export function filterCustomShoppingItems(
 }
 
 export function groupShoppingByAisle(
-  items: ShoppingListItem[]
+  items: ShoppingListItem[],
+  aisleOrder?: string[]
 ): Array<[string, ShoppingListItem[]]> {
   const map = new Map<string, ShoppingListItem[]>();
   for (const item of items) {
@@ -39,7 +40,13 @@ export function groupShoppingByAisle(
     list.push(item);
     map.set(item.aisle, list);
   }
-  return Array.from(map.entries());
+  const entries = Array.from(map.entries());
+  if (!aisleOrder || aisleOrder.length === 0) return entries;
+  const orderIdx = (aisle: string) => {
+    const idx = aisleOrder.indexOf(aisle);
+    return idx === -1 ? aisleOrder.length : idx;
+  };
+  return entries.sort(([a], [b]) => orderIdx(a) - orderIdx(b));
 }
 
 export function escapeHtml(text: string): string {
@@ -68,7 +75,8 @@ function formatCostLine(menu: WeeklyMenu): string | undefined {
 export function formatForMarkdown(
   menu: WeeklyMenu,
   checkedKeys: Record<string, boolean>,
-  uncheckedOnly = false
+  uncheckedOnly = false,
+  aisleOrder?: string[]
 ): string {
   const formatSection = (title: string, items: ShoppingListItem[]) => {
     const filtered = filterShoppingItems(items, checkedKeys, uncheckedOnly);
@@ -80,6 +88,11 @@ export function formatForMarkdown(
     });
     return `${title}\n${lines.join("\n")}`;
   };
+
+  const orderedFiller =
+    aisleOrder && aisleOrder.length > 0
+      ? groupShoppingByAisle(menu.shoppingList.filler, aisleOrder).flatMap(([, items]) => items)
+      : menu.shoppingList.filler;
 
   const customFiltered = filterCustomShoppingItems(
     menu.shoppingList.custom ?? [],
@@ -102,7 +115,7 @@ export function formatForMarkdown(
     buildShoppingExportTitle(menu),
     formatCostLine(menu),
     formatSection("PUBLIX BOGO DEALS", menu.shoppingList.bogo),
-    formatSection("FILLER ITEMS (NON-BOGO)", menu.shoppingList.filler),
+    formatSection("FILLER ITEMS (NON-BOGO)", orderedFiller),
     formatSection("PANTRY CHECK", menu.shoppingList.pantry),
     customSection
   ]
@@ -137,7 +150,8 @@ export function toUnicodeBold(text: string): string {
 export function formatForGoogleKeep(
   menu: WeeklyMenu,
   checkedKeys: Record<string, boolean>,
-  uncheckedOnly = false
+  uncheckedOnly = false,
+  aisleOrder?: string[]
 ): string {
   const bogo = filterShoppingItems(menu.shoppingList.bogo, checkedKeys, uncheckedOnly);
   const filler = filterShoppingItems(menu.shoppingList.filler, checkedKeys, uncheckedOnly);
@@ -165,7 +179,7 @@ export function formatForGoogleKeep(
 
   if (filler.length > 0) {
     lines.push(toUnicodeBold("Filler Items (Non-BOGO)"));
-    for (const [aisle, aisleItems] of groupShoppingByAisle(filler)) {
+    for (const [aisle, aisleItems] of groupShoppingByAisle(filler, aisleOrder)) {
       lines.push(toUnicodeBold(aisle));
       for (const item of aisleItems) {
         lines.push(`${item.name} — ${item.quantity}`);
@@ -195,7 +209,8 @@ export function formatForGoogleKeep(
 export function formatForAppleNotesText(
   menu: WeeklyMenu,
   checkedKeys: Record<string, boolean>,
-  uncheckedOnly = false
+  uncheckedOnly = false,
+  aisleOrder?: string[]
 ): string {
   const bogo = filterShoppingItems(menu.shoppingList.bogo, checkedKeys, uncheckedOnly);
   const filler = filterShoppingItems(menu.shoppingList.filler, checkedKeys, uncheckedOnly);
@@ -228,7 +243,7 @@ export function formatForAppleNotesText(
 
   if (filler.length > 0) {
     const fillerLines: string[] = ["Filler Items (Non-BOGO)"];
-    for (const [aisle, aisleItems] of groupShoppingByAisle(filler)) {
+    for (const [aisle, aisleItems] of groupShoppingByAisle(filler, aisleOrder)) {
       fillerLines.push(`${aisle}:`);
       for (const item of aisleItems) {
         fillerLines.push(`  ${renderLine(item)}`);
@@ -251,7 +266,8 @@ export function formatForAppleNotesText(
 export function formatForAppleNotesHtml(
   menu: WeeklyMenu,
   checkedKeys: Record<string, boolean>,
-  uncheckedOnly = false
+  uncheckedOnly = false,
+  aisleOrder?: string[]
 ): string {
   const bogo = filterShoppingItems(menu.shoppingList.bogo, checkedKeys, uncheckedOnly);
   const filler = filterShoppingItems(menu.shoppingList.filler, checkedKeys, uncheckedOnly);
@@ -294,7 +310,7 @@ export function formatForAppleNotesHtml(
   }
 
   if (filler.length > 0) {
-    const aisleSections = groupShoppingByAisle(filler)
+    const aisleSections = groupShoppingByAisle(filler, aisleOrder)
       .map(
         ([aisle, aisleItems]) =>
           `<h3>${escapeHtml(aisle)}</h3><ul>${aisleItems.map(renderLi).join("")}</ul>`

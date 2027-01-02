@@ -13,6 +13,7 @@ Reports server readiness and whether Gemini AI is enabled via `GEMINI_API_KEY`.
 {
   "status": "ok",
   "geminiAvailable": false,
+  "appleNotesAvailable": false,
   "defaultModel": "gemini-2.5-flash"
 }
 ```
@@ -134,7 +135,13 @@ Generates a 7-day dinner menu (`Monday`–`Sunday`) and categorized shopping lis
     "servings": 4,
     "dietaryTags": ["gluten-free"],
     "maxPrepMinutes": 45,
-    "pantryStaples": ["olive oil", "garlic"]
+    "pantryStaples": ["olive oil", "garlic"],
+    "excludedIngredients": ["mushrooms"],
+    "weeklyBudget": 75,
+    "favoriteRecipeIds": [],
+    "hiddenRecipeIds": [],
+    "bogoRule": "true-bogo",
+    "customRecipes": []
   },
   "zipCode": "33101",
   "validRange": "Dec 17 – Dec 24",
@@ -146,6 +153,8 @@ Generates a 7-day dinner menu (`Monday`–`Sunday`) and categorized shopping lis
 }
 ```
 - `mode`: `"auto"` (default — uses Gemini if `GEMINI_API_KEY` is set, else local matcher), `"gemini"`, or `"local"`.
+- `preferences.bogoRule` (optional): `"true-bogo"` (FL buy 2) or `"half-price-singles"` (non-FL 50% off single).
+- `preferences.customRecipes` (optional): up to 50 user-created `CustomRecipe` objects blended into BOGO matching and swap rankings.
 - `preservedDays` (optional): locked or skipped `DayRecipe` objects that stay pinned to their calendar slots while remaining open nights regenerate around them.
 - `excludeRecipeIds` / `excludeTitles` (optional): previously shown unlocked meals to avoid when rerolling.
 - `variationSeed` (optional integer): deterministic tie-breaking seed so repeated **Reroll Unlocked** clicks rotate smoothly.
@@ -159,6 +168,7 @@ Generates a 7-day dinner menu (`Monday`–`Sunday`) and categorized shopping lis
     "createdAt": "2026-12-17T17:00:00.000Z",
     "zipCode": "33101",
     "validRange": "Dec 17 – Dec 24",
+    "bogoRule": "true-bogo",
     "generator": "local",
     "summary": "Built a 7-night dinner menu for 4 using 18 Publix BOGO deals...",
     "estimatedBogoCount": 18,
@@ -166,7 +176,8 @@ Generates a 7-day dinner menu (`Monday`–`Sunday`) and categorized shopping lis
     "shoppingList": {
       "bogo": [ "..." ],
       "filler": [ "..." ],
-      "pantry": [ "..." ]
+      "pantry": [ "..." ],
+      "custom": []
     }
   },
   "fallbackNotice": "Optional notice if Gemini fell back to local mode"

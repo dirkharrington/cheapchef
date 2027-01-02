@@ -9,10 +9,10 @@ Welcome to the **CheapChef** documentation wiki! CheapChef is a full-stack TypeS
 
 ## How CheapChef Works
 
-1. **Ingest BOGOs:** Enter a 5-digit Publix ZIP code (live Flipp feed), paste deals directly from `publix.com`, or load the built-in 33-item sample dataset.
-2. **Filter Cooking Ingredients:** CheapChef automatically separates dinner-ready ingredients from household/beverage/snack BOGOs and lets you toggle individual deals.
-3. **Generate 7 Dinners:** Customize servings (`2`, `4`, or `6`), max prep + cook time, and dietary tags (`Vegetarian`, `Gluten-Free`, `Dairy-Free`, `Kid-Friendly`). CheapChef uses **Gemini (`gemini-2.5-flash`)** when `GEMINI_API_KEY` is configured or its **Local Recipe Matcher** (26 curated recipes) out of the box.
-4. **Shop Smarter:** View your consolidated grocery list grouped into **Publix BOGO Deals** (reusing 2-for-1 packs across the week), **Filler Items (by aisle)**, and **Pantry Check**.
+1. **Ingest BOGOs:** Enter a 5-digit Publix ZIP code (live Flipp feed with multi-flyer selector for Weekly Ad, Sneak Peek, and Extra Savings), paste deals directly from `publix.com`, add custom deals inline, override local shelf prices, or load the built-in 33-item sample dataset.
+2. **Filter Cooking Ingredients:** CheapChef automatically separates dinner-ready ingredients from household/beverage/snack BOGOs and lets you toggle individual deals, add custom items, or import selected non-dinner deals into your master list.
+3. **Generate & Customize 7 Dinners:** Adjust servings (`2`, `4`, or `6`), max prep + cook time, **Publix BOGO Rule** (FL Buy 2 vs. Half-Off 1), **Weekly Budget** meter, **My Pantry Staples**, **Skip Ingredients**, **Favorite/Hidden** memory, **Custom My Recipes**, and dietary tags (`Vegetarian`, `Gluten-Free`, `Dairy-Free`, `Kid-Friendly`). CheapChef uses **Gemini (`gemini-2.5-flash`)** when `GEMINI_API_KEY` is configured or its **Local Recipe Matcher** (50 curated dinners + your saved custom recipes) out of the box.
+4. **Cook & Shop Smarter:** Toggle **Cook Mode** (checklists, timers with chime, Wake Lock), review the **Prep Guide** tab (2-for-1 splits, bonus stockpile tips, thaw timeline), switch to **Shop Mode** (unified aisle walk, oversized tap targets, Hide Checked, Wake Lock, custom store aisle order), and use offline PWA support + Light/Dark theme.
 
 ---
 

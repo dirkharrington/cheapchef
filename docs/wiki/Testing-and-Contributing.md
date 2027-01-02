@@ -11,8 +11,9 @@ npm run typecheck
 # Unit & Supertest API integration suite
 npm test
 
-# Production Vite build
+# Production Vite build (full-stack & static GitHub Pages modes)
 npm run build
+VITE_STATIC_MODE=true npm run build
 ```
 
 ---
@@ -22,9 +23,17 @@ npm run build
 | File | Coverage |
 | :--- | :--- |
 | `tests/bogoParser.test.ts` | Positive/negative BOGO regex detection, cooking vs. household classification, boilerplate-stripping paste parser |
-| `tests/bogoFetcher.test.ts` | Mocked Flipp `flyers` + `flyers/{id}` responses, skipping Spanish circulars, `BOGO*` name cleanup, 30-min cache hits, out-of-footprint & network timeout notices |
-| `tests/localMenuService.test.ts` | 7-day (`Monday`–`Sunday`) generation, distinct dinner titles, `bogo`/`filler`/`pantry` shopping list separation, `vegetarian` filtering, and servings scaling |
-| `tests/api.test.ts` | Supertest integration tests against `createApp()` for `/api/health`, `/api/bogos`, `/api/bogos/sample`, `/api/bogos/parse`, and `/api/menu/generate` |
+| `tests/bogoFetcher.test.ts` | Mocked Flipp `flyers` + `flyers/{id}` responses, multi-flyer discovery, skipping Spanish circulars, `BOGO*` cleanup, 30-min cache hits |
+| `tests/localMenuService.test.ts` | 7-day generation, 50-recipe catalog integrity, custom recipe matching, `vegetarian` / dislikes / budget / favorites / hidden rules, FL vs. Half-Off `bogoRule`, lock-aware reroll & swap ranking |
+| `tests/menuEditorService.test.ts` | Lock/skip/reorder/swap/replace/undo helpers, `applyBogoRuleToMenu`, `markIngredientAsPantry`, `repriceMenuWithBogos`, custom extras, `pruneCheckedKeys` |
+| `tests/pricingService.test.ts` | 50% BOGO circular pricing, estimated filler prices, pantry `$0`, serving scaling, `inferPublixBogoRuleFromZip` |
+| `tests/quantityMath.test.ts` | Unit conversion and quantity consolidation across dinners |
+| `tests/prepGuideService.test.ts` | 2-for-1 split tips, Meat & Seafood thaw cues, FL vs. Half-Off Singles bonus stockpile handling |
+| `tests/stepTimers.test.ts` | Recipe step duration detection for Cook Mode countdown timers |
+| `tests/menuShareAndCalendar.test.ts` | Compressed `#plan=` URL sharing round-trip and RFC 5545 `.ics` calendar export |
+| `tests/shoppingExport.test.ts` | Google Keep, Apple Notes HTML/text, Markdown checklists, custom extras, and custom `aisleOrder` |
+| `tests/appleNotesService.test.ts` | AppleScript quoting/escaping and macOS support checks |
+| `tests/api.test.ts` | Supertest integration tests against `createApp()` for all `/api/*` routes including `bogoRule`, `customRecipes`, swaps, and locks |
 
 ---
 

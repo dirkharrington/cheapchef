@@ -4,6 +4,7 @@ import {
   type CustomShoppingItem,
   type DayOfWeek,
   type DayRecipe,
+  type PublixBogoRule,
   type RecipeIngredient,
   type ShoppingAisle,
   type ShoppingListItem,
@@ -119,8 +120,9 @@ function estimatePortionFromAmount(amount: string): number {
 export function rebuildWeeklyMenuDerivedState(
   menu: WeeklyMenu,
   bogoItems: BogoItem[],
-  options: { preserveSummary?: boolean } = {}
+  options: { preserveSummary?: boolean; bogoRule?: PublixBogoRule } = {}
 ): WeeklyMenu {
+  const bogoRule: PublixBogoRule = options.bogoRule ?? menu.bogoRule ?? "true-bogo";
   const byDay = new Map<DayOfWeek, DayRecipe>();
   for (const entry of menu.days) {
     byDay.set(entry.day, entry);
@@ -236,17 +238,24 @@ export function rebuildWeeklyMenuDerivedState(
   const bogoList: ShoppingListItem[] = Array.from(bogoShoppingMap.values())
     .map((entry) => {
       const usedDays = orderDays(entry.usedInDays);
+      const isHalfOff = bogoRule === "half-price-singles";
       return {
         name: entry.name,
-        quantity:
-          usedDays.length >= 2
+        quantity: isHalfOff
+          ? usedDays.length >= 2
+            ? "2 packs/units (50% off each)"
+            : "1 pack/unit (50% off single)"
+          : usedDays.length >= 2
             ? "2 packs/units (BOGO 1+1)"
             : "1 deal (Get 2nd free)",
         aisle: entry.aisle,
         kind: "bogo" as const,
         usedInDays: usedDays,
-        dealNote:
-          usedDays.length >= 2
+        dealNote: isHalfOff
+          ? usedDays.length >= 2
+            ? `50% off · used across ${usedDays.length} dinners`
+            : "50% off single · no 2nd pack required"
+          : usedDays.length >= 2
             ? `BOGO · used across ${usedDays.length} dinners`
             : entry.priceText || "Buy 1 Get 1 Free",
         estimatedCost: roundCurrency(entry.estimatedCost),
@@ -297,6 +306,7 @@ export function rebuildWeeklyMenuDerivedState(
 
   return {
     ...menu,
+    bogoRule,
     summary,
     estimatedBogoCount: bogoList.length,
     days: normalizedDays,
@@ -430,6 +440,17 @@ export function restoreAllSkippedDays(
     )
   };
   return rebuildWeeklyMenuDerivedState(updated, bogoItems);
+}
+
+export function applyBogoRuleToMenu(
+  menu: WeeklyMenu,
+  bogoItems: BogoItem[],
+  bogoRule: PublixBogoRule
+): WeeklyMenu {
+  return rebuildWeeklyMenuDerivedState(menu, bogoItems, {
+    preserveSummary: true,
+    bogoRule
+  });
 }
 
 export function markIngredientAsPantry(

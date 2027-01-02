@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BogoItem, DayRecipe, RecipeIngredient } from "../shared/types.js";
 import {
   calculateIngredientPricing,
+  inferPublixBogoRuleFromZip,
   roundCurrency,
   summarizeDayCost,
   summarizeWeeklyCost
@@ -139,5 +140,20 @@ describe("pricingService", () => {
       averageCostPerMeal: 6.68,
       averageCostPerServing: 1.67
     });
+  });
+
+  it("infers FL true-bogo vs non-FL half-price-singles from Publix ZIP codes", () => {
+    expect(inferPublixBogoRuleFromZip("33101")).toBe("true-bogo");
+    expect(inferPublixBogoRuleFromZip("32801")).toBe("true-bogo");
+    expect(inferPublixBogoRuleFromZip("34747")).toBe("true-bogo");
+    expect(inferPublixBogoRuleFromZip("30301")).toBe("half-price-singles");
+    expect(inferPublixBogoRuleFromZip("28201")).toBe("half-price-singles");
+    expect(inferPublixBogoRuleFromZip("29401")).toBe("half-price-singles");
+    expect(inferPublixBogoRuleFromZip("37201")).toBe("half-price-singles");
+    expect(inferPublixBogoRuleFromZip("35201")).toBe("half-price-singles");
+    expect(inferPublixBogoRuleFromZip("23220")).toBe("half-price-singles");
+    expect(inferPublixBogoRuleFromZip("40202")).toBe("half-price-singles");
+    expect(inferPublixBogoRuleFromZip(undefined)).toBe("true-bogo");
+    expect(inferPublixBogoRuleFromZip("bad")).toBe("true-bogo");
   });
 });

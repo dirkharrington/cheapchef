@@ -1,35 +1,48 @@
 import { useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import {
+  BookOpen,
   CalendarDays,
   CalendarPlus,
   Check,
+  Download,
   History,
   Link2,
   Loader2,
   Lock,
+  Moon,
   PackageCheck,
   RefreshCw,
   RotateCcw,
   ShoppingCart,
   Sparkles,
+  Sun,
   Undo2,
   Unlock,
-  Utensils
+  Utensils,
+  WifiOff
 } from "lucide-react";
 import type {
   BogoItem,
+  CustomRecipe,
   CustomShoppingItem,
   DayOfWeek,
   DayRecipe,
   MealPlanPreferences,
+  PublixBogoRule,
   PublixFlyerSummary,
+  ShoppingAisle,
   SkipReason,
   WeeklyMenu
 } from "../../shared/types";
 import { classifyBogoItem, slugifyId } from "../../server/services/bogoParser";
-import { getSwapCandidatesForDay } from "../../server/services/localMenuService";
 import {
+  buildDayRecipeFromCustomRecipe,
+  getSwapCandidatesForDay
+} from "../../server/services/localMenuService";
+import {
+  AISLE_ORDER,
   addCustomShoppingItem,
+  applyBogoRuleToMenu,
   mapCategoryToAisle,
   markIngredientAsPantry,
   moveDayByOffset,
@@ -44,6 +57,7 @@ import {
   toggleSkipDay,
   unlockAllDays
 } from "../../server/services/menuEditorService";
+import { inferPublixBogoRuleFromZip } from "../../server/services/pricingService";
 import {
   fetchBogosByZip,
   fetchSampleBogos,
@@ -56,6 +70,7 @@ import { BogoList } from "./components/BogoList";
 import { BogoLoader } from "./components/BogoLoader";
 import { MenuControls } from "./components/MenuControls";
 import { MenuHistoryModal } from "./components/MenuHistoryModal";
+import { MyRecipesModal } from "./components/MyRecipesModal";
 import { PrepGuide } from "./components/PrepGuide";
 import { RecipeModal } from "./components/RecipeModal";
 import { ShoppingList } from "./components/ShoppingList";
@@ -63,6 +78,16 @@ import { SwapRecipeModal } from "./components/SwapRecipeModal";
 import { WeeklyMenuGrid } from "./components/WeeklyMenuGrid";
 import { downloadMenuCalendarIcs } from "./utils/calendarExport";
 import { decodeMenuFromShareHash, encodeMenuToShareHash } from "./utils/menuShare";
+import { isStandaloneDisplayMode, type BeforeInstallPromptEvent } from "./utils/pwa";
+import {
+  applyColorSchemeMeta,
+  getColorSchemeStorageKey,
+  getEffectiveColorScheme,
+  getStoredColorScheme,
+  toggleComfortColorScheme,
+  type ResolvedTheme,
+  type ThemeOverride
+} from "./utils/theme";
 
 const STORAGE_KEYS = {
   zip: "cheapchef:zip",
@@ -71,7 +96,10 @@ const STORAGE_KEYS = {
   prefs: "cheapchef:prefs",
   menu: "cheapchef:menu",
   checks: "cheapchef:checks",
-  history: "cheapchef:history"
+  history: "cheapchef:history",
+  aisleOrder: "cheapchef:aisle-order",
+  customRecipes: "cheapchef:custom-recipes",
+  bogoRulePinned: "cheapchef:bogo-rule-pinned"
 };
 
 const MAX_UNDO_HISTORY = 15;
@@ -86,7 +114,8 @@ const DEFAULT_PREFS: MealPlanPreferences = {
   pantryStaples: [...DEFAULT_PANTRY_STAPLES],
   excludedIngredients: [],
   favoriteRecipeIds: [],
-  hiddenRecipeIds: []
+  hiddenRecipeIds: [],
+  bogoRule: "true-bogo"
 };
 
 type ActiveView = "menu" | "shopping" | "prep";
@@ -109,6 +138,23 @@ function readStorage<T>(key: string, fallback: T): T {
   }
 }
 
+function normalizeAisleOrder(raw: unknown): ShoppingAisle[] {
+  if (!Array.isArray(raw)) return [...AISLE_ORDER];
+  const validSet = new Set<ShoppingAisle>(AISLE_ORDER);
+  const seen = new Set<ShoppingAisle>();
+  const out: ShoppingAisle[] = [];
+  for (const item of raw) {
+    if (typeof item === "string" && validSet.has(item as ShoppingAisle) && !seen.has(item as ShoppingAisle)) {
+      seen.add(item as ShoppingAisle);
+      out.push(item as ShoppingAisle);
+    }
+  }
+  for (const fallback of AISLE_ORDER) {
+    if (!seen.has(fallback)) out.push(fallback);
+  }
+  return out;
+}
+
 export function App() {
   const [zipCode, setZipCode] = useState<string>(() =>
     readStorage(STORAGE_KEYS.zip, "33101")
@@ -123,6 +169,15 @@ export function App() {
     ...DEFAULT_PREFS,
     ...readStorage<Partial<MealPlanPreferences>>(STORAGE_KEYS.prefs, {})
   }));
+  const [bogoRulePinned, setBogoRulePinned] = useState<boolean>(() =>
+    readStorage(STORAGE_KEYS.bogoRulePinned, false)
+  );
+  const [aisleOrder, setAisleOrder] = useState<ShoppingAisle[]>(() =>
+    normalizeAisleOrder(readStorage(STORAGE_KEYS.aisleOrder, AISLE_ORDER))
+  );
+  const [customRecipes, setCustomRecipes] = useState<CustomRecipe[]>(() =>
+    readStorage(STORAGE_KEYS.customRecipes, [])
+  );
   const [menu, setMenu] = useState<WeeklyMenu | null>(() =>
     readStorage(STORAGE_KEYS.menu, null)
   );
@@ -133,6 +188,17 @@ export function App() {
     readStorage(STORAGE_KEYS.history, [])
   );
 
+  const [themeOverride, setThemeOverride] = useState<ThemeOverride>(() =>
+    getStoredColorScheme()
+  );
+  const [effectiveTheme, setEffectiveTheme] = useState<ResolvedTheme>(() =>
+    getEffectiveColorScheme()
+  );
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== "undefined" ? navigator.onLine : true
+  );
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+
   const [loadingBogos, setLoadingBogos] = useState(false);
   const [generatingMenu, setGeneratingMenu] = useState(false);
   const [rerollingUnlocked, setRerollingUnlocked] = useState(false);
@@ -140,6 +206,7 @@ export function App() {
   const [swapPickerDay, setSwapPickerDay] = useState<DayOfWeek | null>(null);
   const [showAllCatalogInPicker, setShowAllCatalogInPicker] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [myRecipesOpen, setMyRecipesOpen] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [sharedMenuPreview, setSharedMenuPreview] = useState<WeeklyMenu | null>(null);
   const [menuHistory, setMenuHistory] = useState<WeeklyMenu[]>([]);
@@ -167,6 +234,51 @@ export function App() {
         setGeminiAvailable(false);
         setAppleNotesAvailable(false);
       });
+  }, []);
+
+  // Track system color-scheme & cross-tab override changes (never clears stored override)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
+    const syncTheme = () => {
+      const stored = getStoredColorScheme();
+      setThemeOverride(stored);
+      setEffectiveTheme(getEffectiveColorScheme(stored));
+      applyColorSchemeMeta(stored);
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === getColorSchemeStorageKey() || e.key === null) syncTheme();
+    };
+    mq?.addEventListener?.("change", syncTheme);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      mq?.removeEventListener?.("change", syncTheme);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+
+  // Track online/offline state & optional install prompt
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    const onBeforeInstall = (e: Event) => {
+      if (isStandaloneDisplayMode()) return;
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => setInstallPrompt(null);
+
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
   }, []);
 
   // Load shared menu preview if URL contains #plan=...
@@ -198,6 +310,18 @@ export function App() {
   }, [preferences]);
 
   useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.bogoRulePinned, JSON.stringify(bogoRulePinned));
+  }, [bogoRulePinned]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.aisleOrder, JSON.stringify(aisleOrder));
+  }, [aisleOrder]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.customRecipes, JSON.stringify(customRecipes));
+  }, [customRecipes]);
+
+  useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.menu, JSON.stringify(menu));
   }, [menu]);
 
@@ -208,6 +332,14 @@ export function App() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(savedMenus));
   }, [savedMenus]);
+
+  const effectivePreferences = useMemo<MealPlanPreferences>(
+    () => ({
+      ...preferences,
+      customRecipes
+    }),
+    [preferences, customRecipes]
+  );
 
   const selectedBogoCount = useMemo(
     () => bogoItems.filter((item) => item.selected).length,
@@ -266,10 +398,10 @@ export function App() {
       menu,
       day: swapPickerDay,
       bogoItems,
-      preferences,
+      preferences: effectivePreferences,
       includeRelaxed: showAllCatalogInPicker
     });
-  }, [menu, swapPickerDay, bogoItems, preferences, showAllCatalogInPicker]);
+  }, [menu, swapPickerDay, bogoItems, effectivePreferences, showAllCatalogInPicker]);
 
   const currentSwapTargetRecipe = useMemo(() => {
     if (!menu || !swapPickerDay) return null;
@@ -308,6 +440,10 @@ export function App() {
     setBogoError(undefined);
     setBogoNotice(undefined);
     setZipCode(zip);
+    if (!bogoRulePinned) {
+      const inferredRule = inferPublixBogoRuleFromZip(zip);
+      setPreferences((prev) => ({ ...prev, bogoRule: inferredRule }));
+    }
     try {
       const data = await fetchBogosByZip(zip, refresh, flyerId);
       setBogoItems(data.items);
@@ -416,7 +552,7 @@ export function App() {
     try {
       const res = await generateMenu({
         bogoItems,
-        preferences,
+        preferences: effectivePreferences,
         zipCode,
         validRange: storeMeta.validRange,
         mode
@@ -452,7 +588,7 @@ export function App() {
     try {
       const res = await generateMenu({
         bogoItems,
-        preferences,
+        preferences: effectivePreferences,
         zipCode,
         validRange: storeMeta.validRange,
         mode,
@@ -549,7 +685,7 @@ export function App() {
         menu,
         day,
         bogoItems,
-        preferences,
+        preferences: effectivePreferences,
         excludeTitles,
         mode
       });
@@ -576,6 +712,86 @@ export function App() {
     }));
     setSwapPickerDay(null);
     commitMenuEdit(nextMenu, `Replaced ${day} dinner with ${recipe.title}.`);
+  };
+
+  const handleChangeBogoRule = (rule: PublixBogoRule) => {
+    setBogoRulePinned(true);
+    setPreferences((prev) => ({ ...prev, bogoRule: rule }));
+    if (menu) {
+      const updated = applyBogoRuleToMenu(menu, bogoItems, rule);
+      commitMenuEdit(
+        updated,
+        rule === "half-price-singles"
+          ? "Switched to Half-Off Singles pricing (non-FL Publix)."
+          : "Switched to FL Buy-2-Get-1-Free BOGO pricing."
+      );
+    } else {
+      announce(
+        rule === "half-price-singles"
+          ? "Selected Half-Off Singles pricing (non-FL Publix)."
+          : "Selected FL Buy-2-Get-1-Free BOGO pricing."
+      );
+    }
+  };
+
+  const handleToggleTheme = () => {
+    const { override, resolved } = toggleComfortColorScheme();
+    setThemeOverride(override);
+    setEffectiveTheme(resolved);
+    announce(
+      override === null
+        ? `Following system ${resolved} appearance.`
+        : `Switched to ${resolved} mode.`
+    );
+  };
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) return;
+    try {
+      await installPrompt.prompt();
+      await installPrompt.userChoice;
+    } catch {
+      // Prompt dismissed or unavailable
+    } finally {
+      setInstallPrompt(null);
+    }
+  };
+
+  const handleSaveCustomRecipe = (recipe: CustomRecipe) => {
+    setCustomRecipes((prev) => {
+      const idx = prev.findIndex((r) => r.id === recipe.id);
+      if (idx === -1) return [recipe, ...prev];
+      const next = [...prev];
+      next[idx] = recipe;
+      return next;
+    });
+    announce(`Saved custom recipe: ${recipe.title}.`);
+  };
+
+  const handleDeleteCustomRecipe = (id: string) => {
+    setCustomRecipes((prev) => prev.filter((r) => r.id !== id));
+    announce("Deleted custom recipe.");
+  };
+
+  const handleImportCustomRecipes = (incoming: CustomRecipe[]) => {
+    setCustomRecipes((prev) => {
+      const byId = new Map(prev.map((r) => [r.id, r]));
+      for (const item of incoming) byId.set(item.id, item);
+      return Array.from(byId.values()).slice(0, 50);
+    });
+    announce(`Imported ${incoming.length} custom ${incoming.length === 1 ? "recipe" : "recipes"}.`);
+  };
+
+  const handleAssignCustomRecipeToDay = (recipe: CustomRecipe, day: DayOfWeek) => {
+    if (!menu) return;
+    const built = buildDayRecipeFromCustomRecipe(
+      day,
+      recipe,
+      bogoItems,
+      effectivePreferences
+    );
+    const nextMenu = replaceDayRecipe(menu, day, built, bogoItems);
+    commitMenuEdit(nextMenu, `Assigned ${recipe.title} to ${day}.`);
   };
 
   const handleToggleFavorite = (recipeId: string, title: string) => {
@@ -788,6 +1004,12 @@ export function App() {
           </div>
         </div>
         <div className="header-status">
+          {!isOnline && (
+            <span className="badge badge-accent" role="status">
+              <WifiOff size={13} />
+              Offline (saved data ready)
+            </span>
+          )}
           {bogoItems.length > 0 && (
             <span className="badge badge-green">
               {selectedBogoCount} BOGO ingredients active
@@ -802,10 +1024,41 @@ export function App() {
           <button
             type="button"
             className="btn btn-sm"
+            onClick={() => setMyRecipesOpen(true)}
+          >
+            <BookOpen size={14} />
+            My Recipes{customRecipes.length > 0 ? ` (${customRecipes.length})` : ""}
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
             onClick={() => setHistoryOpen(true)}
           >
             <History size={14} />
             History{savedMenus.length > 0 ? ` (${savedMenus.length})` : ""}
+          </button>
+          {installPrompt && (
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              onClick={handleInstallApp}
+            >
+              <Download size={14} />
+              Install App
+            </button>
+          )}
+          <button
+            type="button"
+            className="icon-btn theme-toggle-btn"
+            onClick={handleToggleTheme}
+            aria-label={effectiveTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            title={
+              themeOverride === null
+                ? `Following system (${effectiveTheme}) — click to switch to ${effectiveTheme === "dark" ? "light" : "dark"} mode`
+                : `Pinned to ${themeOverride} mode — click to switch`
+            }
+          >
+            {effectiveTheme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
           </button>
         </div>
       </header>
@@ -872,6 +1125,7 @@ export function App() {
             hasMenuEdits={hasMenuEdits}
             defaultPantryStaples={DEFAULT_PANTRY_STAPLES}
             onChangePreferences={setPreferences}
+            onChangeBogoRule={handleChangeBogoRule}
             onChangeMode={setMode}
             onGenerate={handleGenerateMenu}
           />
@@ -1105,6 +1359,9 @@ export function App() {
                   checkedKeys={checkedKeys}
                   appleNotesAvailable={appleNotesAvailable}
                   selectedNonDinnerBogos={selectedNonDinnerBogos}
+                  aisleOrder={aisleOrder}
+                  onChangeAisleOrder={setAisleOrder}
+                  onResetAisleOrder={() => setAisleOrder([...AISLE_ORDER])}
                   onToggleKey={handleToggleCheck}
                   onClearChecks={() => setCheckedKeys({})}
                   onMarkAsPantry={handleMarkAsPantry}
@@ -1177,6 +1434,10 @@ export function App() {
         onGenerateAiAlternative={() => {
           if (swapPickerDay) handleQuickSwap(swapPickerDay);
         }}
+        onOpenMyRecipes={() => {
+          setSwapPickerDay(null);
+          setMyRecipesOpen(true);
+        }}
         onClose={() => setSwapPickerDay(null)}
       />
 
@@ -1187,6 +1448,17 @@ export function App() {
         onLoad={handleLoadSavedMenu}
         onDelete={handleDeleteSavedMenu}
         onClose={() => setHistoryOpen(false)}
+      />
+
+      <MyRecipesModal
+        open={myRecipesOpen}
+        recipes={customRecipes}
+        hasActiveMenu={Boolean(menu)}
+        onSaveRecipe={handleSaveCustomRecipe}
+        onDeleteRecipe={handleDeleteCustomRecipe}
+        onImportRecipes={handleImportCustomRecipes}
+        onAssignToDay={handleAssignCustomRecipeToDay}
+        onClose={() => setMyRecipesOpen(false)}
       />
     </div>
   );
