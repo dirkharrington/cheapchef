@@ -144,6 +144,8 @@ Generates a 7-day dinner menu (`Monday`–`Sunday`) and categorized shopping lis
     "weeklyBudget": 75,
     "favoriteRecipeIds": [],
     "hiddenRecipeIds": [],
+    "mustUseBogoIds": [],
+    "avoidLastWeekRepeats": false,
     "bogoRule": "true-bogo",
     "customRecipes": []
   },
@@ -157,6 +159,8 @@ Generates a 7-day dinner menu (`Monday`–`Sunday`) and categorized shopping lis
 }
 ```
 - `mode`: `"auto"` (default — uses Gemini if `GEMINI_API_KEY` is set, else local matcher), `"gemini"`, or `"local"`.
+- `preferences.mustUseBogoIds` (optional): BOGO item IDs starred by the user for `+45` anchor priority in the Local Matcher and a prompt mandate in Gemini AI mode.
+- `preferences.avoidLastWeekRepeats` (optional): boolean flag tracked on preferences/presets so the client automatically passes the previous archived week's titles in `excludeTitles` on fresh generations.
 - `preferences.cookNights` (optional): `7` (default), `5`, or `4` — on fresh menus (`preservedDays` empty), auto-pairs `2× Batch` dinners with next-day linked `Leftovers` nights (`5`: `Mon→Tue`, `Thu→Fri`; `4`: `Mon→Tue`, `Wed→Thu`, `Fri→Sat`).
 - `preferences.nutritionGoals` (optional): array of `"high-protein"` (`≥35g` protein) and/or `"light"` (`≤550 kcal`), with soft fallback when fewer than 7 recipes match.
 - `preferences.fridgeItems` (optional): perishable items already in the fridge to boost and price at `$0.00` (`priceSource: "fridge"`, routed to `shoppingList.pantry`).
@@ -164,9 +168,9 @@ Generates a 7-day dinner menu (`Monday`–`Sunday`) and categorized shopping lis
 - `preferences.bogoRule` (optional): `"true-bogo"` (FL buy 2) or `"half-price-singles"` (non-FL 50% off single).
 - `preferences.customRecipes` (optional): up to 50 user-created `CustomRecipe` objects blended into BOGO matching and swap rankings.
 - `preservedDays` (optional): locked or skipped `DayRecipe` objects that stay pinned to their calendar slots while remaining open nights regenerate around them.
-- `excludeRecipeIds` / `excludeTitles` (optional): previously shown unlocked meals to avoid when rerolling.
+- `excludeRecipeIds` / `excludeTitles` (optional): previously shown unlocked meals (or last week's dinners when `avoidLastWeekRepeats` is enabled) to avoid when regenerating.
 - `variationSeed` (optional integer): deterministic tie-breaking seed so repeated **Reroll Unlocked** clicks rotate smoothly.
-- Returned `days[]` items also include optional `cookingMethods`, `nutrition` (`{ calories, proteinG, carbsG, fatG }`), `fridgeItemsUsed`, `batchMultiplier`, and `leftoversFromDay`.
+- Returned `days[]` items also include optional `cookingMethods`, `nutrition` (`{ calories, proteinG, carbsG, fatG }`), `fridgeItemsUsed`, `batchMultiplier`, and `leftoversFromDay`. Returned `menu` objects also accept optional `couponSavings` and `actualReceiptTotal` client-side checkout fields validated by `WeeklyMenuSchema`.
 - At least one item in `bogoItems` must have `selected: true` (unless all 7 days are preserved); otherwise returns `400 Bad Request`.
 
 ### Response `200 OK`
@@ -181,6 +185,8 @@ Generates a 7-day dinner menu (`Monday`–`Sunday`) and categorized shopping lis
     "generator": "local",
     "summary": "Built a 7-night dinner menu for 4 using 18 Publix BOGO deals...",
     "estimatedBogoCount": 18,
+    "couponSavings": 4.5,
+    "actualReceiptTotal": 52,
     "days": [ "..." ],
     "shoppingList": {
       "bogo": [ "..." ],

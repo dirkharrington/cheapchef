@@ -324,18 +324,25 @@ function reconcileGeminiDay(
   };
 }
 
-function formatConstraints(preferences: MealPlanPreferences): string {
+function formatConstraints(preferences: MealPlanPreferences, bogoItems: BogoItem[] = []): string {
   const excluded = preferences.excludedIngredients ?? [];
   const fridgeItems = preferences.fridgeItems ?? [];
   const cookingMethods = preferences.cookingMethods ?? [];
   const nutritionGoals = preferences.nutritionGoals ?? [];
   const customTitles = (preferences.customRecipes ?? []).map((r) => r.title);
+  const mustUseSet = new Set(preferences.mustUseBogoIds ?? []);
+  const mustUseNames = bogoItems
+    .filter((item) => item.selected && mustUseSet.has(item.id))
+    .map((item) => item.name);
   const bogoRuleText =
     preferences.bogoRule === "half-price-singles"
       ? "Publix pricing rule: Non-FL Half-Off Singles (single units ring up 50% off, so prioritize variety without forcing 2nd-pack reuse)"
       : "Publix pricing rule: FL True BOGO (must buy 2 to get 2nd free, so favor reusing key BOGO items across 2 dinners)";
   return [
     bogoRuleText,
+    mustUseNames.length > 0
+      ? `MUST-USE ANCHOR BOGO DEALS (include each in at least 1 dinner): ${mustUseNames.join(", ")}`
+      : "",
     `Servings per dinner: ${preferences.servings}`,
     preferences.cookNights && preferences.cookNights < 7
       ? `Cook-once / eat-twice plan: Cook ${preferences.cookNights} nights to cover 7 nights (favor batch-friendly dinners on earlier cook nights like Monday, Wednesday, Thursday, Friday).`
@@ -432,7 +439,7 @@ export async function generateGeminiWeeklyMenu(input: {
   const ai = new GoogleGenAI({ apiKey });
 
   const selectedBogosText = formatSelectedBogos(input.bogoItems);
-  const constraints = formatConstraints(input.preferences);
+  const constraints = formatConstraints(input.preferences, input.bogoItems);
 
   if (preservedMap.size > 0) {
     const lockedContext = DAYS_OF_WEEK.filter((d) => preservedMap.has(d))
@@ -528,10 +535,20 @@ export async function generateGeminiWeeklyMenu(input: {
     });
   }
 
+  const freshExcludeBlock =
+    input.excludeTitles && input.excludeTitles.length > 0
+      ? [
+          "",
+          "Avoid repeating these meals from last week or prior plans:",
+          input.excludeTitles.map((t) => `- ${t}`).join("\n")
+        ].join("\n")
+      : "";
+
   const prompt = [
     "You are CheapChef, an expert budget meal planner specializing in Publix Buy-One-Get-One (BOGO) weekly circulars.",
     "Create a delicious, cohesive 7-day dinner menu (Monday through Sunday) built primarily around these Publix BOGO deals:",
     selectedBogosText,
+    freshExcludeBlock,
     "",
     "Planning rules:",
     constraints,
@@ -544,7 +561,9 @@ export async function generateGeminiWeeklyMenu(input: {
     "- Each day must include accurate prepMinutes, cookMinutes, totalMinutes, clear step-by-step instructions, and a concise chefTip about BOGO reuse.",
     "- Estimate ingredient costs in USD for the portion used in that meal: set regularCost (retail price before BOGO), bogoSavings (50% of regularCost when isBogo is true, 0 otherwise), finalCost (regularCost - bogoSavings, or 0 for pantry staples), and priceSource ('circular' if using a listed BOGO price, 'pantry' for pantry staples, or 'estimated' for typical Publix retail estimates).",
     "- Group the consolidated weekly shopping list cleanly into shoppingList.bogo (BOGO items used), shoppingList.filler (non-BOGO groceries to buy), and shoppingList.pantry (pantry staples to check)."
-  ].join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   const response = await ai.models.generateContent({
     model,

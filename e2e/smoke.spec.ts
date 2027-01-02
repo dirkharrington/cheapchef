@@ -182,4 +182,52 @@ test.describe("CheapChef Wave 4 E2E smoke", () => {
     const cls = await page.evaluate(() => (window as unknown as { __clsTotal: number }).__clsTotal);
     expect(cls).toBeLessThan(0.05);
   });
+
+  test("supports Must-Use BOGO star, Weekly Preset, Cookbook assign, Prep Guide checklist/fridge loop, and Checkout Coupons/Receipt", async ({
+    page
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /Try Sample Publix BOGOs/i }).click();
+
+    // Star first cooking BOGO deal as Must-Use
+    await page.locator(".bogo-star-btn").first().click();
+    await expect(page.getByRole("button", { name: /Must-Use \(1\)/i })).toBeVisible();
+
+    // Apply Busy Weeknight preset and verify Cook 5 menu builds
+    await page.getByRole("button", { name: "Busy Weeknight", exact: true }).click();
+    await page.getByRole("button", { name: /Build 5-Cook \+ 2-Leftover Menu/i }).click();
+    await expect(page.getByText(/Your 5-Cook \+ 2-Leftover Menu/i)).toBeVisible();
+
+    // Open Cookbook modal, search a Wave 6 beef dinner, and assign it to Sunday
+    await page.getByRole("button", { name: /^Cookbook$/i }).click();
+    await expect(page.getByRole("heading", { name: /Cookbook \(75 of 75\)/i })).toBeVisible();
+    await page.getByLabel("Search Cookbook recipes").fill("Beef & Broccoli");
+    await expect(page.locator(".cookbook-card")).toHaveCount(1);
+    await page.locator(".cookbook-card").first().locator('select[name="assignDay"]').selectOption("Sunday");
+    await page.locator(".cookbook-card").first().getByRole("button", { name: /Put on Sun/i }).click();
+    await expect(page.locator(".day-card").nth(6)).toContainText("Slow-Cooker Beef & Broccoli Bowls");
+
+    // Check off first task in Prep Guide and save a bonus 2nd pack to fridge if present
+    await page.getByRole("tab", { name: /Prep Guide/i }).click();
+    const firstPrepCheck = page.locator('input[name="prepTask"]').first();
+    if ((await firstPrepCheck.count()) > 0) {
+      await firstPrepCheck.check();
+      await expect(firstPrepCheck).toBeChecked();
+    }
+    const savePackBtn = page.getByRole("button", { name: /Save 2nd Pack/i }).first();
+    if ((await savePackBtn.count()) > 0) {
+      await savePackBtn.click();
+      await expect(page.getByRole("button", { name: /Saved in Fridge/i }).first()).toBeVisible();
+    }
+
+    // Enter Digital Coupons & Actual Receipt on Shopping List and verify in History
+    await page.getByRole("tab", { name: /Shopping List/i }).click();
+    await page.getByLabel(/Publix digital coupons savings/i).fill("4.50");
+    await expect(page.getByText(/Net est\.:/i)).toBeVisible();
+    await page.getByLabel(/Actual Publix receipt total/i).fill("52.00");
+
+    await page.getByRole("button", { name: /History/i }).click();
+    await expect(page.getByText(/Avg Actual Receipt/i)).toBeVisible();
+    await expect(page.getByText("Actual $52.00")).toBeVisible();
+  });
 });

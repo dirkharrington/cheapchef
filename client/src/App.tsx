@@ -7,29 +7,23 @@ import {
   type KeyboardEvent as ReactKeyboardEvent
 } from "react";
 import {
-  Archive,
-  BookOpen,
   CalendarDays,
   CalendarPlus,
   Check,
   Download,
   Flame,
-  History,
   Link2,
   Loader2,
   Lock,
-  Moon,
   PackageCheck,
   Printer,
   RefreshCw,
   RotateCcw,
+  Share2,
   ShoppingCart,
   Sparkles,
-  Sun,
   Undo2,
   Unlock,
-  Utensils,
-  WifiOff,
   X
 } from "lucide-react";
 import type {
@@ -38,14 +32,21 @@ import type {
   DayOfWeek,
   DayRecipe,
   MealPlanPreferences,
-  WeeklyMenu
+  WeeklyMenu,
+  WeeklyPreset
 } from "../../shared/types";
+import { countCatalogMatchesByBogo } from "../../server/services/bogoMatcher";
 import { classifyBogoItem, slugifyId } from "../../server/services/bogoParser";
-import { getSwapCandidatesForDay } from "../../server/services/localMenuService";
+import {
+  getCatalogExplorerEntries,
+  getSwapCandidatesForDay
+} from "../../server/services/localMenuService";
 import { AISLE_ORDER, pruneCheckedKeys } from "../../server/services/menuEditorService";
 import { summarizeWeeklyNutrition } from "../../server/services/nutritionService";
+import { extractFridgeNameFromBogo } from "../../server/services/prepGuideService";
 import { inferPublixBogoRuleFromZip } from "../../server/services/pricingService";
 import { fetchBogosByZip, fetchSampleBogos, getHealth, parsePastedBogos } from "./api";
+import { AppHeader } from "./components/AppHeader";
 import { BogoList } from "./components/BogoList";
 import { BogoLoader } from "./components/BogoLoader";
 import { FridgeMenuPrintSheet } from "./components/FridgeMenuPrintSheet";
@@ -66,6 +67,7 @@ import {
   type CheapChefProfileData
 } from "./utils/profileBackup";
 import { dayRecipeToCustomDraft, getRecipeNoteKey } from "./utils/recipeFork";
+import { applyWeeklyPreset, createCustomPreset, MAX_CUSTOM_PRESETS } from "./utils/weeklyPresets";
 
 const ShoppingList = lazy(() =>
   import("./components/ShoppingList").then((m) => ({ default: m.ShoppingList }))
@@ -84,6 +86,9 @@ const MenuHistoryModal = lazy(() =>
 );
 const MyRecipesModal = lazy(() =>
   import("./components/MyRecipesModal").then((m) => ({ default: m.MyRecipesModal }))
+);
+const CookbookModal = lazy(() =>
+  import("./components/CookbookModal").then((m) => ({ default: m.CookbookModal }))
 );
 const ProfileBackupModal = lazy(() =>
   import("./components/ProfileBackupModal").then((m) => ({ default: m.ProfileBackupModal }))
@@ -110,10 +115,14 @@ export function App() {
     setCustomRecipes,
     recipeNotes,
     setRecipeNotes,
+    savedPresets,
+    setSavedPresets,
     menu,
     setMenu,
     checkedKeys,
     setCheckedKeys,
+    prepChecks,
+    setPrepChecks,
     savedMenus,
     setSavedMenus
   } = usePersistentState();
@@ -121,6 +130,7 @@ export function App() {
   const [loadingBogos, setLoadingBogos] = useState(false);
   const [swapPickerDay, setSwapPickerDay] = useState<DayOfWeek | null>(null);
   const [showAllCatalogInPicker, setShowAllCatalogInPicker] = useState(false);
+  const [cookbookOpen, setCookbookOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [myRecipesOpen, setMyRecipesOpen] = useState(false);
   const [forkDraft, setForkDraft] = useState<Omit<CustomRecipe, "id"> | null>(null);
@@ -160,8 +170,10 @@ export function App() {
   const editing = useMenuEditing({
     menu,
     setMenu,
+    savedMenus,
     setSavedMenus,
     setCheckedKeys,
+    setPrepChecks,
     setPreferences,
     setBogoRulePinned,
     bogoItems,
@@ -297,6 +309,28 @@ export function App() {
     return menu.days.find((d) => d.day === swapPickerDay) ?? null;
   }, [menu, swapPickerDay]);
 
+  const matchCountsById = useMemo(
+    () => countCatalogMatchesByBogo(bogoItems, customRecipes),
+    [bogoItems, customRecipes]
+  );
+
+  const usedInMenuIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (!menu) return ids;
+    for (const day of menu.days) {
+      if (day.skipped) continue;
+      for (const ing of day.ingredients) {
+        if (ing.isBogo && ing.bogoItemId) ids.add(ing.bogoItemId);
+      }
+    }
+    return ids;
+  }, [menu]);
+
+  const cookbookEntries = useMemo(
+    () => (cookbookOpen ? getCatalogExplorerEntries(bogoItems, effectivePreferences) : []),
+    [cookbookOpen, bogoItems, effectivePreferences]
+  );
+
   const currentProfile = useMemo<CheapChefProfileData>(
     () => ({
       zipCode,
@@ -307,9 +341,21 @@ export function App() {
       savedMenus,
       activeMenu: menu,
       themeOverride,
-      recipeNotes
+      recipeNotes,
+      savedPresets
     }),
-    [zipCode, bogoRulePinned, preferences, aisleOrder, customRecipes, savedMenus, menu, themeOverride, recipeNotes]
+    [
+      zipCode,
+      bogoRulePinned,
+      preferences,
+      aisleOrder,
+      customRecipes,
+      savedMenus,
+      menu,
+      themeOverride,
+      recipeNotes,
+      savedPresets
+    ]
   );
 
   const handleFetchZip = async (zip: string, refresh = false, flyerId?: string) => {
@@ -445,6 +491,7 @@ export function App() {
     setAisleOrder(normalizeAisleOrder(merged.aisleOrder));
     setCustomRecipes(merged.customRecipes);
     setRecipeNotes(merged.recipeNotes ?? {});
+    setSavedPresets((merged.savedPresets ?? []).slice(0, MAX_CUSTOM_PRESETS));
     setSavedMenus(merged.savedMenus);
     setMenu(merged.activeMenu);
     if (merged.activeMenu) {
@@ -456,6 +503,77 @@ export function App() {
         ? "Merged profile backup into local data."
         : "Replaced local profile from backup."
     );
+  };
+
+  const handleToggleMustUse = (bogoId: string) => {
+    const target = bogoItems.find((item) => item.id === bogoId);
+    const currentIds = preferences.mustUseBogoIds ?? [];
+    const exists = currentIds.includes(bogoId);
+    const nextIds = exists
+      ? currentIds.filter((id) => id !== bogoId)
+      : [...currentIds, bogoId].slice(0, 20);
+    setPreferences((prev) => ({ ...prev, mustUseBogoIds: nextIds }));
+    if (!exists && target && !target.selected) {
+      setBogoItems((prev) =>
+        prev.map((item) => (item.id === bogoId ? { ...item, selected: true } : item))
+      );
+    }
+    if (target) {
+      announce(
+        exists
+          ? `Removed Must-Use star from ${target.name}.`
+          : `Starred ${target.name} as a Must-Use anchor deal.`
+      );
+    }
+  };
+
+  const handleSavePackToFridge = (bogoName: string) => {
+    const token = extractFridgeNameFromBogo(bogoName);
+    setPreferences((prev) => {
+      const existing = prev.fridgeItems ?? [];
+      if (existing.includes(token) || existing.length >= 25) return prev;
+      return { ...prev, fridgeItems: [...existing, token] };
+    });
+    announce(`Saved "${token}" to next week's Use Up (Fridge) list.`);
+  };
+
+  const handleApplyPreset = (preset: WeeklyPreset) => {
+    setPreferences((prev) => applyWeeklyPreset(prev, preset));
+    announce(`Applied "${preset.name}" weekly preset.`);
+  };
+
+  const handleSaveCustomPreset = (name: string) => {
+    const preset = createCustomPreset(name, preferences);
+    if (!preset) return;
+    setSavedPresets((prev) => [...prev, preset].slice(0, MAX_CUSTOM_PRESETS));
+    announce(`Saved custom preset "${preset.name}".`);
+  };
+
+  const handleDeleteCustomPreset = (id: string) => {
+    setSavedPresets((prev) => prev.filter((p) => p.id !== id));
+    announce("Deleted custom preset.");
+  };
+
+  const canWebShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+
+  const handleSharePlanNative = async () => {
+    if (!menu || !canWebShare) return;
+    try {
+      const hash = await encodeMenuToShareHash(menu);
+      const url = `${window.location.origin}${window.location.pathname}${hash}`;
+      const lines = menu.days.map((d) =>
+        d.skipped
+          ? `${d.day.slice(0, 3)}: ${d.leftoversFromDay ? `Leftovers (${d.leftoversFromDay.slice(0, 3)})` : d.skipReason ?? "Skipped"}`
+          : `${d.day.slice(0, 3)}: ${d.title}`
+      );
+      await navigator.share({
+        title: `CheapChef Weekly Menu (${menu.validRange ?? "This Week"})`,
+        text: `${lines.join("\n")}\nEst. total: $${menu.costSummary.totalEstimatedCost.toFixed(2)}`,
+        url
+      });
+    } catch {
+      // User dismissed share sheet
+    }
   };
 
   const handleToggleFavorite = (recipeId: string, title: string) => {
@@ -558,68 +676,24 @@ export function App() {
           {statusAnnouncement}
         </p>
 
-        <header className="hero-header no-print">
-          <div className="brand">
-            <div className="brand-mark" aria-hidden="true">
-              <Utensils size={24} />
-            </div>
-            <div>
-              <h1>CheapChef</h1>
-              <p>Turn this week&apos;s Publix BOGO deals into 7 easy dinners &amp; one smart grocery list.</p>
-            </div>
-          </div>
-          <div className="header-status">
-            {!isOnline && (
-              <span className="badge badge-accent" role="status">
-                <WifiOff size={13} />
-                Offline (saved data ready)
-              </span>
-            )}
-            {bogoItems.length > 0 && (
-              <span className="badge badge-green">
-                {selectedBogoCount} BOGO ingredients active
-              </span>
-            )}
-            {menu && (
-              <span className="badge">
-                <Sparkles size={13} />
-                {menu.generator === "gemini" ? `Gemini (${menu.modelUsed})` : "Local Matcher"}
-              </span>
-            )}
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => {
-                setForkDraft(null);
-                setMyRecipesOpen(true);
-              }}
-            >
-              <BookOpen size={14} />
-              My Recipes{customRecipes.length > 0 ? ` (${customRecipes.length})` : ""}
-            </button>
-            <button type="button" className="btn btn-sm" onClick={() => setHistoryOpen(true)}>
-              <History size={14} />
-              History{savedMenus.length > 0 ? ` (${savedMenus.length})` : ""}
-            </button>
-            <button type="button" className="btn btn-sm" onClick={() => setBackupOpen(true)}>
-              <Archive size={14} />
-              Backup
-            </button>
-            <button
-              type="button"
-              className="icon-btn theme-toggle-btn"
-              onClick={handleToggleTheme}
-              aria-label={effectiveTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              title={
-                themeOverride === null
-                  ? `Following system (${effectiveTheme}) — click to switch to ${effectiveTheme === "dark" ? "light" : "dark"} mode`
-                  : `Pinned to ${themeOverride} mode — click to switch`
-              }
-            >
-              {effectiveTheme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-            </button>
-          </div>
-        </header>
+        <AppHeader
+          isOnline={isOnline}
+          hasBogos={bogoItems.length > 0}
+          selectedBogoCount={selectedBogoCount}
+          menu={menu}
+          customRecipesCount={customRecipes.length}
+          savedMenusCount={savedMenus.length}
+          effectiveTheme={effectiveTheme}
+          themeOverride={themeOverride}
+          onOpenCookbook={() => setCookbookOpen(true)}
+          onOpenMyRecipes={() => {
+            setForkDraft(null);
+            setMyRecipesOpen(true);
+          }}
+          onOpenHistory={() => setHistoryOpen(true)}
+          onOpenBackup={() => setBackupOpen(true)}
+          onToggleTheme={handleToggleTheme}
+        />
 
         <main className="stack">
           {sharedMenuPreview && (
@@ -658,11 +732,15 @@ export function App() {
 
           <BogoList
             items={bogoItems}
+            mustUseIds={preferences.mustUseBogoIds ?? []}
+            matchCountsById={matchCountsById}
+            usedInMenuIds={usedInMenuIds}
             onToggleItem={(id) =>
               setBogoItems((prev) =>
                 prev.map((item) => (item.id === id ? { ...item, selected: !item.selected } : item))
               )
             }
+            onToggleMustUse={handleToggleMustUse}
             onSelectCookingOnly={() =>
               setBogoItems((prev) =>
                 prev.map((item) => ({ ...item, selected: item.isCookingIngredient }))
@@ -683,7 +761,12 @@ export function App() {
               mode={mode}
               generating={editing.generatingMenu}
               hasMenuEdits={hasMenuEdits}
+              hasLastWeekHistory={savedMenus.length > 0}
               defaultPantryStaples={DEFAULT_PANTRY_STAPLES}
+              savedPresets={savedPresets}
+              onApplyPreset={handleApplyPreset}
+              onSaveCustomPreset={handleSaveCustomPreset}
+              onDeleteCustomPreset={handleDeleteCustomPreset}
               onChangePreferences={setPreferences}
               onChangeBogoRule={editing.handleChangeBogoRule}
               onChangeMode={setMode}
@@ -899,6 +982,17 @@ export function App() {
                       {linkCopied ? <Check size={14} /> : <Link2 size={14} />}
                       {linkCopied ? "Link Copied!" : "Share Link"}
                     </button>
+                    {canWebShare && (
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={handleSharePlanNative}
+                        title="Share this weekly menu via your device share sheet"
+                      >
+                        <Share2 size={14} />
+                        Share Plan
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="btn btn-sm"
@@ -968,9 +1062,19 @@ export function App() {
                       onAddCustomItem={editing.handleAddCustomItem}
                       onRemoveCustomItem={editing.handleRemoveCustomItem}
                       onAddNonDinnerBogos={editing.handleAddNonDinnerBogos}
+                      onUpdateCheckoutMetrics={editing.handleUpdateCheckoutMetrics}
                     />
                   ) : (
-                    <PrepGuide menu={menu} />
+                    <PrepGuide
+                      menu={menu}
+                      prepChecks={prepChecks}
+                      fridgeItems={preferences.fridgeItems ?? []}
+                      onTogglePrepCheck={(id) =>
+                        setPrepChecks((prev) => ({ ...prev, [id]: !prev[id] }))
+                      }
+                      onClearPrepChecks={() => setPrepChecks({})}
+                      onSavePackToFridge={handleSavePackToFridge}
+                    />
                   )}
                 </Suspense>
               </div>
@@ -1077,6 +1181,34 @@ export function App() {
           />
         )}
 
+        {cookbookOpen && (
+          <CookbookModal
+            open={cookbookOpen}
+            entries={cookbookEntries}
+            hasActiveMenu={Boolean(menu)}
+            favoriteRecipeIds={favoriteRecipeIds}
+            hiddenRecipeIds={hiddenRecipeIds}
+            recipeNotes={recipeNotes}
+            onToggleFavorite={handleToggleFavorite}
+            onToggleHidden={handleToggleHidden}
+            onViewRecipe={(preview) => {
+              setCookbookOpen(false);
+              setSelectedRecipe(preview);
+            }}
+            onAssignToDay={(recipeId, day) => {
+              editing.handleAssignCatalogRecipeToDay(recipeId, day);
+              setCookbookOpen(false);
+              setActiveView("menu");
+            }}
+            onOpenMyRecipes={() => {
+              setCookbookOpen(false);
+              setForkDraft(null);
+              setMyRecipesOpen(true);
+            }}
+            onClose={() => setCookbookOpen(false)}
+          />
+        )}
+
         {historyOpen && (
           <MenuHistoryModal
             open={historyOpen}
@@ -1088,6 +1220,7 @@ export function App() {
               setSavedMenus((prev) => prev.filter((m) => m.id !== id));
               announce("Deleted saved menu from history.");
             }}
+            onUpdateReceipt={editing.handleUpdateHistoryReceipt}
             onClose={() => setHistoryOpen(false)}
           />
         )}

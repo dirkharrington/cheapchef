@@ -3,7 +3,8 @@ import type {
   CustomRecipe,
   MealPlanPreferences,
   ShoppingAisle,
-  WeeklyMenu
+  WeeklyMenu,
+  WeeklyPreset
 } from "../../../shared/types";
 import type { ThemeOverride } from "./theme";
 
@@ -17,6 +18,7 @@ export interface CheapChefProfileData {
   activeMenu: WeeklyMenu | null;
   themeOverride: ThemeOverride;
   recipeNotes?: Record<string, string>;
+  savedPresets?: WeeklyPreset[];
 }
 
 export interface CheapChefProfileBackup {
@@ -34,6 +36,7 @@ export interface ProfileBackupSummary {
   fridgeCount: number;
   favoritesCount: number;
   notesCount: number;
+  presetsCount: number;
   hasActiveMenu: boolean;
   zipCode?: string;
 }
@@ -60,7 +63,8 @@ export function buildProfileBackup(state: CheapChefProfileData): CheapChefProfil
       savedMenus: state.savedMenus.slice(0, 20),
       activeMenu: state.activeMenu,
       themeOverride: state.themeOverride,
-      recipeNotes: cleanedNotes
+      recipeNotes: cleanedNotes,
+      savedPresets: (state.savedPresets ?? []).slice(0, 5)
     }
   };
 }
@@ -91,6 +95,7 @@ export function summarizeProfileBackup(backup: CheapChefProfileBackup): ProfileB
     fridgeCount: d.preferences?.fridgeItems?.length ?? 0,
     favoritesCount: d.preferences?.favoriteRecipeIds?.length ?? 0,
     notesCount: Object.keys(d.recipeNotes ?? {}).length,
+    presetsCount: d.savedPresets?.length ?? 0,
     hasActiveMenu: Boolean(d.activeMenu),
     zipCode: d.zipCode
   };
@@ -160,6 +165,8 @@ export function mergeProfileBackup(
         cookingMethods: d.preferences?.cookingMethods ?? [],
         cookNights: d.preferences?.cookNights ?? 7,
         nutritionGoals: d.preferences?.nutritionGoals ?? [],
+        mustUseBogoIds: d.preferences?.mustUseBogoIds ?? [],
+        avoidLastWeekRepeats: d.preferences?.avoidLastWeekRepeats ?? false,
         excludedIngredients: d.preferences?.excludedIngredients ?? [],
         weeklyBudget: d.preferences?.weeklyBudget,
         favoriteRecipeIds: d.preferences?.favoriteRecipeIds ?? [],
@@ -171,7 +178,8 @@ export function mergeProfileBackup(
       savedMenus: (d.savedMenus ?? []).slice(0, 20),
       activeMenu: d.activeMenu !== undefined ? d.activeMenu : current.activeMenu,
       themeOverride: d.themeOverride !== undefined ? d.themeOverride : current.themeOverride,
-      recipeNotes: capNotes(d.recipeNotes ?? {})
+      recipeNotes: capNotes(d.recipeNotes ?? {}),
+      savedPresets: (d.savedPresets ?? []).slice(0, 5)
     };
   }
 
@@ -179,6 +187,10 @@ export function mergeProfileBackup(
   const recipeMap = new Map<string, CustomRecipe>();
   for (const r of current.customRecipes) recipeMap.set(r.id, r);
   for (const r of d.customRecipes ?? []) recipeMap.set(r.id, r);
+
+  const presetMap = new Map<string, WeeklyPreset>();
+  for (const p of current.savedPresets ?? []) presetMap.set(p.id, p);
+  for (const p of d.savedPresets ?? []) presetMap.set(p.id, p);
 
   const menuMap = new Map<string, WeeklyMenu>();
   for (const m of d.savedMenus ?? []) menuMap.set(m.id, m);
@@ -195,6 +207,12 @@ export function mergeProfileBackup(
     preferences: {
       ...current.preferences,
       cookNights: current.preferences.cookNights ?? d.preferences?.cookNights ?? 7,
+      avoidLastWeekRepeats:
+        current.preferences.avoidLastWeekRepeats ?? d.preferences?.avoidLastWeekRepeats ?? false,
+      mustUseBogoIds: dedupeStrings(
+        current.preferences.mustUseBogoIds,
+        d.preferences?.mustUseBogoIds
+      ).slice(0, 20),
       pantryStaples: dedupeStrings(current.preferences.pantryStaples, d.preferences?.pantryStaples),
       fridgeItems: dedupeStrings(current.preferences.fridgeItems, d.preferences?.fridgeItems).slice(0, 25),
       excludedIngredients: dedupeStrings(
@@ -221,6 +239,7 @@ export function mergeProfileBackup(
     savedMenus: mergedMenus,
     activeMenu: current.activeMenu ?? d.activeMenu ?? null,
     themeOverride: current.themeOverride ?? d.themeOverride ?? null,
-    recipeNotes: capNotes({ ...(current.recipeNotes ?? {}), ...(d.recipeNotes ?? {}) })
+    recipeNotes: capNotes({ ...(current.recipeNotes ?? {}), ...(d.recipeNotes ?? {}) }),
+    savedPresets: Array.from(presetMap.values()).slice(0, 5)
   };
 }

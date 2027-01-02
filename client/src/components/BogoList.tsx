@@ -1,10 +1,14 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { ChevronDown, ChevronUp, Pencil, Plus, Search, Tag } from "lucide-react";
+import { ChevronDown, ChevronUp, Pencil, Plus, Search, Star, Tag } from "lucide-react";
 import type { BogoCategory, BogoItem } from "../../../shared/types";
 
 interface BogoListProps {
   items: BogoItem[];
+  mustUseIds?: string[];
+  matchCountsById?: Record<string, number>;
+  usedInMenuIds?: Set<string>;
   onToggleItem: (id: string) => void;
+  onToggleMustUse?: (id: string) => void;
   onSelectCookingOnly: () => void;
   onClearSelection: () => void;
   onAddCustomBogo: (name: string, price: number | null) => void;
@@ -27,7 +31,11 @@ const CATEGORY_LABELS: Record<"all" | BogoCategory, string> = {
 
 export function BogoList({
   items,
+  mustUseIds = [],
+  matchCountsById = {},
+  usedInMenuIds,
   onToggleItem,
+  onToggleMustUse,
   onSelectCookingOnly,
   onClearSelection,
   onAddCustomBogo,
@@ -35,6 +43,7 @@ export function BogoList({
 }: BogoListProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [cookingOnly, setCookingOnly] = useState(true);
+  const [mustUseOnly, setMustUseOnly] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<"all" | BogoCategory>("all");
   const [query, setQuery] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
@@ -42,6 +51,12 @@ export function BogoList({
   const [newPrice, setNewPrice] = useState("");
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
   const [priceDraft, setPriceDraft] = useState("");
+
+  const mustUseSet = useMemo(() => new Set(mustUseIds), [mustUseIds]);
+  const activeMustUseCount = useMemo(
+    () => items.filter((item) => mustUseSet.has(item.id)).length,
+    [items, mustUseSet]
+  );
 
   const selectedCount = useMemo(
     () => items.filter((item) => item.selected).length,
@@ -62,13 +77,14 @@ export function BogoList({
     const q = query.trim().toLowerCase();
     return items.filter((item) => {
       if (cookingOnly && !item.isCookingIngredient) return false;
+      if (mustUseOnly && !mustUseSet.has(item.id)) return false;
       if (categoryFilter !== "all" && item.category !== categoryFilter) return false;
       if (q && !`${item.name} ${item.description ?? ""}`.toLowerCase().includes(q)) {
         return false;
       }
       return true;
     });
-  }, [items, cookingOnly, categoryFilter, query]);
+  }, [items, cookingOnly, mustUseOnly, mustUseSet, categoryFilter, query]);
 
   if (items.length === 0) return null;
 
@@ -108,7 +124,7 @@ export function BogoList({
           <div>
             <h2>Pick Your BOGO Ingredients</h2>
             <div style={{ fontSize: "0.86rem", color: "var(--text-muted)" }}>
-              {selectedCount} of {items.length} deals selected · Click any price to override shelf price
+              {selectedCount} of {items.length} deals selected · Star deals to prioritize them · Click any price to override
             </div>
           </div>
         </div>
@@ -149,6 +165,17 @@ export function BogoList({
               >
                 {cookingOnly ? "Cooking Ingredients Only" : "Showing All Deals"}
               </button>
+              {(activeMustUseCount > 0 || mustUseOnly) && (
+                <button
+                  type="button"
+                  className={`chip-btn ${mustUseOnly ? "active" : ""}`}
+                  aria-pressed={mustUseOnly}
+                  onClick={() => setMustUseOnly((prev) => !prev)}
+                >
+                  <Star size={12} fill={mustUseOnly ? "currentColor" : "none"} />
+                  Must-Use ({activeMustUseCount})
+                </button>
+              )}
             </div>
 
             <div className="bogo-filters">
@@ -231,13 +258,18 @@ export function BogoList({
             <div className="bogo-grid">
               {filteredItems.map((item) => {
                 const isEditingPrice = editingPriceId === item.id;
+                const isMustUse = mustUseSet.has(item.id);
+                const matchCount = matchCountsById[item.id] ?? 0;
+                const inMenu = usedInMenuIds?.has(item.id) ?? false;
+
                 return (
                   <div
                     key={item.id}
-                    className={`bogo-card ${item.selected ? "selected" : ""}`}
+                    className={`bogo-card ${item.selected ? "selected" : ""} ${isMustUse ? "must-use" : ""}`}
                   >
                     <input
                       type="checkbox"
+                      name="bogoSelected"
                       checked={item.selected}
                       onChange={() => onToggleItem(item.id)}
                       aria-label={`Select ${item.name}`}
@@ -251,13 +283,35 @@ export function BogoList({
                       />
                     )}
                     <div className="bogo-meta">
-                      <button
-                        type="button"
-                        className="bogo-name-btn"
-                        onClick={() => onToggleItem(item.id)}
-                      >
-                        {item.name}
-                      </button>
+                      <div className="bogo-name-row">
+                        <button
+                          type="button"
+                          className="bogo-name-btn"
+                          onClick={() => onToggleItem(item.id)}
+                        >
+                          {item.name}
+                        </button>
+                        {item.isCookingIngredient && onToggleMustUse && (
+                          <button
+                            type="button"
+                            className={`bogo-star-btn ${isMustUse ? "active" : ""}`}
+                            aria-pressed={isMustUse}
+                            aria-label={
+                              isMustUse
+                                ? `Remove Must-Use star from ${item.name}`
+                                : `Star ${item.name} as Must-Use deal`
+                            }
+                            title={
+                              isMustUse
+                                ? "Must-Use active — click to remove"
+                                : "Star to anchor this week's menu with this deal"
+                            }
+                            onClick={() => onToggleMustUse(item.id)}
+                          >
+                            <Star size={14} fill={isMustUse ? "currentColor" : "none"} />
+                          </button>
+                        )}
+                      </div>
                       <div className="bogo-sub">
                         {isEditingPrice ? (
                           <input
@@ -301,6 +355,12 @@ export function BogoList({
                           </button>
                         )}
                         <span className="bogo-tag">{item.category}</span>
+                        {inMenu && <span className="bogo-match-pill in-menu">In Menu</span>}
+                        {item.isCookingIngredient && matchCount > 0 && (
+                          <span className="bogo-match-pill">
+                            {matchCount} {matchCount === 1 ? "dinner" : "dinners"}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>

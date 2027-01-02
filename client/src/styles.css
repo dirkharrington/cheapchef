@@ -3178,3 +3178,395 @@ dialog.insights-dialog {
     color: #333;
   }
 }
+
+/* Wave 6: Must-Use BOGO Stars, Live Counts & Match Badges */
+.bogo-card.must-use {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.bogo-name-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.bogo-star-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+}
+
+.bogo-star-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.bogo-star-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.bogo-match-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.bogo-match-pill.in-menu {
+  background: var(--green-soft);
+  color: var(--green-dark);
+  border-color: var(--green-border);
+}
+
+/* Wave 6: Weekly Presets Strip */
+.preset-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.preset-pill-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.preset-del-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+}
+
+.preset-del-btn:hover {
+  border-color: var(--error-border);
+  color: var(--error-text);
+}
+
+/* Wave 6: Step 3 Native <details> Progressive Disclosure */
+.pref-disclosure {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+  padding: 10px 12px;
+}
+
+.pref-disclosure-summary {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.pref-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.pref-disclosure-summary::before {
+  content: "";
+  inline-size: 0.95rem;
+  block-size: 0.95rem;
+  flex-shrink: 0;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat center / contain;
+  rotate: -90deg;
+}
+
+.pref-disclosure[open] > .pref-disclosure-summary::before {
+  rotate: 0deg;
+}
+
+.pref-disclosure::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+
+.pref-disclosure:not([open])::details-content {
+  block-size: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pref-disclosure-summary::before {
+    transition: rotate 0.2s ease;
+  }
+
+  .pref-disclosure::details-content {
+    transition: block-size, content-visibility, display;
+    transition-duration: 0.24s;
+    transition-timing-function: ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+}
+
+.pref-summary-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.pref-disclosure-body {
+  padding-top: 8px;
+  margin-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.inline-check-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: var(--text);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+/* Wave 6: Interactive Cookbook Explorer Modal */
+dialog.cookbook-dialog {
+  width: min(920px, calc(100vw - 24px));
+  max-height: min(88vh, 880px);
+}
+
+.cookbook-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 10px;
+}
+
+.cookbook-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.cookbook-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 12px;
+}
+
+.cookbook-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.cookbook-card.is-hidden-recipe {
+  opacity: 0.68;
+}
+
+.cookbook-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cookbook-card-title {
+  font-size: 1rem;
+  line-height: 1.25;
+  margin: 0 0 6px;
+}
+
+.cookbook-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.cookbook-icon-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.cookbook-card-summary {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.cookbook-bogo-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.cookbook-card-actions {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.cookbook-assign-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.cookbook-assign-group .input-compact {
+  width: auto;
+  min-width: 68px;
+}
+
+.cookbook-assign-group .btn,
+.cookbook-card-actions > .btn {
+  white-space: nowrap;
+}
+
+/* Wave 6: Interactive Prep Guide Checklists */
+.prep-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+
+.prep-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.prep-check-row input[type="checkbox"] {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--green);
+}
+
+.prep-item.is-done {
+  opacity: 0.72;
+}
+
+.prep-task-done {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+/* Wave 6: Checkout & Coupons Bar + Actual Receipt Chart Marker */
+.checkout-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.checkout-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.checkout-bar .checkout-input {
+  width: 92px;
+}
+
+.legend-dot.actual::before {
+  background: var(--info-text);
+  border-radius: 50%;
+}
+
+.chart-actual-marker {
+  fill: var(--info-text);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+
+.actual-receipt-pill {
+  background: var(--info-bg);
+  color: var(--info-text);
+  border-color: var(--info-border);
+}
+
+@media (max-width: 560px) {
+  .pref-summary-pills {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .cookbook-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .checkout-bar {
+    gap: 8px;
+  }
+}
+
+@media (forced-colors: active) {
+  .bogo-card.must-use,
+  .pref-disclosure,
+  .cookbook-card,
+  .checkout-bar,
+  .bogo-match-pill {
+    border: 1px solid ButtonText;
+  }
+
+  .bogo-star-btn.active {
+    border: 2px solid Highlight;
+  }
+}
+

@@ -12,6 +12,7 @@ import {
   Loader2,
   PackageCheck,
   Printer,
+  Receipt,
   RotateCcw,
   Share2,
   ShoppingBag,
@@ -51,6 +52,7 @@ interface ShoppingListProps {
   onAddCustomItem: (item: Omit<CustomShoppingItem, "id">) => void;
   onRemoveCustomItem: (id: string) => void;
   onAddNonDinnerBogos: (items: BogoItem[]) => void;
+  onUpdateCheckoutMetrics?: (couponSavings?: number, actualReceiptTotal?: number) => void;
 }
 
 interface ExportBannerState {
@@ -95,7 +97,8 @@ export function ShoppingList({
   onMarkAsPantry,
   onAddCustomItem,
   onRemoveCustomItem,
-  onAddNonDinnerBogos
+  onAddNonDinnerBogos,
+  onUpdateCheckoutMetrics
 }: ShoppingListProps) {
   const [copied, setCopied] = useState(false);
   const [uncheckedOnly, setUncheckedOnly] = useState(false);
@@ -457,6 +460,76 @@ export function ShoppingList({
             )}
           </div>
         </div>
+
+        {onUpdateCheckoutMetrics && (() => {
+          const couponVal = menu.couponSavings;
+          const actualVal = menu.actualReceiptTotal;
+          const netEst = Math.max(0, costStats.grandTotal - (couponVal ?? 0));
+          const diff =
+            typeof actualVal === "number" ? Number((actualVal - netEst).toFixed(2)) : null;
+
+          const parseOptionalAmount = (raw: string): number | undefined => {
+            const trimmed = raw.trim();
+            if (!trimmed) return undefined;
+            const num = Number(trimmed);
+            if (!Number.isFinite(num) || num < 0 || num > 2000) return undefined;
+            return Number(num.toFixed(2));
+          };
+
+          return (
+            <div className="checkout-bar no-print" role="region" aria-label="Publix checkout and coupons">
+              <label className="checkout-field">
+                <span>
+                  <Receipt size={13} style={{ verticalAlign: "-2px", marginRight: 4 }} />
+                  Digital Coupons ($)
+                </span>
+                <input
+                  type="number"
+                  name="couponSavings"
+                  min="0"
+                  max="500"
+                  step="0.25"
+                  className="input input-compact checkout-input"
+                  placeholder="0.00"
+                  aria-label="Publix digital coupons savings in dollars"
+                  value={couponVal ?? ""}
+                  onChange={(e) =>
+                    onUpdateCheckoutMetrics(parseOptionalAmount(e.target.value), actualVal)
+                  }
+                />
+              </label>
+              <label className="checkout-field">
+                <span>Actual Receipt ($)</span>
+                <input
+                  type="number"
+                  name="actualReceiptTotal"
+                  min="0"
+                  max="2000"
+                  step="0.01"
+                  className="input input-compact checkout-input"
+                  placeholder="0.00"
+                  aria-label="Actual Publix receipt total in dollars"
+                  value={actualVal ?? ""}
+                  onChange={(e) =>
+                    onUpdateCheckoutMetrics(couponVal, parseOptionalAmount(e.target.value))
+                  }
+                />
+              </label>
+              {(couponVal ?? 0) > 0 && (
+                <span className="badge badge-green">
+                  Net est.: <strong>{formatMoney(netEst)}</strong>
+                </span>
+              )}
+              {diff !== null && (
+                <span className={`badge ${diff <= 0 ? "badge-green" : "badge-accent"}`}>
+                  {diff <= 0
+                    ? `${formatMoney(Math.abs(diff))} under est.`
+                    : `${formatMoney(diff)} over est.`}
+                </span>
+              )}
+            </div>
+          );
+        })()}
 
         {shopMode && (
           <div className="shop-mode-bar" role="region" aria-label="In-store Shop Mode controls">

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef } from "react";
-import { Download, History, Trash2, TrendingDown, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Download, History, Receipt, Trash2, TrendingDown, X } from "lucide-react";
 import type { WeeklyMenu } from "../../../shared/types";
 import { computeHistoryInsights, downloadHistoryCsv } from "../utils/historyInsights";
 
@@ -10,6 +10,7 @@ interface MenuHistoryModalProps {
   weeklyBudget?: number;
   onLoad: (menu: WeeklyMenu) => void;
   onDelete: (id: string) => void;
+  onUpdateReceipt?: (menuId: string, actualReceiptTotal?: number) => void;
   onClose: () => void;
 }
 
@@ -35,9 +36,12 @@ export function MenuHistoryModal({
   weeklyBudget,
   onLoad,
   onDelete,
+  onUpdateReceipt,
   onClose
 }: MenuHistoryModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [editingReceiptId, setEditingReceiptId] = useState<string | null>(null);
+  const [receiptDraft, setReceiptDraft] = useState("");
 
   const insights = useMemo(
     () => computeHistoryInsights(history, weeklyBudget),
@@ -88,10 +92,25 @@ export function MenuHistoryModal({
     };
   }, []);
 
+  const commitReceipt = (menuId: string) => {
+    if (!onUpdateReceipt) return;
+    const trimmed = receiptDraft.trim();
+    if (!trimmed) {
+      onUpdateReceipt(menuId, undefined);
+    } else {
+      const parsed = Number(trimmed);
+      if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 2000) {
+        onUpdateReceipt(menuId, Number(parsed.toFixed(2)));
+      }
+    }
+    setEditingReceiptId(null);
+  };
+
   const chartSeries = insights.chronologicalSeries;
+  const hasActualPoints = chartSeries.some((pt) => typeof pt.actualSpend === "number");
   const maxChartValue = Math.max(
     weeklyBudget ?? 0,
-    ...chartSeries.map((pt) => Math.max(pt.spend, pt.savings)),
+    ...chartSeries.map((pt) => Math.max(pt.spend, pt.savings, pt.actualSpend ?? 0)),
     20
   );
   const svgWidth = 520;
@@ -127,7 +146,7 @@ export function MenuHistoryModal({
               Menu History ({history.length})
             </h1>
             <p className="swap-current-subtitle">
-              Tracks your last 20 weekly menus, cumulative Publix BOGO savings, and spend trends locally.
+              Tracks your last 20 weekly menus, cumulative Publix BOGO &amp; coupon savings, and actual receipt totals.
             </p>
           </div>
           <div style={{ display: "flex", gap: 6, alignItems: "flex-start", flexShrink: 0 }}>
@@ -165,20 +184,29 @@ export function MenuHistoryModal({
               <div className="insights-kpi-card">
                 <span className="modal-cost-label">Lifetime BOGO Savings</span>
                 <strong className="insights-kpi-val savings">
-                  {formatMoney(insights.totalBogoSavings)}
+                  {formatMoney(insights.totalCombinedSavings)}
                 </strong>
                 <span className="check-detail">
                   {insights.savingsPercent}% off regular across {insights.weekCount}{" "}
                   {insights.weekCount === 1 ? "wk" : "wks"}
+                  {insights.totalCouponSavings > 0
+                    ? ` (+${formatMoney(insights.totalCouponSavings)} coupons)`
+                    : ""}
                 </span>
               </div>
               <div className="insights-kpi-card">
-                <span className="modal-cost-label">Avg Weekly Spend</span>
+                <span className="modal-cost-label">
+                  {insights.actualLoggedCount > 0 ? "Avg Actual Receipt" : "Avg Weekly Spend"}
+                </span>
                 <strong className="insights-kpi-val">
-                  {formatMoney(insights.avgWeeklySpend)}
+                  {insights.actualLoggedCount > 0 && insights.avgActualSpend !== undefined
+                    ? formatMoney(insights.avgActualSpend)
+                    : formatMoney(insights.avgWeeklySpend)}
                 </strong>
                 <span className="check-detail">
-                  Total {formatMoney(insights.totalEstimatedSpend)}
+                  {insights.actualLoggedCount > 0 && insights.actualVsEstDelta !== undefined
+                    ? `${insights.actualVsEstDelta <= 0 ? formatMoney(Math.abs(insights.actualVsEstDelta)) + " under" : formatMoney(insights.actualVsEstDelta) + " over"} est. (${insights.actualLoggedCount} logged)`
+                    : `Total ${formatMoney(insights.totalEstimatedSpend)}`}
                 </span>
               </div>
               <div className="insights-kpi-card">
@@ -219,6 +247,7 @@ export function MenuHistoryModal({
                   <div className="insights-legend">
                     <span className="legend-dot spend">Spend</span>
                     <span className="legend-dot savings">Savings</span>
+                    {hasActualPoints && <span className="legend-dot actual">Actual</span>}
                     {budgetY !== null && <span className="legend-dot budget">Budget</span>}
                   </div>
                 </div>
@@ -272,11 +301,16 @@ export function MenuHistoryModal({
                     const spendH = Math.max(2, (pt.spend / maxChartValue) * plotH);
                     const saveH = Math.max(2, (pt.savings / maxChartValue) * plotH);
                     const cx = padLeft + idx * slotW + slotW / 2;
+                    const spendBarX = groupX + (slotW * 0.68 - pairW) / 2;
+                    const actualY =
+                      typeof pt.actualSpend === "number"
+                        ? padTop + plotH - Math.max(0, (pt.actualSpend / maxChartValue) * plotH)
+                        : null;
 
                     return (
                       <g key={pt.id}>
                         <rect
-                          x={groupX + (slotW * 0.68 - pairW) / 2}
+                          x={spendBarX}
                           y={padTop + plotH - spendH}
                           width={barW}
                           height={spendH}
@@ -286,7 +320,7 @@ export function MenuHistoryModal({
                           <title>{`${pt.label}: $${pt.spend.toFixed(2)} est. spend`}</title>
                         </rect>
                         <rect
-                          x={groupX + (slotW * 0.68 - pairW) / 2 + barW + 3}
+                          x={spendBarX + barW + 3}
                           y={padTop + plotH - saveH}
                           width={barW}
                           height={saveH}
@@ -295,6 +329,16 @@ export function MenuHistoryModal({
                         >
                           <title>{`${pt.label}: $${pt.savings.toFixed(2)} BOGO savings`}</title>
                         </rect>
+                        {actualY !== null && (
+                          <circle
+                            cx={spendBarX + barW / 2}
+                            cy={actualY}
+                            r={4.2}
+                            className="chart-actual-marker"
+                          >
+                            <title>{`${pt.label}: $${pt.actualSpend!.toFixed(2)} actual receipt`}</title>
+                          </circle>
+                        )}
                         <text
                           x={cx}
                           y={svgHeight - 8}
@@ -327,6 +371,7 @@ export function MenuHistoryModal({
               {history.map((item) => {
                 const activeCount = item.days.filter((d) => !d.skipped).length;
                 const isCurrent = item.id === currentMenuId;
+                const isEditingReceipt = editingReceiptId === item.id;
                 return (
                   <article
                     key={item.id}
@@ -348,6 +393,16 @@ export function MenuHistoryModal({
                         <span className="bogo-tag deal">
                           {formatMoney(item.costSummary.totalEstimatedCost)} est.
                         </span>
+                        {typeof item.actualReceiptTotal === "number" && (
+                          <span className="bogo-tag actual-receipt-pill">
+                            Actual {formatMoney(item.actualReceiptTotal)}
+                          </span>
+                        )}
+                        {typeof item.couponSavings === "number" && item.couponSavings > 0 && (
+                          <span className="bogo-tag">
+                            −{formatMoney(item.couponSavings)} coupons
+                          </span>
+                        )}
                         <span className="bogo-tag">
                           Save {formatMoney(item.costSummary.totalBogoSavings)}
                         </span>
@@ -363,7 +418,51 @@ export function MenuHistoryModal({
                           .join(", ")}
                         {activeCount > 2 ? "…" : ""}
                       </span>
-                      <div style={{ display: "flex", gap: 6 }}>
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                        {onUpdateReceipt &&
+                          (isEditingReceipt ? (
+                            <form
+                              className="inline-tag-form"
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                commitReceipt(item.id);
+                              }}
+                            >
+                              <input
+                                type="number"
+                                name="historyReceiptTotal"
+                                step="0.01"
+                                min="0"
+                                max="2000"
+                                className="input input-compact"
+                                style={{ width: 92 }}
+                                placeholder="Receipt $"
+                                value={receiptDraft}
+                                autoFocus
+                                aria-label={`Actual receipt total for ${item.validRange ?? "saved week"}`}
+                                onChange={(e) => setReceiptDraft(e.target.value)}
+                              />
+                              <button type="submit" className="btn btn-sm btn-primary">
+                                Save
+                              </button>
+                            </form>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              onClick={() => {
+                                setEditingReceiptId(item.id);
+                                setReceiptDraft(
+                                  typeof item.actualReceiptTotal === "number"
+                                    ? item.actualReceiptTotal.toFixed(2)
+                                    : ""
+                                );
+                              }}
+                            >
+                              <Receipt size={13} />
+                              {typeof item.actualReceiptTotal === "number" ? "Edit Receipt" : "Log Receipt"}
+                            </button>
+                          ))}
                         <button
                           type="button"
                           className="btn btn-sm btn-primary"

@@ -149,6 +149,20 @@ export const NUTRITION_GOALS: Array<{
   }
 ];
 
+export interface WeeklyPreset {
+  id: string;
+  name: string;
+  servings?: number;
+  cookNights?: CookNightsPerWeek;
+  maxPrepMinutes?: number;
+  dietaryTags: string[];
+  cookingMethods: CookingMethod[];
+  nutritionGoals: NutritionGoal[];
+  weeklyBudget?: number;
+  avoidLastWeekRepeats?: boolean;
+  builtIn?: boolean;
+}
+
 export interface MealPlanPreferences {
   servings: number;
   dietaryTags: string[];
@@ -158,6 +172,8 @@ export interface MealPlanPreferences {
   cookingMethods?: CookingMethod[];
   cookNights?: number;
   nutritionGoals?: NutritionGoal[];
+  mustUseBogoIds?: string[];
+  avoidLastWeekRepeats?: boolean;
   excludedIngredients?: string[];
   weeklyBudget?: number;
   favoriteRecipeIds?: string[];
@@ -276,6 +292,8 @@ export interface WeeklyMenu {
   estimatedBogoCount: number;
   days: DayRecipe[];
   costSummary: WeeklyCostSummary;
+  couponSavings?: number;
+  actualReceiptTotal?: number;
   shoppingList: {
     bogo: ShoppingListItem[];
     filler: ShoppingListItem[];

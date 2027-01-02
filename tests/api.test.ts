@@ -264,4 +264,30 @@ describe("CheapChef API", () => {
       expect(day.nutrition?.proteinG).toBeGreaterThanOrEqual(35);
     }
   });
+
+  it("POST /api/menu/generate accepts mustUseBogoIds and avoidLastWeekRepeats", async () => {
+    const sampleRes = await request(app).get("/api/bogos/sample");
+    const salmon = sampleRes.body.items.find((i: { name: string }) => /salmon/i.test(i.name));
+    expect(salmon).toBeDefined();
+
+    const res = await request(app)
+      .post("/api/menu/generate")
+      .send({
+        bogoItems: sampleRes.body.items,
+        preferences: {
+          servings: 4,
+          dietaryTags: [],
+          pantryStaples: ["olive oil"],
+          mustUseBogoIds: [salmon.id],
+          avoidLastWeekRepeats: true
+        },
+        mode: "local"
+      });
+    expect(res.status).toBe(200);
+    expect(res.body.menu.days).toHaveLength(7);
+    const usedSalmon = res.body.menu.days.some((d: { ingredients: Array<{ bogoItemId?: string }> }) =>
+      d.ingredients.some((ing) => ing.bogoItemId === salmon.id)
+    );
+    expect(usedSalmon).toBe(true);
+  });
 });
