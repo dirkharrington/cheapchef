@@ -131,6 +131,7 @@ export function BogoList({
                 <Search size={15} />
                 <input
                   type="search"
+                  name="bogoSearch"
                   className="input"
                   placeholder="Filter deals..."
                   value={query}
@@ -173,6 +174,7 @@ export function BogoList({
             <form className="inline-add-bar" onSubmit={handleAddSubmit}>
               <input
                 type="text"
+                name="customBogoName"
                 className="input"
                 placeholder="Deal name (e.g., GreenWise Chicken Thighs)"
                 value={newName}
@@ -182,6 +184,7 @@ export function BogoList({
               />
               <input
                 type="number"
+                name="customBogoPrice"
                 step="0.01"
                 min="0.01"
                 className="input inline-price-input"
@@ -259,6 +262,7 @@ export function BogoList({
                         {isEditingPrice ? (
                           <input
                             type="number"
+                            name="bogoPriceDraft"
                             step="0.01"
                             min="0.01"
                             className="bogo-price-editor"

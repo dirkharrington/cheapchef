@@ -102,6 +102,8 @@ export function usePwaAndTheme(announce: (msg: string) => void) {
     }
   };
 
+  const handleDismissInstall = () => setInstallPrompt(null);
+
   return {
     themeOverride,
     effectiveTheme,
@@ -109,6 +111,7 @@ export function usePwaAndTheme(announce: (msg: string) => void) {
     installPrompt,
     handleToggleTheme,
     applyRestoredTheme,
-    handleInstallApp
+    handleInstallApp,
+    handleDismissInstall
   };
 }

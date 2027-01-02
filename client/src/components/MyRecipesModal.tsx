@@ -29,6 +29,8 @@ interface MyRecipesModalProps {
   open: boolean;
   recipes: CustomRecipe[];
   hasActiveMenu: boolean;
+  initialDraft?: Omit<CustomRecipe, "id"> | null;
+  onClearInitialDraft?: () => void;
   onSaveRecipe: (recipe: CustomRecipe) => void;
   onDeleteRecipe: (id: string) => void;
   onImportRecipes: (recipes: CustomRecipe[]) => void;
@@ -55,6 +57,8 @@ export function MyRecipesModal({
   open,
   recipes,
   hasActiveMenu,
+  initialDraft,
+  onClearInitialDraft,
   onSaveRecipe,
   onDeleteRecipe,
   onImportRecipes,
@@ -92,16 +96,41 @@ export function MyRecipesModal({
     if (!dialog) return;
 
     if (open) {
-      setFeedback(null);
       setFormErrors({});
-      setViewMode(recipes.length === 0 ? "form" : "list");
+      if (initialDraft) {
+        setEditingId(null);
+        setTitle(initialDraft.title);
+        setSummary(initialDraft.summary);
+        setCuisine(initialDraft.cuisine);
+        setPrimaryProtein(initialDraft.primaryProtein);
+        setBaseServings(initialDraft.baseServings);
+        setPrepMinutes(initialDraft.prepMinutes);
+        setCookMinutes(initialDraft.cookMinutes);
+        setDietaryTags(initialDraft.dietaryTags);
+        setCookingMethods(initialDraft.cookingMethods ?? []);
+        setIngredients(
+          initialDraft.ingredients.length > 0
+            ? initialDraft.ingredients.map((i) => ({ ...i }))
+            : [EMPTY_INGREDIENT()]
+        );
+        setStepsText(initialDraft.steps.join("\n"));
+        setChefTip(initialDraft.chefTip ?? "");
+        setFeedback({
+          tone: "info",
+          text: `Copied "${initialDraft.title}" into the editor — tweak anything and click Save Recipe!`
+        });
+        setViewMode("form");
+      } else {
+        setFeedback(null);
+        setViewMode(recipes.length === 0 ? "form" : "list");
+      }
       if (!dialog.open) {
         dialog.showModal();
       }
     } else if (dialog.open) {
       dialog.close();
     }
-  }, [open, recipes.length]);
+  }, [open, recipes.length, initialDraft]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -289,6 +318,7 @@ export function MyRecipesModal({
         : `Saved "${parsed.data.title}" — it will now match weekly Publix BOGOs!`
     });
     resetForm();
+    onClearInitialDraft?.();
     setViewMode("list");
   };
 
@@ -341,6 +371,7 @@ export function MyRecipesModal({
       className="my-recipes-dialog"
       aria-labelledby={`${formId}-heading`}
       onClose={() => {
+        onClearInitialDraft?.();
         if (open) onClose();
       }}
       {...({ closedby: "any" } as Record<string, unknown>)}
@@ -577,6 +608,7 @@ export function MyRecipesModal({
                 </span>
                 <input
                   id={`${formId}-title`}
+                  name="recipeTitle"
                   type="text"
                   className="input"
                   required
@@ -606,6 +638,7 @@ export function MyRecipesModal({
                 <span className="field-hint">Used to diversify back-to-back nights</span>
                 <input
                   id={`${formId}-cuisine`}
+                  name="recipeCuisine"
                   type="text"
                   className="input"
                   value={cuisine}
@@ -623,6 +656,7 @@ export function MyRecipesModal({
               </span>
               <input
                 id={`${formId}-summary`}
+                name="recipeSummary"
                 type="text"
                 className="input"
                 required
@@ -652,6 +686,7 @@ export function MyRecipesModal({
                 </label>
                 <input
                   id={`${formId}-protein`}
+                  name="recipeProtein"
                   type="text"
                   className="input"
                   placeholder="chicken, vegetarian..."
@@ -665,6 +700,7 @@ export function MyRecipesModal({
                 </label>
                 <input
                   id={`${formId}-servings`}
+                  name="recipeServings"
                   type="number"
                   min={1}
                   max={12}
@@ -679,6 +715,7 @@ export function MyRecipesModal({
                 </label>
                 <input
                   id={`${formId}-prep`}
+                  name="recipePrepMinutes"
                   type="number"
                   min={0}
                   max={240}
@@ -693,6 +730,7 @@ export function MyRecipesModal({
                 </label>
                 <input
                   id={`${formId}-cook`}
+                  name="recipeCookMinutes"
                   type="number"
                   min={0}
                   max={600}
@@ -762,6 +800,7 @@ export function MyRecipesModal({
                 <div key={idx} className="recipe-ing-row">
                   <input
                     type="text"
+                    name={`ingredientName-${idx}`}
                     className="input"
                     placeholder="Ingredient name"
                     aria-label={`Ingredient ${idx + 1} name`}
@@ -775,6 +814,7 @@ export function MyRecipesModal({
                   />
                   <input
                     type="number"
+                    name={`ingredientQty-${idx}`}
                     min={0.1}
                     step="0.25"
                     className="input ing-qty-input"
@@ -786,6 +826,7 @@ export function MyRecipesModal({
                   />
                   <input
                     type="text"
+                    name={`ingredientUnit-${idx}`}
                     className="input ing-unit-input"
                     placeholder="unit"
                     aria-label={`Ingredient ${idx + 1} unit`}
@@ -793,6 +834,7 @@ export function MyRecipesModal({
                     onChange={(e) => updateIngredient(idx, "unit", e.target.value)}
                   />
                   <select
+                    name={`ingredientAisle-${idx}`}
                     className="select"
                     aria-label={`Ingredient ${idx + 1} aisle`}
                     value={ing.aisle}
@@ -809,6 +851,7 @@ export function MyRecipesModal({
                   <label className="ing-pantry-check" title="Mark as pantry staple ($0)">
                     <input
                       type="checkbox"
+                      name={`ingredientPantry-${idx}`}
                       checked={ing.isPantryStaple}
                       onChange={(e) =>
                         updateIngredient(idx, "isPantryStaple", e.target.checked)
@@ -843,6 +886,7 @@ export function MyRecipesModal({
               </span>
               <textarea
                 id={`${formId}-steps`}
+                name="recipeSteps"
                 className="textarea"
                 rows={4}
                 required
@@ -872,6 +916,7 @@ export function MyRecipesModal({
               </label>
               <input
                 id={`${formId}-tip`}
+                name="recipeChefTip"
                 type="text"
                 className="input"
                 placeholder="Great way to use the second BOGO pack..."

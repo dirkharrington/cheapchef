@@ -19,7 +19,8 @@ export const STORAGE_KEYS = {
   history: "cheapchef:history",
   aisleOrder: "cheapchef:aisle-order",
   customRecipes: "cheapchef:custom-recipes",
-  bogoRulePinned: "cheapchef:bogo-rule-pinned"
+  bogoRulePinned: "cheapchef:bogo-rule-pinned",
+  recipeNotes: "cheapchef:recipe-notes"
 };
 
 export const DEFAULT_PANTRY_STAPLES = ["olive oil", "salt", "pepper", "garlic", "butter"];
@@ -31,6 +32,8 @@ export const DEFAULT_PREFS: MealPlanPreferences = {
   pantryStaples: [...DEFAULT_PANTRY_STAPLES],
   fridgeItems: [],
   cookingMethods: [],
+  cookNights: 7,
+  nutritionGoals: [],
   excludedIngredients: [],
   favoriteRecipeIds: [],
   hiddenRecipeIds: [],
@@ -88,6 +91,9 @@ export function usePersistentState() {
   const [customRecipes, setCustomRecipes] = useState<CustomRecipe[]>(() =>
     readStorage(STORAGE_KEYS.customRecipes, [])
   );
+  const [recipeNotes, setRecipeNotes] = useState<Record<string, string>>(() =>
+    readStorage(STORAGE_KEYS.recipeNotes, {})
+  );
   const [menu, setMenu] = useState<WeeklyMenu | null>(() => readStorage(STORAGE_KEYS.menu, null));
   const [checkedKeys, setCheckedKeys] = useState<Record<string, boolean>>(() =>
     readStorage(STORAGE_KEYS.checks, {})
@@ -118,6 +124,9 @@ export function usePersistentState() {
     localStorage.setItem(STORAGE_KEYS.customRecipes, JSON.stringify(customRecipes));
   }, [customRecipes]);
   useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.recipeNotes, JSON.stringify(recipeNotes));
+  }, [recipeNotes]);
+  useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.menu, JSON.stringify(menu));
   }, [menu]);
   useEffect(() => {
@@ -142,6 +151,8 @@ export function usePersistentState() {
     setAisleOrder,
     customRecipes,
     setCustomRecipes,
+    recipeNotes,
+    setRecipeNotes,
     menu,
     setMenu,
     checkedKeys,

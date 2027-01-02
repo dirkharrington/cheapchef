@@ -94,6 +94,8 @@ export const CustomRecipeSchema = z.object({
   nutrition: NutritionEstimateSchema.optional()
 });
 
+export const NutritionGoalSchema = z.enum(["high-protein", "light"]);
+
 export const MealPlanPreferencesSchema = z.object({
   servings: z.number().int().min(1).max(12).default(4),
   dietaryTags: z.array(z.string().min(1)).default([]),
@@ -101,6 +103,8 @@ export const MealPlanPreferencesSchema = z.object({
   pantryStaples: z.array(z.string().min(1)).default([]),
   fridgeItems: z.array(z.string().min(1)).max(25).optional().default([]),
   cookingMethods: z.array(CookingMethodSchema).optional().default([]),
+  cookNights: z.number().int().min(4).max(7).optional(),
+  nutritionGoals: z.array(NutritionGoalSchema).optional().default([]),
   excludedIngredients: z.array(z.string().min(1)).optional().default([]),
   weeklyBudget: z.number().positive().max(1000).optional(),
   favoriteRecipeIds: z.array(z.string().min(1)).optional().default([]),
@@ -235,9 +239,10 @@ export const ProfileBackupSchema = z.object({
     preferences: MealPlanPreferencesSchema.partial().optional(),
     aisleOrder: z.array(ShoppingAisleSchema).optional(),
     customRecipes: z.array(CustomRecipeSchema).max(50).optional(),
-    savedMenus: z.array(WeeklyMenuSchema).max(10).optional(),
+    savedMenus: z.array(WeeklyMenuSchema).max(20).optional(),
     activeMenu: WeeklyMenuSchema.nullable().optional(),
-    themeOverride: z.enum(["light", "dark"]).nullable().optional()
+    themeOverride: z.enum(["light", "dark"]).nullable().optional(),
+    recipeNotes: z.record(z.string(), z.string().max(500)).optional()
   })
 });
 

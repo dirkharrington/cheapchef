@@ -1354,5 +1354,396 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
       "Bake 12–14 minutes until salmon flakes easily, then serve over warm jasmine rice."
     ],
     chefTip: "A 2-ingredient honey-mustard glaze locks moisture into salmon and pairs nicely with leftover chicken too."
+  },
+  {
+    id: "slow-cooker-italian-beef-peppers",
+    title: "Slow-Cooker Italian Beef & Sweet Peppers",
+    summary: "Tender shredded beef slow-simmered in marinara, beef broth, and sweet bell peppers until fork-soft.",
+    cuisine: "Italian",
+    primaryProtein: "beef",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 360,
+    dietaryTags: ["gluten-free", "dairy-free"],
+    cookingMethods: ["slow-cooker", "one-pot"],
+    nutrition: {"calories":510,"proteinG":40,"carbsG":19,"fatG":31},
+    ingredients: [
+      { name: "Beef chuck roast", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["beef", "chuck roast", "roast"], weight: 5 },
+      { name: "Sweet bell peppers", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "sweet pepper"], weight: 3 },
+      { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "tomato sauce"], weight: 4 },
+      { name: "Beef broth", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["broth", "stock"], weight: 2 },
+      { name: "Italian seasoning & garlic powder", quantityNum: 2, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["seasoning"], weight: 0 }
+    ],
+    steps: [
+      "Season beef chuck roast with salt, pepper, Italian seasoning, and garlic powder and place in the slow cooker.",
+      "Top with sliced sweet bell peppers, marinara sauce, and beef broth.",
+      "Cook on LOW 6 hours until beef shreds effortlessly; toss shredding juices right back into the peppers and sauce."
+    ],
+    chefTip: "Doubles easily for effortless next-day sandwiches or pasta bowls."
+  },
+  {
+    id: "slow-cooker-honey-garlic-pork-tenderloin",
+    title: "Slow-Cooker Honey Garlic Pork & Potatoes",
+    summary: "Juicy pork tenderloin gently braised with russet potatoes, soy sauce, garlic, and honey.",
+    cuisine: "American",
+    primaryProtein: "pork",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 300,
+    dietaryTags: ["gluten-free", "dairy-free", "kid-friendly"],
+    cookingMethods: ["slow-cooker"],
+    nutrition: {"calories":590,"proteinG":44,"carbsG":50,"fatG":25},
+    ingredients: [
+      { name: "Pork tenderloin", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["pork tenderloin", "pork loin", "pork"], weight: 5 },
+      { name: "Russet potatoes (cubed)", quantityNum: 1.5, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potato", "potatoes"], weight: 4 },
+      { name: "Broccoli florets", quantityNum: 2, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 3 },
+      { name: "Soy sauce & honey", quantityNum: 4, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["soy sauce", "honey"], weight: 1 },
+      { name: "Garlic & olive oil", quantityNum: 3, unit: "cloves", aisle: "Produce", isPantryStaple: true, matchKeywords: ["garlic"], weight: 0 }
+    ],
+    steps: [
+      "Arrange cubed potatoes along the bottom of the slow cooker and nestle pork tenderloin on top.",
+      "Whisk soy sauce, honey, and minced garlic and pour evenly over the pork and potatoes.",
+      "Cook on LOW 5 hours, adding broccoli florets for the final 20 minutes until tender; slice pork to serve."
+    ],
+    chefTip: "Check Publix BOGO pork loin fillets—slice extra packs in half and freeze one for next week."
+  },
+  {
+    id: "slow-cooker-white-chicken-chili",
+    title: "Slow-Cooker White Bean Chicken Chili",
+    summary: "Cozy chicken breasts simmered all day with white beans, chicken broth, salsa, and sharp cheddar.",
+    cuisine: "Tex-Mex",
+    primaryProtein: "chicken",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 300,
+    dietaryTags: ["gluten-free", "kid-friendly"],
+    cookingMethods: ["slow-cooker", "one-pot"],
+    nutrition: {"calories":555,"proteinG":70,"carbsG":35,"fatG":14},
+    ingredients: [
+      { name: "Boneless skinless chicken breasts", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
+      { name: "White beans (drained & rinsed)", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["white bean", "cannellini", "beans"], weight: 3 },
+      { name: "Chicken broth", quantityNum: 32, unit: "oz carton", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chicken broth", "broth", "stock"], weight: 3 },
+      { name: "Chunky salsa", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa", "picante"], weight: 3 },
+      { name: "Shredded sharp cheddar", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "sharp cheddar", "mexican blend"], weight: 3 },
+      { name: "Cumin & chili powder", quantityNum: 2, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["cumin", "chili powder"], weight: 0 }
+    ],
+    steps: [
+      "Place chicken breasts, rinsed white beans, broth, salsa, cumin, and chili powder in the slow cooker.",
+      "Cook on LOW 5 hours until chicken shreds easily with two forks.",
+      "Shred chicken back into the pot and ladle into bowls topped with sharp cheddar."
+    ],
+    chefTip: "Even better on night two—ideal for a 2× batch Cook-Once / Eat-Twice dinner."
+  },
+  {
+    id: "slow-cooker-tuscan-turkey-meatballs",
+    title: "Slow-Cooker Tuscan Meatballs & Spinach",
+    summary: "Savory frozen meatballs simmered gently in Rao's-style marinara, broth, garlic, and baby spinach.",
+    cuisine: "Italian",
+    primaryProtein: "turkey",
+    baseServings: 4,
+    prepMinutes: 5,
+    cookMinutes: 240,
+    dietaryTags: ["dairy-free", "kid-friendly"],
+    cookingMethods: ["slow-cooker", "one-pot"],
+    nutrition: {"calories":695,"proteinG":33,"carbsG":90,"fatG":24},
+    ingredients: [
+      { name: "Frozen turkey or Italian meatballs", quantityNum: 16, unit: "oz bag", aisle: "Frozen", isPantryStaple: false, matchKeywords: ["meatball", "meatballs"], weight: 5 },
+      { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "tomato sauce"], weight: 4 },
+      { name: "Baby spinach", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach", "greens"], weight: 3 },
+      { name: "Penne or rigatoni pasta", quantityNum: 12, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["penne", "rigatoni", "pasta"], weight: 4 },
+      { name: "Chicken broth", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chicken broth", "broth"], weight: 2 }
+    ],
+    steps: [
+      "Add meatballs, marinara sauce, and broth to the slow cooker; cook on LOW 4 hours.",
+      "Boil pasta until al dente during the last 12 minutes of cooking.",
+      "Stir baby spinach into the hot slow cooker until wilted, then serve meatballs and sauce over drained pasta."
+    ],
+    chefTip: "Zero prep chopping—great on busy weeknights when BOGO meatballs are on sale."
+  },
+  {
+    id: "slow-cooker-pulled-pork-black-bean-bowls",
+    title: "Slow-Cooker Salsa Pulled Pork Bowls",
+    summary: "Shredded salsa-braised pork shoulder layered over jasmine rice, black beans, and crisp bell peppers.",
+    cuisine: "Tex-Mex",
+    primaryProtein: "pork",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 360,
+    dietaryTags: ["gluten-free", "dairy-free"],
+    cookingMethods: ["slow-cooker"],
+    nutrition: {"calories":610,"proteinG":47,"carbsG":51,"fatG":24},
+    ingredients: [
+      { name: "Pork loin or shoulder roast", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["pork", "pork loin", "pork shoulder"], weight: 5 },
+      { name: "Chunky salsa", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa", "picante"], weight: 4 },
+      { name: "Black beans (drained & rinsed)", quantityNum: 1, unit: "15 oz can", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 3 },
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
+      { name: "Sweet bell peppers (diced)", quantityNum: 1, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "sweet pepper"], weight: 2 },
+      { name: "Cumin & chili powder", quantityNum: 2, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["cumin", "chili powder"], weight: 0 }
+    ],
+    steps: [
+      "Rub pork with cumin, chili powder, salt, and pepper; add to slow cooker and pour salsa over top.",
+      "Cook on LOW 6 hours until tender enough to shred with two forks.",
+      "Cook jasmine rice and warm black beans, then assemble bowls with pulled pork and diced bell pepper."
+    ],
+    chefTip: "Repurpose extra pulled pork into quesadillas or tacos later in the week."
+  },
+  {
+    id: "slow-cooker-mediterranean-chickpea-stew",
+    title: "Slow-Cooker Mediterranean Chickpea Stew",
+    summary: "Protein-packed chickpeas, sweet peppers, grape tomatoes, and spinach gently simmered in vegetable broth.",
+    cuisine: "Mediterranean",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 240,
+    dietaryTags: ["vegetarian", "gluten-free", "dairy-free"],
+    cookingMethods: ["slow-cooker", "one-pot"],
+    nutrition: {"calories":245,"proteinG":17,"carbsG":44,"fatG":2},
+    ingredients: [
+      { name: "Chickpeas (drained & rinsed)", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chickpeas", "garbanzo", "beans"], weight: 5 },
+      { name: "Grape tomatoes", quantityNum: 1, unit: "pint", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "cherry tomatoes", "tomato"], weight: 3 },
+      { name: "Sweet bell peppers", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "sweet pepper"], weight: 3 },
+      { name: "Baby spinach", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach", "greens"], weight: 3 },
+      { name: "Vegetable broth", quantityNum: 32, unit: "oz carton", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["vegetable broth", "broth", "stock"], weight: 3 },
+      { name: "Olive oil & oregano", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil", "oregano"], weight: 0 }
+    ],
+    steps: [
+      "Combine rinsed chickpeas, grape tomatoes, sliced bell peppers, olive oil, oregano, and vegetable broth in the slow cooker.",
+      "Cook on LOW 4 hours until tomatoes burst into a rich savory broth.",
+      "Stir in baby spinach for 5 minutes until wilted and season with salt and black pepper."
+    ],
+    chefTip: "Pairs wonderfully with toasted BOGO sourdough bread for dipping."
+  },
+  {
+    id: "air-fryer-mediterranean-salmon-bowls",
+    title: "Air-Fryer Mediterranean Salmon Bowls",
+    summary: "Crisp-edged lemon-oregano salmon served over jasmine rice with grape tomatoes and chopped salad greens.",
+    cuisine: "Mediterranean",
+    primaryProtein: "salmon",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 10,
+    dietaryTags: ["gluten-free", "dairy-free"],
+    cookingMethods: ["air-fryer"],
+    nutrition: {"calories":525,"proteinG":40,"carbsG":38,"fatG":23},
+    ingredients: [
+      { name: "Atlantic salmon fillets", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["salmon"], weight: 5 },
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
+      { name: "Grape tomatoes (halved)", quantityNum: 1, unit: "cup", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 3 },
+      { name: "Chopped salad kit", quantityNum: 1, unit: "bag", aisle: "Produce", isPantryStaple: false, matchKeywords: ["chopped salad", "salad kit"], weight: 3 },
+      { name: "Olive oil, lemon & oregano", quantityNum: 2, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["olive oil", "lemon", "oregano"], weight: 0 }
+    ],
+    steps: [
+      "Cook jasmine rice and toss halved grape tomatoes with chopped salad greens.",
+      "Brush salmon fillets with olive oil, oregano, salt, and lemon juice.",
+      "Air-fry at 390°F for 8–10 minutes until golden and flaky; serve over rice and greens."
+    ],
+    chefTip: "Reserve half the salmon pack for a quick lunch salad tomorrow."
+  },
+  {
+    id: "air-fryer-parmesan-pork-chops-broccoli",
+    title: "Air-Fryer Parmesan Pork Chops & Broccoli",
+    summary: "Golden parmesan-crusted boneless pork chops air-fried alongside crisp-tender garlic broccoli florets.",
+    cuisine: "American",
+    primaryProtein: "pork",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 14,
+    dietaryTags: ["gluten-free", "kid-friendly"],
+    cookingMethods: ["air-fryer"],
+    nutrition: {"calories":460,"proteinG":44,"carbsG":7,"fatG":28},
+    ingredients: [
+      { name: "Boneless pork chops", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["pork chop", "pork chops", "pork"], weight: 5 },
+      { name: "Broccoli florets", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 4 },
+      { name: "Grated parmesan cheese", quantityNum: 0.75, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["parmesan", "cheese"], weight: 3 },
+      { name: "Olive oil & garlic powder", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil", "garlic powder"], weight: 0 }
+    ],
+    steps: [
+      "Rub pork chops with olive oil, garlic powder, salt, and pepper; press grated parmesan onto both sides.",
+      "Air-fry pork chops at 380°F for 10–12 minutes until internal temp reaches 145°F, flipping halfway.",
+      "Toss broccoli florets with oil and a pinch of salt; air-fry 5 minutes until edges crisp."
+    ],
+    chefTip: "No breadcrumbs needed—parmesan builds a naturally gluten-free golden crust."
+  },
+  {
+    id: "air-fryer-cajun-shrimp-peppers",
+    title: "Air-Fryer Cajun Shrimp & Bell Peppers",
+    summary: "Fast 10-minute spiced white shrimp and blistered sweet bell peppers served with fluffy jasmine rice.",
+    cuisine: "Seafood",
+    primaryProtein: "shrimp",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 9,
+    dietaryTags: ["gluten-free", "dairy-free"],
+    cookingMethods: ["air-fryer"],
+    nutrition: {"calories":320,"proteinG":39,"carbsG":34,"fatG":2},
+    ingredients: [
+      { name: "Large white shrimp (peeled)", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["shrimp"], weight: 5 },
+      { name: "Sweet bell peppers (sliced)", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "sweet pepper"], weight: 3 },
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
+      { name: "Olive oil, paprika & garlic powder", quantityNum: 2, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["olive oil", "paprika"], weight: 0 }
+    ],
+    steps: [
+      "Cook jasmine rice while tossing shrimp and sliced peppers with olive oil, paprika, garlic powder, salt, and black pepper.",
+      "Air-fry peppers at 400°F for 5 minutes to start charring.",
+      "Add shrimp to the basket and air-fry 4 more minutes until pink and curled; serve over warm rice."
+    ],
+    chefTip: "Keep a spare bag of frozen BOGO shrimp on hand for emergency 15-minute dinners."
+  },
+  {
+    id: "air-fryer-garlic-steak-bites-potatoes",
+    title: "Air-Fryer Garlic Steak Bites & Potatoes",
+    summary: "Seared cubed beef bites and crispy golden russet potatoes tossed in garlicky butter and herbs.",
+    cuisine: "American",
+    primaryProtein: "beef",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 16,
+    dietaryTags: ["gluten-free", "kid-friendly"],
+    cookingMethods: ["air-fryer"],
+    nutrition: {"calories":665,"proteinG":41,"carbsG":46,"fatG":36},
+    ingredients: [
+      { name: "Sirloin steak (cubed)", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["steak", "sirloin", "beef"], weight: 5 },
+      { name: "Russet potatoes (diced)", quantityNum: 1.5, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potato", "potatoes"], weight: 4 },
+      { name: "Kerrygold or unsalted butter", quantityNum: 2, unit: "tbsp", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["butter", "kerrygold"], weight: 2 },
+      { name: "Olive oil, garlic & thyme", quantityNum: 1, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["olive oil", "garlic"], weight: 0 }
+    ],
+    steps: [
+      "Toss diced potatoes with olive oil, salt, and pepper; air-fry at 400°F for 11 minutes, shaking halfway.",
+      "Add seasoned steak cubes to the basket and air-fry 4–5 minutes until browned and juicy.",
+      "Melt butter with garlic powder and thyme and toss everything together right before serving."
+    ],
+    chefTip: "Use Ore-Ida frozen diced potatoes on busy nights to shave off chopping time."
+  },
+  {
+    id: "sheet-pan-greek-chicken-tomatoes",
+    title: "Sheet-Pan Greek Chicken & Blistered Tomatoes",
+    summary: "Oregano-lemon roasted chicken breasts, burst grape tomatoes, sweet peppers, and crisp potatoes on one pan.",
+    cuisine: "Mediterranean",
+    primaryProtein: "chicken",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 24,
+    dietaryTags: ["gluten-free", "dairy-free", "kid-friendly"],
+    cookingMethods: ["sheet-pan", "baked"],
+    nutrition: {"calories":450,"proteinG":57,"carbsG":38,"fatG":8},
+    ingredients: [
+      { name: "Boneless skinless chicken breasts", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
+      { name: "Grape tomatoes", quantityNum: 1, unit: "pint", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "cherry tomatoes", "tomato"], weight: 3 },
+      { name: "Sweet bell peppers", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "sweet pepper"], weight: 3 },
+      { name: "Russet potatoes (diced)", quantityNum: 1, unit: "lb", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potato", "potatoes"], weight: 3 },
+      { name: "Olive oil, lemon & oregano", quantityNum: 2, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["olive oil", "lemon", "oregano"], weight: 0 }
+    ],
+    steps: [
+      "Heat oven to 425°F. Toss diced potatoes, sliced peppers, and tomatoes with olive oil, oregano, salt, and pepper.",
+      "Nestle chicken breasts on the sheet pan, brush with olive oil and lemon juice, and roast 22–24 minutes until 165°F.",
+      "Spoon blistered tomato juices over sliced chicken right before serving."
+    ],
+    chefTip: "One-pan cleanup and slices neatly over bagged salad kits for next-day lunches."
+  },
+  {
+    id: "sheet-pan-teriyaki-pork-broccoli",
+    title: "Sheet-Pan Teriyaki Pork & Broccoli",
+    summary: "Oven-roasted tenderloin medallions glazed in sweet-savory soy sauce with charred broccoli over jasmine rice.",
+    cuisine: "Asian",
+    primaryProtein: "pork",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 20,
+    dietaryTags: ["dairy-free", "kid-friendly"],
+    cookingMethods: ["sheet-pan", "baked"],
+    nutrition: {"calories":530,"proteinG":42,"carbsG":37,"fatG":24},
+    ingredients: [
+      { name: "Pork tenderloin (sliced)", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["pork tenderloin", "pork loin", "pork"], weight: 5 },
+      { name: "Broccoli florets", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 4 },
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
+      { name: "Soy sauce & honey", quantityNum: 4, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["soy sauce", "honey"], weight: 1 },
+      { name: "Olive oil & garlic powder", quantityNum: 1, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil", "garlic powder"], weight: 0 }
+    ],
+    steps: [
+      "Heat oven to 425°F and start cooking jasmine rice.",
+      "Whisk soy sauce, honey, and garlic powder; toss sliced pork medallions with half the glaze and broccoli with olive oil.",
+      "Roast 16–18 minutes until pork reaches 145°F and broccoli browns; drizzle remaining glaze over bowls."
+    ],
+    chefTip: "Pork tenderloin cooks just as fast as chicken breast and frequently goes BOGO at Publix."
+  },
+  {
+    id: "no-cook-mediterranean-chickpea-salad-bowls",
+    title: "No-Cook Mediterranean Chickpea Salad Bowls",
+    summary: "Zero-stove meal pairing crisp chopped salad greens, rinsed chickpeas, grape tomatoes, and cheddar.",
+    cuisine: "Mediterranean",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 0,
+    dietaryTags: ["vegetarian", "gluten-free"],
+    cookingMethods: ["no-cook"],
+    nutrition: {"calories":270,"proteinG":18,"carbsG":38,"fatG":7},
+    ingredients: [
+      { name: "Chickpeas (drained & rinsed)", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chickpeas", "garbanzo", "beans"], weight: 5 },
+      { name: "Chopped salad kit", quantityNum: 1, unit: "bag", aisle: "Produce", isPantryStaple: false, matchKeywords: ["chopped salad", "salad kit"], weight: 4 },
+      { name: "Grape tomatoes (halved)", quantityNum: 1, unit: "cup", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "cherry tomatoes", "tomato"], weight: 3 },
+      { name: "Shredded mozzarella cheese", quantityNum: 0.75, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "italian blend"], weight: 3 },
+      { name: "Olive oil & vinegar", quantityNum: 2, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["olive oil", "vinegar"], weight: 0 }
+    ],
+    steps: [
+      "Toss bagged chopped salad kit with its included dressing in a large serving bowl.",
+      "Fold in rinsed chickpeas, halved grape tomatoes, and shredded mozzarella.",
+      "Finish with a drizzle of olive oil, splash of vinegar, and black pepper; serve immediately."
+    ],
+    chefTip: "Zero dishes and beats summer heat in 10 minutes flat."
+  },
+  {
+    id: "no-cook-chilled-shrimp-black-bean-salad",
+    title: "No-Cook Chilled Shrimp & Black Bean Salad",
+    summary: "Ready-to-eat chilled shrimp tossed with black beans, chunky salsa, bell peppers, and crunchy salad greens.",
+    cuisine: "Seafood",
+    primaryProtein: "shrimp",
+    baseServings: 4,
+    prepMinutes: 12,
+    cookMinutes: 0,
+    dietaryTags: ["gluten-free", "dairy-free"],
+    cookingMethods: ["no-cook"],
+    nutrition: {"calories":295,"proteinG":43,"carbsG":25,"fatG":3},
+    ingredients: [
+      { name: "Cooked chilled white shrimp", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["shrimp"], weight: 5 },
+      { name: "Black beans (drained & rinsed)", quantityNum: 1, unit: "15 oz can", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 3 },
+      { name: "Chunky salsa", quantityNum: 1, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa", "picante"], weight: 3 },
+      { name: "Chopped salad kit", quantityNum: 1, unit: "bag", aisle: "Produce", isPantryStaple: false, matchKeywords: ["chopped salad", "salad kit"], weight: 3 },
+      { name: "Sweet bell peppers (diced)", quantityNum: 1, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "sweet pepper"], weight: 2 }
+    ],
+    steps: [
+      "Pat thawed cooked shrimp dry and chop into bite-sized pieces.",
+      "Toss shrimp with black beans, diced bell pepper, and chunky salsa so the salsa acts as a zesty dressing.",
+      "Serve chilled over crunchy chopped salad greens."
+    ],
+    chefTip: "Uses BOGO cooked peeled shrimp straight from the bag with zero stovetop heat."
+  },
+  {
+    id: "no-cook-chicken-cheddar-sourdough-club",
+    title: "No-Cook Chicken & Cheddar Sourdough Club",
+    summary: "Shredded rotisserie or deli chicken layered on sourdough slices with sharp cheddar, tomatoes, and spinach.",
+    cuisine: "American",
+    primaryProtein: "chicken",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 0,
+    dietaryTags: ["kid-friendly"],
+    cookingMethods: ["no-cook"],
+    nutrition: {"calories":620,"proteinG":61,"carbsG":49,"fatG":20},
+    ingredients: [
+      { name: "Cooked shredded chicken breast", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken", "rotisserie", "chicken breast"], weight: 5 },
+      { name: "Publix sourdough loaf", quantityNum: 8, unit: "thick slices", aisle: "Bakery", isPantryStaple: false, matchKeywords: ["sourdough", "bread"], weight: 4 },
+      { name: "Sharp cheddar slices", quantityNum: 4, unit: "slices", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "sharp cheddar", "cheese"], weight: 3 },
+      { name: "Baby spinach", quantityNum: 2, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach", "greens"], weight: 2 },
+      { name: "Grape tomatoes (sliced)", quantityNum: 1, unit: "cup", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 2 },
+      { name: "Dijon mustard", quantityNum: 2, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["mustard"], weight: 0 }
+    ],
+    steps: [
+      "Spread Dijon mustard lightly across sourdough bread slices.",
+      "Layer shredded chicken, sharp cheddar, sliced tomatoes, and fresh baby spinach onto four slices.",
+      "Top with remaining sourdough slices, press gently, and halve diagonally to serve."
+    ],
+    chefTip: "Wrap leftover half-sandwiches tightly in foil for grab-and-go work lunches."
   }
 ];

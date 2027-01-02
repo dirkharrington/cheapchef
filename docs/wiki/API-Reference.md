@@ -133,6 +133,8 @@ Generates a 7-day dinner menu (`Monday`–`Sunday`) and categorized shopping lis
   "bogoItems": [ "..." ],
   "preferences": {
     "servings": 4,
+    "cookNights": 5,
+    "nutritionGoals": ["high-protein"],
     "dietaryTags": ["gluten-free"],
     "maxPrepMinutes": 45,
     "pantryStaples": ["olive oil", "garlic"],
@@ -155,6 +157,8 @@ Generates a 7-day dinner menu (`Monday`–`Sunday`) and categorized shopping lis
 }
 ```
 - `mode`: `"auto"` (default — uses Gemini if `GEMINI_API_KEY` is set, else local matcher), `"gemini"`, or `"local"`.
+- `preferences.cookNights` (optional): `7` (default), `5`, or `4` — on fresh menus (`preservedDays` empty), auto-pairs `2× Batch` dinners with next-day linked `Leftovers` nights (`5`: `Mon→Tue`, `Thu→Fri`; `4`: `Mon→Tue`, `Wed→Thu`, `Fri→Sat`).
+- `preferences.nutritionGoals` (optional): array of `"high-protein"` (`≥35g` protein) and/or `"light"` (`≤550 kcal`), with soft fallback when fewer than 7 recipes match.
 - `preferences.fridgeItems` (optional): perishable items already in the fridge to boost and price at `$0.00` (`priceSource: "fridge"`, routed to `shoppingList.pantry`).
 - `preferences.cookingMethods` (optional): preferred cooking methods (`"one-pot"`, `"sheet-pan"`, `"skillet"`, `"baked"`, `"slow-cooker"`, `"air-fryer"`, `"no-cook"`). OR filter with soft fallback when fewer than 7 recipes qualify.
 - `preferences.bogoRule` (optional): `"true-bogo"` (FL buy 2) or `"half-price-singles"` (non-FL 50% off single).

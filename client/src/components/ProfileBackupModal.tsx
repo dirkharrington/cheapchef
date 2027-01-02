@@ -79,7 +79,8 @@ export function ProfileBackupModal({
     menus: currentProfile.savedMenus.length,
     pantry: currentProfile.preferences.pantryStaples.length,
     fridge: currentProfile.preferences.fridgeItems?.length ?? 0,
-    favorites: currentProfile.preferences.favoriteRecipeIds?.length ?? 0
+    favorites: currentProfile.preferences.favoriteRecipeIds?.length ?? 0,
+    notes: Object.keys(currentProfile.recipeNotes ?? {}).length
   };
 
   const handleFileChange = async (file: File | undefined) => {
@@ -125,7 +126,7 @@ export function ProfileBackupModal({
               Backup &amp; Restore Profile
             </h1>
             <p className="swap-current-subtitle">
-              Export or restore your recipes, pantry, fridge items, favorites, aisle order, and saved menus.
+              Export or restore your recipes, notes, pantry, fridge items, favorites, aisle order, and saved menus.
             </p>
           </div>
           <button
@@ -159,6 +160,10 @@ export function ProfileBackupModal({
             <span className="modal-cost-label">Favorites</span>
             <strong>{currentStats.favorites}</strong>
           </div>
+          <div className="backup-stat">
+            <span className="modal-cost-label">Recipe Notes</span>
+            <strong>{currentStats.notes}</strong>
+          </div>
         </div>
 
         <div className="backup-action-row">
@@ -184,6 +189,7 @@ export function ProfileBackupModal({
           </button>
           <input
             ref={fileInputRef}
+            name="backupFile"
             type="file"
             accept="application/json,.json"
             className="sr-only"
@@ -215,7 +221,7 @@ export function ProfileBackupModal({
             <p className="check-detail" style={{ margin: "4px 0 12px" }}>
               {pendingSummary.customRecipesCount} recipes · {pendingSummary.savedMenusCount} saved menus ·{" "}
               {pendingSummary.pantryCount} pantry staples · {pendingSummary.fridgeCount} fridge items ·{" "}
-              {pendingSummary.favoritesCount} favorites
+              {pendingSummary.favoritesCount} favorites · {pendingSummary.notesCount} notes
               {pendingSummary.zipCode ? ` · ZIP ${pendingSummary.zipCode}` : ""}
               {pendingSummary.hasActiveMenu ? " · includes active menu" : ""}
             </p>

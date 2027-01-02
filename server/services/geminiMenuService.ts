@@ -12,6 +12,7 @@ import {
   type WeeklyMenu
 } from "../../shared/types.js";
 import {
+  applyAutoLeftoverPlan,
   inferIngredientAisle,
   rebuildWeeklyMenuDerivedState,
   resolveBogoItemForIngredient
@@ -327,6 +328,7 @@ function formatConstraints(preferences: MealPlanPreferences): string {
   const excluded = preferences.excludedIngredients ?? [];
   const fridgeItems = preferences.fridgeItems ?? [];
   const cookingMethods = preferences.cookingMethods ?? [];
+  const nutritionGoals = preferences.nutritionGoals ?? [];
   const customTitles = (preferences.customRecipes ?? []).map((r) => r.title);
   const bogoRuleText =
     preferences.bogoRule === "half-price-singles"
@@ -335,11 +337,17 @@ function formatConstraints(preferences: MealPlanPreferences): string {
   return [
     bogoRuleText,
     `Servings per dinner: ${preferences.servings}`,
+    preferences.cookNights && preferences.cookNights < 7
+      ? `Cook-once / eat-twice plan: Cook ${preferences.cookNights} nights to cover 7 nights (favor batch-friendly dinners on earlier cook nights like Monday, Wednesday, Thursday, Friday).`
+      : "",
     preferences.dietaryTags.length > 0
       ? `Strict dietary requirements: ${preferences.dietaryTags.join(", ")}`
       : "Dietary requirements: None",
     cookingMethods.length > 0
       ? `Preferred cooking methods: ${cookingMethods.join(", ")}`
+      : "",
+    nutritionGoals.length > 0
+      ? `Nutrition goals per serving: ${nutritionGoals.map((g) => (g === "high-protein" ? "High-Protein (>=35g protein)" : "Light (<=550 kcal)")).join(", ")}`
       : "",
     fridgeItems.length > 0
       ? `Use up these perishable items already in the user's fridge first (mark them priceSource='fridge', cost $0): ${fridgeItems.join(", ")}`
@@ -572,10 +580,16 @@ export async function generateGeminiWeeklyMenu(input: {
     shoppingList: parsed.shoppingList
   };
 
-  return rebuildWeeklyMenuDerivedState(draftMenu, input.bogoItems, {
+  const rebuilt = rebuildWeeklyMenuDerivedState(draftMenu, input.bogoItems, {
     preserveSummary: true,
     bogoRule: input.preferences.bogoRule ?? "true-bogo"
   });
+  if (input.preferences.cookNights && input.preferences.cookNights < 7) {
+    return applyAutoLeftoverPlan(rebuilt, input.bogoItems, input.preferences.cookNights, {
+      bogoRule: input.preferences.bogoRule ?? "true-bogo"
+    });
+  }
+  return rebuilt;
 }
 
 export async function generateGeminiReplacementDay(input: {

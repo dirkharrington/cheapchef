@@ -1,4 +1,4 @@
-const CACHE_NAME = "cheapchef-shell-v2";
+const CACHE_NAME = "cheapchef-shell-v3";
 const PRECACHE_URLS = [
   "./",
   "./index.html",

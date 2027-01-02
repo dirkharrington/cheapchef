@@ -237,4 +237,31 @@ describe("CheapChef API", () => {
       ).toBe(true);
     }
   });
+
+  it("POST /api/menu/generate accepts cookNights and nutritionGoals", async () => {
+    const sampleRes = await request(app).get("/api/bogos/sample");
+    const res = await request(app)
+      .post("/api/menu/generate")
+      .send({
+        bogoItems: sampleRes.body.items,
+        preferences: {
+          servings: 4,
+          cookNights: 5,
+          nutritionGoals: ["high-protein"],
+          dietaryTags: [],
+          pantryStaples: ["olive oil"]
+        },
+        mode: "local"
+      });
+    expect(res.status).toBe(200);
+    const active = res.body.menu.days.filter((d: { skipped?: boolean }) => !d.skipped);
+    const leftovers = res.body.menu.days.filter(
+      (d: { skipped?: boolean; leftoversFromDay?: string }) => d.skipped && d.leftoversFromDay
+    );
+    expect(active).toHaveLength(5);
+    expect(leftovers).toHaveLength(2);
+    for (const day of active) {
+      expect(day.nutrition?.proteinG).toBeGreaterThanOrEqual(35);
+    }
+  });
 });

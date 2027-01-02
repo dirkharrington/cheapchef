@@ -23,14 +23,15 @@ npm run test:e2e
 
 ## Test Suite Overview (`tests/` & `e2e/`)
 
-There are **13 Vitest + Supertest suites (`69` tests)** and **8 Playwright E2E smoke tests** (run across `desktop-chromium` and `mobile-chromium`).
+There are **14 Vitest + Supertest suites (`75` tests)** and **12 Playwright E2E tests** (`6` specs run across `desktop-chromium` and `mobile-chromium`).
 
 | File | Coverage |
 | :--- | :--- |
 | `tests/bogoParser.test.ts` | Positive/negative BOGO regex detection, cooking vs. household classification, boilerplate-stripping paste parser |
 | `tests/bogoFetcher.test.ts` | Mocked Flipp `flyers` + `flyers/{id}` responses, multi-flyer discovery, skipping Spanish circulars, `BOGO*` cleanup, 30-min cache hits |
-| `tests/localMenuService.test.ts` | 7-day generation, 50-recipe catalog integrity (including `cookingMethods` & macro bounds), broth/`oz`-prefix parsing, Fridge Clearance `$0` boosting, custom recipe matching, `vegetarian` / dislikes / budget / favorites / hidden rules, FL vs. Half-Off `bogoRule`, lock-aware reroll & swap ranking |
-| `tests/menuEditorService.test.ts` | Lock/skip/reorder/swap/replace/undo helpers, `setDayServings`, `setLeftoversSource`, drift-free base-snapshot scaling, `applyBogoRuleToMenu`, `markIngredientAsPantry`, `repriceMenuWithBogos`, custom extras, `pruneCheckedKeys` |
+| `tests/localMenuService.test.ts` | 7-day generation, 65-recipe catalog integrity (including `cookingMethods`, `nutritionGoals`, & macro bounds), `cookNights` auto-leftovers, broth/`oz`-prefix parsing, Fridge Clearance `$0` boosting, custom recipe matching, `vegetarian` / dislikes / budget / favorites / hidden rules, FL vs. Half-Off `bogoRule`, lock-aware reroll & swap ranking |
+| `tests/menuEditorService.test.ts` | Lock/skip/reorder/swap/replace/undo helpers, `getAutoLeftoverPairs`, `applyAutoLeftoverPlan`, `setDayServings`, `setLeftoversSource`, drift-free base-snapshot scaling, `applyBogoRuleToMenu`, `markIngredientAsPantry`, `repriceMenuWithBogos`, custom extras, `pruneCheckedKeys` |
+| `tests/historyInsightsAndNotes.test.ts` | 20-week History Insights KPIs, chart geometry, Top 6 BOGO winners, formula-safe RFC 4180 CSV export, recipe note keys, single-batch fork draft conversion, and profile backup `recipeNotes` merge/replace |
 | `tests/pricingService.test.ts` | 50% BOGO circular pricing, estimated filler prices, pantry `$0`, serving scaling, `inferPublixBogoRuleFromZip` |
 | `tests/quantityMath.test.ts` | Unit conversion, `scaleIngredientAmount`, and quantity consolidation across dinners |
 | `tests/prepGuideService.test.ts` | 2-for-1 split tips, `batchCookItems`, `fridgeUseItems`, Meat & Seafood thaw cues, FL vs. Half-Off Singles bonus stockpile handling |
@@ -39,8 +40,8 @@ There are **13 Vitest + Supertest suites (`69` tests)** and **8 Playwright E2E s
 | `tests/menuShareAndCalendar.test.ts` | Compressed `#plan=` URL sharing round-trip and RFC 5545 `.ics` calendar export |
 | `tests/shoppingExport.test.ts` | Google Keep, Apple Notes HTML/text, Markdown checklists, custom extras, and custom `aisleOrder` |
 | `tests/appleNotesService.test.ts` | AppleScript quoting/escaping and macOS support checks |
-| `tests/api.test.ts` | Supertest integration tests against `createApp()` for all `/api/*` routes including `bogoRule`, `fridgeItems`, `cookingMethods`, `customRecipes`, swaps, and locks |
-| `e2e/smoke.spec.ts` | Playwright desktop (`1280×800`) + mobile (`390×844`) smoke tests: sample load, fridge/method filters, servings stepper, `2× Batch` leftovers, Prep Guide, Undo, Paste-to-Import, Profile Backup modal, and Dark Mode horizontal-overflow check |
+| `tests/api.test.ts` | Supertest integration tests against `createApp()` for all `/api/*` routes including `cookNights`, `nutritionGoals`, `bogoRule`, `fridgeItems`, `cookingMethods`, `customRecipes`, swaps, and locks |
+| `e2e/smoke.spec.ts` | Playwright desktop (`1280×800`) + mobile (`390×844`) tests: sample load, fridge/method filters, servings stepper, `Cook 5` auto-leftovers, weekly avg macros, Kitchen Notes + `Customize Copy` fork, History Insights SVG chart/CSV, Prep Guide, Undo, Paste-to-Import, Profile Backup modal, Dark Mode overflow check, and delayed-font + `beforeinstallprompt` CLS `< 0.05` |
 
 ---
 
