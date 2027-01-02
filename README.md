@@ -24,14 +24,17 @@ Publix's weekly Buy One, Get One Free (BOGO) ad is one of the best ways to cut g
 2. **Filters Cooking Ingredients Automatically**
    - Separates dinner-ready items (`protein`, `produce`, `pantry`, `dairy`, `bakery`, `frozen`) from non-cooking BOGO deals (`household`, `beverage`, `snacks`) while letting you toggle any deal on or off, search by keyword, or filter by category.
 3. **Generates, Customizes & Edits a 7-Night Dinner Menu (Monday–Sunday)**
-   - **Hybrid Planning Engine:** Uses **Gemini AI** (`gemini-2.5-flash` with strict structured JSON output) when `GEMINI_API_KEY` is configured on the server, and runs (or falls back to) the built-in **Local Recipe Matcher** (39 curated weeknight dinners) with zero API keys required.
-   - **Interactive Menu Editing & Cook Mode:** 1-click **Swap** or browse ranked alternatives (**Pick** dialog with 2-for-1 reuse & Favorites filters), **Lock** favorite nights while clicking **Reroll Unlocked**, **Reorder** days via `←` / `→` buttons or drag handles, **Skip** nights (`Leftovers`, `Eating Out`, or `Night Off`), **Undo** up to 15 edits, and toggle **Cook Mode** inside any recipe modal (ingredient/step checklists, auto-detected countdown timers, and optional Screen Wake Lock).
-   - **Personalization, Budgets & Sharing:** Editable **My Pantry Staples** (plus 1-click **"Have it"** from the shopping list), **Skip Ingredients** dislikes/allergens, **Weekly Budget** target meter, **Favorite / Hide** recipe memory, 10-week **History** drawer, zero-backend **Share Link** (`#plan=...`), and **Calendar (`.ics`)** export.
+   - **Hybrid Planning Engine (50 Dinners + My Recipes):** Uses **Gemini AI** (`gemini-2.5-flash` with strict structured JSON output) when `GEMINI_API_KEY` is configured on the server, and runs (or falls back to) the built-in **Local Recipe Matcher** (50 curated weeknight dinners including 20+ dairy-free, plus your custom **My Recipes** builder with BOGO auto-matching and JSON import/export).
+   - **FL vs. Non-FL Publix BOGO Pricing Rule:** Auto-detects Florida (`FL Buy 2`, `32000`–`34999`) vs. non-Florida Publix states (`Half-Off 1` singles) from ZIP code with a 1-click override in Step 3 that adapts reuse scoring, shopping list labels, and Prep Guide stockpile tips live.
+   - **Interactive Menu Editing & Cook Mode:** 1-click **Swap** or browse ranked alternatives (**Pick** dialog with 2-for-1 reuse, Favorites & `My Recipe` filters), **Lock** favorite nights while clicking **Reroll Unlocked**, **Reorder** days via `←` / `→` buttons or drag handles, **Skip** nights (`Leftovers`, `Eating Out`, or `Night Off`), **Undo** up to 15 edits, and toggle **Cook Mode** inside any recipe modal (ingredient/step checklists, auto-detected countdown timers, and optional Screen Wake Lock).
+   - **Personalization, Budgets, Theme & Sharing:** Editable **My Pantry Staples** (plus 1-click **"Have it"** from the shopping list), **Skip Ingredients** dislikes/allergens, **Weekly Budget** target meter, **Favorite / Hide** recipe memory, 10-week **History** drawer, Light/Dark mode (`color-scheme` + FOUC-free comfort toggle), zero-backend **Share Link** (`#plan=...`), and **Calendar (`.ics`)** export.
    - **Customizable Constraints:** Adjust servings (`2`, `4`, or `6`), cap total prep + cook time (`Any`, `≤ 30m`, `≤ 45m`), and toggle dietary filters (`Vegetarian`, `Gluten-Free`, `Dairy-Free`, `Kid-Friendly`).
-4. **Builds a Smart Shopping List & BOGO Prep Guide**
+4. **Builds a Smart Shopping List, In-Store Shop Mode & BOGO Prep Guide**
    - **Smart Quantity Math & Cart Totals:** Sums compatible ingredient amounts (`1 cup + 1 cup` → `2 cups`, `8 tbsp + 1/2 cup` → `1 cup`, `2 × 15 oz cans`), displays per-item/section cost subtotals, a completion progress bar, and live **Remaining in Cart** spend as you check items off.
+   - **In-Store Shop Mode & Custom Aisle Order:** Unified aisle-by-aisle walk view with `54px+` tap targets, **Hide Checked**, Screen Wake Lock, and reorderable store aisles (`↑` / `↓` persisted locally and mirrored across Google Keep, Apple Notes, Markdown, and Print exports).
+   - **Installable Offline PWA:** Relative-path `manifest.webmanifest`, app-shell Service Worker (`sw.js`), and offline status indicator keep saved menus, checklists, Shop Mode, Cook Mode, Prep Guide, and My Recipes ready even in store dead zones.
    - **Extras & Non-Dinner Cart:** Add custom items (milk, coffee, fruit) or import selected non-dinner BOGO deals (`Tide Pods`, `Bounty`) in one click so everything stays on one master list.
-   - **2-for-1 Prep Guide Tab:** Splits multi-night BOGO packs across the week with freezer/thaw reminders, stockpile tips for free 2nd packs, and chronological batch-prep cues.
+   - **2-for-1 Prep Guide Tab:** Splits multi-night BOGO packs across the week with freezer/thaw reminders, stockpile tips for free 2nd packs (automatically adapted for Half-Off Singles states), and chronological batch-prep cues.
    - **One-Click Exports:** Interactive checkboxes persisted in `localStorage`, **Google Keep**, **Apple Notes**, **Copy List** (Markdown-ready), and **Print** (`@media print` hides navigation/controls).
 
 ![CheapChef Categorized Shopping List](docs/screenshots/shopping-list.png)
@@ -44,12 +47,12 @@ CheapChef supports two deployment modes from one codebase:
 
 ```mermaid
 flowchart LR
-    UI["React 19 + Vite UI<br/>(Desktop & Mobile)"]
+    UI["React 19 + Vite UI<br/>(Desktop, Mobile & PWA)"]
     API["Express 5 API<br/>(Full-Stack Mode)"]
     Static["Static Browser Adapter<br/>(GitHub Pages Mode)"]
     Flipp["Flipp Circular Feed<br/>(backflipp.wishabi.com)"]
     Gemini["Gemini API<br/>(gemini-2.5-flash)"]
-    Local["Local Recipe Matcher<br/>(39 Curated Dinners)"]
+    Local["Local Recipe Matcher<br/>(50 Curated + My Recipes)"]
 
     UI -->|"Local dev / self-hosted"| API
     UI -->|"VITE_STATIC_MODE=true"| Static
@@ -117,43 +120,62 @@ Restart the server (`npm run dev` or `npm start`) — the **Auto (AI)** mode ind
 
 ```text
 cheapchef/
-├── client/                     # React 19 + Vite frontend
-│   ├── index.html
+├── client/                     # React 19 + Vite frontend & PWA shell
+│   ├── index.html              # color-scheme meta + FOUC guard + PWA manifest links
+│   ├── public/
+│   │   ├── manifest.webmanifest
+│   │   ├── sw.js               # App-shell offline service worker
+│   │   └── icons/              # icon.svg, icon-192.png, icon-512.png, maskable-512.png
 │   └── src/
-│       ├── App.tsx             # Root state, undo history, localStorage persistence, view tabs
+│       ├── main.tsx            # Production service worker registration
+│       ├── App.tsx             # Root state, undo history, localStorage, theme, view tabs
 │       ├── api.ts              # Unified /api/* + static-mode adapter
-│       ├── styles.css          # Responsive theme + @media print shopping styles
+│       ├── styles.css          # Light/dark tokens, Shop Mode, forced-colors, @media print
+│       ├── utils/
+│       │   ├── theme.ts        # Comfort Light/Dark toggle & cross-tab sync
+│       │   ├── pwa.ts          # Service worker registration & install prompt types
+│       │   ├── shoppingExport.ts # Keep, Apple Notes, Markdown & custom aisleOrder
+│       │   ├── menuShare.ts    # Compressed #plan= URL sharing
+│       │   ├── calendarExport.ts # RFC 5545 .ics export
+│       │   └── stepTimers.ts   # Cook Mode duration parser
 │       └── components/
-│           ├── BogoLoader.tsx  # ZIP lookup, manual paste, and sample tabs
-│           ├── BogoList.tsx    # Searchable/filterable BOGO ingredient tray
-│           ├── MenuControls.tsx
+│           ├── BogoLoader.tsx  # ZIP lookup, multi-flyer selector, paste & sample tabs
+│           ├── BogoList.tsx    # Searchable tray, + Add Deal & shelf price overrides
+│           ├── MenuControls.tsx # Servings, time, FL/Non-FL BOGO rule, budget, pantry, dislikes
 │           ├── WeeklyMenuGrid.tsx
-│           ├── RecipeModal.tsx
+│           ├── RecipeModal.tsx # Native <dialog> + Cook Mode checklists & timers
 │           ├── SwapRecipeModal.tsx # Native <dialog> alternative recipe picker
-│           └── ShoppingList.tsx
-├── server/                     # Express 5 backend & shared business logic
-│   ├── index.ts                # Express app factory & production static hosting
+│           ├── MyRecipesModal.tsx  # Native <dialog> custom recipe CRUD & JSON backup
+│           ├── MenuHistoryModal.tsx # 10-week saved menu drawer
+│           ├── PrepGuide.tsx   # 2-for-1 split plan, stockpile tips & thaw timeline
+│           └── ShoppingList.tsx # Shop Mode, aisle reorder, costs, extras & exports
+├── server/                     # Express 5 backend & shared browser-safe services
+│   ├── index.ts                # Express app factory & static/PWA headers
 │   ├── routes/
 │   │   ├── bogos.ts            # /api/bogos, /api/bogos/sample, /api/bogos/parse
 │   │   └── menu.ts             # /api/health, /api/menu/generate, /api/menu/swap-day
 │   ├── data/
 │   │   ├── sampleBogos.ts      # 33 curated sample Publix BOGO deals
-│   │   └── recipeCatalog.ts    # 39 weeknight dinner recipes with match tags
+│   │   └── recipeCatalog.ts    # 50 weeknight dinner recipes (20+ dairy-free)
 │   └── services/
-│       ├── bogoFetcher.ts      # Flipp circular client + 30-min TTL cache
+│       ├── bogoFetcher.ts      # Flipp circular client + multi-flyer + 30-min TTL cache
 │       ├── bogoParser.ts       # BOGO regex, category classifier & paste parser
-│       ├── menuEditorService.ts# Pure lock/skip/reorder/swap/rebuild helpers
-│       ├── localMenuService.ts # Weighted BOGO scoring, lock-aware reroll & swap ranking
+│       ├── pricingService.ts   # Cost/savings math + FL vs. Non-FL ZIP rule inference
+│       ├── quantityMath.ts     # Smart unit consolidation across recipes
+│       ├── prepGuideService.ts # 2-for-1 prep, freeze/thaw & stockpile tips
+│       ├── menuEditorService.ts# Pure lock/skip/reorder/swap/pantry/reprice helpers
+│       ├── localMenuService.ts # Weighted BOGO scoring, custom recipes & swap ranking
 │       ├── geminiMenuService.ts# @google/genai structured JSON integration
 │       └── menuGenerator.ts    # Gemini -> Local orchestrator with fallback
 ├── shared/
 │   ├── types.ts                # Shared TypeScript interfaces
 │   └── schemas.ts              # Shared Zod validation schemas
-├── tests/                      # Vitest + Supertest unit & API test suites
+├── tests/                      # 12 Vitest + Supertest suites (60 tests)
 ├── docs/
 │   ├── screenshots/            # Desktop UI screenshots
 │   └── wiki/                   # Full project documentation (synced to GitHub Wiki)
 └── .github/workflows/
+    ├── ci.yml                  # PR CI gate (typecheck, test, full-stack & static builds)
     ├── deploy-pages.yml        # Automated CI build + GitHub Pages deploy
     └── sync-wiki.yml           # Automated sync of docs/wiki/ to GitHub Wiki
 ```
@@ -165,10 +187,10 @@ cheapchef/
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
 | `GET` | `/api/health` | Returns server status, `geminiAvailable`, `appleNotesAvailable`, and `defaultModel` |
-| `GET` | `/api/bogos?zip=33101&refresh=false` | Fetches live Publix Weekly Ad BOGOs for a 5-digit ZIP code |
+| `GET` | `/api/bogos?zip=33101&refresh=false&flyerId=...` | Fetches live Publix Weekly Ad / Sneak Peek BOGOs for a 5-digit ZIP code |
 | `GET` | `/api/bogos/sample` | Returns the curated sample Publix BOGO dataset |
 | `POST` | `/api/bogos/parse` | Parses raw pasted Publix BOGO text (`{ rawText }`) |
-| `POST` | `/api/menu/generate` | Generates a 7-day menu (`{ bogoItems, preferences, mode, preservedDays?, variationSeed? }`) |
+| `POST` | `/api/menu/generate` | Generates a 7-day menu (`{ bogoItems, preferences, mode, preservedDays?, variationSeed? }`, supporting `bogoRule`, `customRecipes`, exclusions, budget, and favorites) |
 | `POST` | `/api/menu/swap-day` | Swaps one dinner slot (`{ menu, day, bogoItems, preferences, excludeTitles?, mode }`) |
 
 ---
@@ -178,8 +200,8 @@ cheapchef/
 | Script | Command | Purpose |
 | :--- | :--- | :--- |
 | Typecheck | `npm run typecheck` | Runs `tsc --noEmit` across `shared`, `server`, `client`, and `tests` |
-| Tests | `npm test` | Runs Vitest + Supertest (`bogoParser`, `bogoFetcher`, `localMenuService`, `menuEditorService`, `pricingService`, `shoppingExport`, `appleNotesService`, `api`) |
-| Build | `npm run build` | Builds the Vite frontend into `dist/client/` |
+| Tests | `npm test` | Runs 12 Vitest + Supertest suites (`60` tests: `api`, `appleNotesService`, `bogoFetcher`, `bogoParser`, `localMenuService`, `menuEditorService`, `menuShareAndCalendar`, `prepGuideService`, `pricingService`, `quantityMath`, `shoppingExport`, `stepTimers`) |
+| Build | `npm run build` | Builds the Vite frontend into `dist/client/` (use `VITE_STATIC_MODE=true npm run build` for static Pages builds) |
 | Dev | `npm run dev` | Starts `tsx watch server/index.ts` and `vite` concurrently |
 | Start | `npm start` | Serves API + production `dist/client/` bundle on `PORT` (default `3001`) |
 

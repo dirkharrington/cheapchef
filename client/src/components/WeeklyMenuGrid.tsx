@@ -237,6 +237,9 @@ export function WeeklyMenuGrid({
                       <Clock size={12} />
                       {recipe.totalMinutes} min
                     </span>
+                    {recipe.isCustom && (
+                      <span className="bogo-tag deal">My Recipe</span>
+                    )}
                     <span className="day-prep-inline">
                       Prep {recipe.prepMinutes}m · Cook {recipe.cookMinutes}m · {recipe.servings} servings
                     </span>

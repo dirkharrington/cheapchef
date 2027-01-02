@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { ChefHat, ChevronDown, ChevronUp, Loader2, Plus, RotateCcw, X } from "lucide-react";
-import type { MealPlanPreferences } from "../../../shared/types";
+import type { MealPlanPreferences, PublixBogoRule } from "../../../shared/types";
 
 interface MenuControlsProps {
   preferences: MealPlanPreferences;
@@ -11,6 +11,7 @@ interface MenuControlsProps {
   hasMenuEdits?: boolean;
   defaultPantryStaples: string[];
   onChangePreferences: (next: MealPlanPreferences) => void;
+  onChangeBogoRule?: (rule: PublixBogoRule) => void;
   onChangeMode: (next: "auto" | "gemini" | "local") => void;
   onGenerate: () => void;
 }
@@ -35,6 +36,7 @@ export function MenuControls({
   hasMenuEdits = false,
   defaultPantryStaples,
   onChangePreferences,
+  onChangeBogoRule,
   onChangeMode,
   onGenerate
 }: MenuControlsProps) {
@@ -44,6 +46,15 @@ export function MenuControls({
 
   const excludedIngredients = preferences.excludedIngredients ?? [];
   const budgetValue = preferences.weeklyBudget;
+  const bogoRule: PublixBogoRule = preferences.bogoRule ?? "true-bogo";
+
+  const handleSelectBogoRule = (rule: PublixBogoRule) => {
+    if (onChangeBogoRule) {
+      onChangeBogoRule(rule);
+    } else {
+      onChangePreferences({ ...preferences, bogoRule: rule });
+    }
+  };
 
   const toggleDietary = (tag: string) => {
     const exists = preferences.dietaryTags.includes(tag);
@@ -178,6 +189,30 @@ export function MenuControls({
           </div>
         </div>
 
+        <div className="control-group">
+          <span className="control-label">Publix BOGO Rule</span>
+          <div className="segmented" role="group" aria-label="Publix BOGO pricing rule">
+            <button
+              type="button"
+              className={bogoRule === "true-bogo" ? "active" : ""}
+              aria-pressed={bogoRule === "true-bogo"}
+              title="Florida Publix: Buy 2 to get 2nd free (prioritizes reusing 2-for-1 packs)"
+              onClick={() => handleSelectBogoRule("true-bogo")}
+            >
+              FL Buy 2
+            </button>
+            <button
+              type="button"
+              className={bogoRule === "half-price-singles" ? "active" : ""}
+              aria-pressed={bogoRule === "half-price-singles"}
+              title="GA, NC, SC, TN, AL, VA, KY: Single items ring up 50% off"
+              onClick={() => handleSelectBogoRule("half-price-singles")}
+            >
+              Half-Off 1
+            </button>
+          </div>
+        </div>
+
         <div className="control-group control-group-budget">
           <span className="control-label">Weekly Budget</span>
           <div className="budget-control-row">
@@ -224,7 +259,7 @@ export function MenuControls({
           </div>
         </div>
 
-        <div className="control-group">
+        <div className="control-group control-group-cta">
           <button
             type="button"
             className="btn btn-accent"

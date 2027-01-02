@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="CheapChef">
+  <rect width="512" height="512" rx="112" fill="#1f6e3d" />
+  <g fill="none" stroke="#ffffff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M168 136v104a36 36 0 0 0 36 36v100" />
+    <path d="M144 136v68a32 32 0 0 0 64 0v-68" />
+    <path d="M204 136v68" />
+    <path d="M324 136c-34 0-56 38-56 84 0 34 18 58 44 64v92" />
+    <path d="M324 136v240" />
+  </g>
+</svg>

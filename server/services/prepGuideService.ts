@@ -1,4 +1,10 @@
-import { DAYS_OF_WEEK, type DayOfWeek, type ShoppingAisle, type WeeklyMenu } from "../../shared/types.js";
+import {
+  DAYS_OF_WEEK,
+  type DayOfWeek,
+  type PublixBogoRule,
+  type ShoppingAisle,
+  type WeeklyMenu
+} from "../../shared/types.js";
 
 export interface PrepSplitItem {
   name: string;
@@ -24,6 +30,7 @@ export interface WeeklyPrepTimelineItem {
 }
 
 export interface WeeklyPrepGuide {
+  bogoRule: PublixBogoRule;
   activeDinnerCount: number;
   splitItems: PrepSplitItem[];
   bonusPacks: BonusStockpileItem[];
@@ -51,9 +58,11 @@ function getStorageTipForAisle(aisle: ShoppingAisle): string {
 }
 
 export function buildWeeklyPrepGuide(menu: WeeklyMenu): WeeklyPrepGuide {
+  const bogoRule: PublixBogoRule = menu.bogoRule ?? "true-bogo";
   const activeDays = menu.days.filter((d) => !d.skipped);
   if (activeDays.length === 0) {
     return {
+      bogoRule,
       activeDinnerCount: 0,
       splitItems: [],
       bonusPacks: [],
@@ -104,7 +113,7 @@ export function buildWeeklyPrepGuide(menu: WeeklyMenu): WeeklyPrepGuide {
       } else if (item.aisle === "Pantry & Pasta") {
         strategy = `Open 1 unit on ${firstDay.slice(0, 3)} and keep the 2nd sealed for ${secondDay.slice(0, 3)}${orderedDays.length > 2 ? ` (+${orderedDays.length - 2} more)` : ""}.`;
       } else {
-        strategy = `Use across ${orderedDays.map((d) => d.slice(0, 3)).join(", ")} — keeps both BOGO units out of the trash.`;
+        strategy = `Use across ${orderedDays.map((d) => d.slice(0, 3)).join(", ")} — keeps both ${bogoRule === "half-price-singles" ? "half-off" : "BOGO"} units out of the trash.`;
       }
 
       splitItems.push({
@@ -118,12 +127,14 @@ export function buildWeeklyPrepGuide(menu: WeeklyMenu): WeeklyPrepGuide {
     } else if (orderedDays.length === 1) {
       const onlyDay = orderedDays[0];
       const onlyIdx = DAYS_OF_WEEK.indexOf(onlyDay);
-      bonusPacks.push({
-        name: item.name,
-        aisle: item.aisle,
-        usedInDay: onlyDay,
-        storageTip: getStorageTipForAisle(item.aisle)
-      });
+      if (bogoRule === "true-bogo") {
+        bonusPacks.push({
+          name: item.name,
+          aisle: item.aisle,
+          usedInDay: onlyDay,
+          storageTip: getStorageTipForAisle(item.aisle)
+        });
+      }
 
       if (item.aisle === "Meat & Seafood" && onlyIdx >= 3) {
         const thawDay = DAYS_OF_WEEK[onlyIdx - 1];
@@ -154,6 +165,7 @@ export function buildWeeklyPrepGuide(menu: WeeklyMenu): WeeklyPrepGuide {
   prepTasks.sort((a, b) => orderWeight(a.day) - orderWeight(b.day));
 
   return {
+    bogoRule,
     activeDinnerCount: activeDays.length,
     splitItems,
     bonusPacks,

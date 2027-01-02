@@ -16,7 +16,9 @@ Every push to `main` (or manual `workflow_dispatch`) triggers the Pages workflow
    VITE_STATIC_MODE="true"
    npm run build
    ```
-4. Uploads `dist/client` via `actions/upload-pages-artifact@v3` and deploys via `actions/deploy-pages@v4`.
+4. Uploads `dist/client` via `actions/upload-pages-artifact@v5` and deploys via `actions/deploy-pages@v5` (with `actions/checkout@v7`, `actions/setup-node@v7`, and `actions/configure-pages@v6`).
+
+Pull requests to `main` also run `.github/workflows/ci.yml` (`npm ci`, `typecheck`, `test`, full-stack `build`, and `VITE_STATIC_MODE=true` `build`).
 
 ### One-Time Repository Setup
 In GitHub:
@@ -25,9 +27,10 @@ In GitHub:
 3. Once the workflow succeeds, the app is live at `https://<username>.github.io/cheapchef/`.
 
 ### What Works in Static GitHub Pages Mode?
-- **Live ZIP Code BOGOs:** Works directly in the browser because Flipp's `backflipp.wishabi.com` API serves `Access-Control-Allow-Origin: *`.
-- **Manual Paste & Sample Deals:** 100% client-side.
-- **7-Day Menu & Shopping List:** Powered by the built-in 26-recipe Local Recipe Matcher (`localStorage` persists state across reloads).
+- **Live ZIP Code BOGOs & Multi-Flyer Selector:** Works directly in the browser because Flipp's `backflipp.wishabi.com` API serves `Access-Control-Allow-Origin: *`.
+- **Manual Paste, Custom Deals, Shelf Price Overrides & Sample Deals:** 100% client-side.
+- **7-Day Menu, My Recipes, Shop Mode & Prep Guide:** Powered by the built-in 50-recipe Local Recipe Matcher plus your saved custom recipes (`localStorage` persists all state across reloads).
+- **Installable Offline PWA & Theme Support:** Relative-path `manifest.webmanifest`, app-shell `sw.js`, and FOUC-free Light/Dark theme work cleanly under `/cheapchef/`.
 - **Gemini AI:** Disabled in static builds so no API key is ever exposed in client-side JavaScript.
 
 ---

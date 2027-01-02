@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Clock, Heart, Loader2, Search, Sparkles, Tag, X } from "lucide-react";
+import { Clock, Heart, Loader2, Plus, Search, Sparkles, Tag, X } from "lucide-react";
 import type { DayOfWeek, DayRecipe, SwapCandidate } from "../../../shared/types";
 
 interface SwapRecipeModalProps {
@@ -14,6 +14,7 @@ interface SwapRecipeModalProps {
   onToggleShowAllCatalog: () => void;
   onSelectCandidate: (recipe: DayRecipe) => void;
   onGenerateAiAlternative: () => void;
+  onOpenMyRecipes?: () => void;
   onClose: () => void;
 }
 
@@ -33,6 +34,7 @@ export function SwapRecipeModal({
   onToggleShowAllCatalog,
   onSelectCandidate,
   onGenerateAiAlternative,
+  onOpenMyRecipes,
   onClose
 }: SwapRecipeModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -207,6 +209,16 @@ export function SwapRecipeModal({
             >
               Show All Recipes
             </button>
+            {onOpenMyRecipes && (
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={onOpenMyRecipes}
+              >
+                <Plus size={14} />
+                New Recipe
+              </button>
+            )}
             {showAiButton && (
               <button
                 type="button"
@@ -259,6 +271,9 @@ export function SwapRecipeModal({
                     <div className="swap-candidate-top">
                       <h2 className="swap-candidate-title">{cand.recipe.title}</h2>
                       <div className="swap-candidate-badges">
+                        {cand.isCustom && (
+                          <span className="bogo-tag deal">My Recipe</span>
+                        )}
                         <span className="time-pill">
                           <Clock size={12} />
                           {cand.recipe.totalMinutes}m

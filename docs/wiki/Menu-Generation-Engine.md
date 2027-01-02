@@ -38,24 +38,24 @@ When `GEMINI_API_KEY` is configured on the Express server and `mode` is `"auto"`
 
 Used automatically in GitHub Pages static mode, when `GEMINI_API_KEY` is unset, when `mode: "local"` is selected, or as a seamless fallback on Gemini errors.
 
-### Catalog (`server/data/recipeCatalog.ts`)
-Contains **26 curated weeknight recipes** spanning Italian, Tex-Mex, American, Asian, Mediterranean, Comfort, Seafood, and Vegetarian cuisines—including **10 vegetarian**, **10+ gluten-free**, **7 dairy-free**, and **10+ quick (≤ 30 min)** dinners so every filter combination can assemble a full 7-day menu.
+### Catalog (`server/data/recipeCatalog.ts`) + Custom "My Recipes"
+Contains **50 curated weeknight recipes** spanning Italian, Tex-Mex, American, Asian, Mediterranean, Comfort, Seafood, and Vegetarian cuisines—including **20+ dairy-free**, **20+ gluten-free**, **22+ vegetarian**, and **35+ quick (≤ 30 min)** dinners (including sheet-pan, slow-cooker, air-fryer, and one-pot options). User-created recipes from **My Recipes** (`preferences.customRecipes`, up to 50) are merged via `customRecipeToCatalogRecipe()`, which automatically derives BOGO `matchKeywords` and weights from each ingredient name so family favorites participate in BOGO matching, dietary/dislike filters, serving scaling, and swap rankings with a gentle `+6` affinity boost when matching at least one BOGO deal.
 
 ### Filtering & Scoring Algorithm
-1. **Dietary & Time Filtering:** Filters `RECIPE_CATALOG` to recipes matching all requested `dietaryTags`, then filters by `maxPrepMinutes` (falling back gracefully only if fewer than 7 recipes qualify). When `"vegetarian"` is active, meat/seafood BOGO deals are also stripped from the matching pool so items like `"Swanson Chicken Broth"` never match vegetarian broth ingredients.
+1. **Dietary, Time, Exclusion & Hidden Filtering:** Filters the combined catalog to recipes matching all requested `dietaryTags`, `maxPrepMinutes`, `excludedIngredients` ("Skip Ingredients"), and `hiddenRecipeIds` (falling back gracefully only if fewer than 7 recipes qualify). When `"vegetarian"` is active, meat/seafood BOGO deals are also stripped from the matching pool so items like `"Swanson Chicken Broth"` never match vegetarian broth ingredients.
 2. **Ingredient Matching & False-Positive Guards:**
    - Expands recipe `matchKeywords` using exact `SYNONYM_GROUPS` (e.g., `["marinara", "tomato sauce"]`, `["pasta", "penne", "spaghetti", "rigatoni", "linguine", "fettuccine"]`, `["bell pepper", "peppers", "sweet pepper"]`).
-   - Prevents common grocery false positives:
-     - `Meat & Seafood` ingredients skip BOGO items containing `dip`, `broth`, `stock`, `seasoning`, `flavor`, `soup`, `crackers`, or `chips`.
-     - `Produce` ingredients skip `ketchup`, `soup`, `juice`, `chips`, `dip`, `sauce`, `jam`, or `jelly`.
-     - `marinara` keywords skip `alfredo` sauces.
+   - Prevents common grocery false positives (fresh vs. instant/frozen potatoes, broth vs. chicken breast, ketchup vs. fresh tomatoes, marinara vs. alfredo, peanut butter vs. butter, etc.).
    - Awards `ing.weight * 10` points for the first match of each BOGO item (`weight = 5` for primary proteins/bases, `2–4` for supporting produce/sauces/cheese).
-3. **Greedy 7-Day Selection with Variety & BOGO Reuse:**
-   - Picks 7 distinct recipes for Monday–Sunday.
-   - **2-for-1 Reuse Bonus (`+8`):** Encourages using a BOGO item on a second night so both units of a BOGO pack are consumed; penalizes (`-4`) a 3rd+ reuse.
+3. **Greedy 7-Day Selection with Variety, Budget, Favorites & BOGO Rule:**
+   - Picks 7 distinct recipes for Monday–Sunday (preserving locked and skipped days when rerolling).
+   - **Publix BOGO Rule Reuse Bonus:** Under **FL Buy 2 (`true-bogo`)**, awards `+8` for reusing a BOGO item on a second night so both packs are used; under **Non-FL Half-Off Singles (`half-price-singles`)**, softens that bonus to `+2` to favor broader weekly variety. Penalizes (`-4`) a 3rd+ reuse.
+   - **Favorites / Budget / Custom Affinity:** Boosts favorited recipes (`+12`), custom recipes matching a BOGO (`+6`), and meals under the per-night `weeklyBudget / 7` target while strongly penalizing hidden (`-120`), disliked (`-80`), and over-budget meals.
    - **Consecutive Variety Penalties:** Penalizes back-to-back nights with the same `primaryProtein` (`-18`) or `cuisine` (`-8`), and discourages using the same protein more than twice all week (`-12`).
-4. **Servings Scaling:** Scales ingredient quantities relative to `baseServings = 4` (clean fractions like `1/4`, `1/2`, `3/4` for bulk weights/volumes, and whole-pack counts for jars/boxes/cans).
-5. **Shopping List Consolidation:**
-   - **`bogo`:** Deduplicated matched BOGO items sorted by how many dinners use them (`2 packs/units (BOGO 1+1)` when used 2+ nights).
-   - **`filler`:** Non-BOGO, non-pantry items grouped and sorted by grocery aisle (`Meat & Seafood`, `Produce`, `Dairy & Eggs`, `Bakery`, `Pantry & Pasta`, `Frozen`, `Spices & Condiments`, `Other`).
-   - **`pantry`:** Items marked `isPantryStaple` or matching user `pantryStaples`.
+4. **Servings Scaling & Smart Quantity Math:** Scales ingredient quantities relative to each recipe's `baseServings` and consolidates compatible units across days via `server/services/quantityMath.ts` (`1 cup + 1 cup` → `2 cups`, `8 tbsp + 1/2 cup` → `1 cup`).
+5. **Shopping List Consolidation & Prep Guide:**
+   - **`bogo`:** Deduplicated matched BOGO items adapting copy to `bogoRule` (`"1 deal (Get 2nd free)"` vs. `"1 pack/unit (50% off single)"`).
+   - **`filler`:** Non-BOGO, non-pantry items grouped and sorted by grocery aisle (respecting custom `aisleOrder` in Shop Mode and exports).
+   - **`pantry`:** Items marked `isPantryStaple` or matching user `pantryStaples` (updated live by clicking **"Have it"**).
+   - **`custom`:** User-added extras and 1-click imported non-dinner BOGO deals.
+   - **Prep Guide (`prepGuideService.ts`):** Splits multi-night BOGO packs, generates Meat & Seafood thaw cues, and adapts bonus 2nd-pack stockpile tips to the active `bogoRule`.

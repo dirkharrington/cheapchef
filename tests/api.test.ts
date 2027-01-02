@@ -170,4 +170,46 @@ describe("CheapChef API", () => {
       ).not.toContain("mushroom");
     }
   });
+
+  it("POST /api/menu/generate accepts bogoRule half-price-singles and customRecipes", async () => {
+    const sampleRes = await request(app).get("/api/bogos/sample");
+    const res = await request(app)
+      .post("/api/menu/generate")
+      .send({
+        bogoItems: sampleRes.body.items,
+        preferences: {
+          servings: 4,
+          dietaryTags: [],
+          pantryStaples: ["olive oil"],
+          bogoRule: "half-price-singles",
+          customRecipes: [
+            {
+              id: "custom-api-chicken",
+              title: "API Custom Garlic Chicken",
+              summary: "Quick seared chicken with marinara.",
+              cuisine: "Italian",
+              primaryProtein: "chicken",
+              baseServings: 4,
+              prepMinutes: 8,
+              cookMinutes: 16,
+              dietaryTags: ["gluten-free"],
+              ingredients: [
+                {
+                  name: "Chicken breasts",
+                  quantityNum: 1.5,
+                  unit: "lbs",
+                  aisle: "Meat & Seafood",
+                  isPantryStaple: false
+                }
+              ],
+              steps: ["Sear chicken until golden and 165°F."]
+            }
+          ]
+        },
+        mode: "local"
+      });
+    expect(res.status).toBe(200);
+    expect(res.body.menu.days).toHaveLength(7);
+    expect(res.body.menu.bogoRule).toBe("half-price-singles");
+  });
 });

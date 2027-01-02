@@ -276,4 +276,91 @@ describe("generateLocalWeeklyMenu", () => {
       expect(favScore - baseScore).toBe(12);
     }
   });
+
+  it("ships 50 unique curated dinners with 20+ dairy-free options", async () => {
+    const { RECIPE_CATALOG } = await import("../server/data/recipeCatalog.js");
+    expect(RECIPE_CATALOG).toHaveLength(50);
+    const ids = new Set(RECIPE_CATALOG.map((r) => r.id));
+    expect(ids.size).toBe(50);
+    const dairyFreeCount = RECIPE_CATALOG.filter((r) =>
+      r.dietaryTags.includes("dairy-free")
+    ).length;
+    expect(dairyFreeCount).toBeGreaterThanOrEqual(20);
+  });
+
+  it("matches custom recipes against BOGOs, marks isCustom: true, and sets menu.bogoRule", async () => {
+    const { buildDayRecipeFromCustomRecipe, customRecipeToCatalogRecipe } = await import(
+      "../server/services/localMenuService.js"
+    );
+    const bogoItems = getSampleBogos();
+    const customRecipe = {
+      id: "custom-grandma-chicken",
+      title: "Grandma's Garlic Chicken Bake",
+      summary: "Baked chicken breasts smothered in marinara.",
+      cuisine: "Italian",
+      primaryProtein: "chicken",
+      baseServings: 4,
+      prepMinutes: 10,
+      cookMinutes: 25,
+      dietaryTags: ["gluten-free"],
+      ingredients: [
+        {
+          name: "Boneless chicken breasts",
+          quantityNum: 1.5,
+          unit: "lbs",
+          aisle: "Meat & Seafood" as const,
+          isPantryStaple: false
+        },
+        {
+          name: "Marinara sauce",
+          quantityNum: 24,
+          unit: "oz jar",
+          aisle: "Pantry & Pasta" as const,
+          isPantryStaple: false
+        }
+      ],
+      steps: ["Sear chicken 4 minutes.", "Simmer in marinara 15 minutes."]
+    };
+
+    const catalogForm = customRecipeToCatalogRecipe(customRecipe);
+    expect(catalogForm.ingredients[0].matchKeywords).toContain("chicken breasts");
+
+    const builtDay = buildDayRecipeFromCustomRecipe("Monday", customRecipe, bogoItems, {
+      servings: 4,
+      dietaryTags: [],
+      pantryStaples: []
+    });
+    expect(builtDay.isCustom).toBe(true);
+    expect(builtDay.bogoItemsUsed.length).toBeGreaterThanOrEqual(1);
+
+    const menu = generateLocalWeeklyMenu({
+      bogoItems,
+      preferences: {
+        servings: 4,
+        dietaryTags: [],
+        pantryStaples: ["olive oil"],
+        bogoRule: "half-price-singles",
+        customRecipes: [customRecipe]
+      }
+    });
+    expect(menu.bogoRule).toBe("half-price-singles");
+
+    const candidates = getSwapCandidatesForDay({
+      menu,
+      day: "Monday",
+      bogoItems,
+      preferences: {
+        servings: 4,
+        dietaryTags: [],
+        pantryStaples: ["olive oil"],
+        customRecipes: [customRecipe]
+      },
+      includeRelaxed: true
+    });
+    const inMenu = menu.days.some((d) => d.recipeId === customRecipe.id && d.isCustom === true);
+    const inCandidates = candidates.some(
+      (c) => c.recipe.recipeId === customRecipe.id && c.isCustom === true
+    );
+    expect(inMenu || inCandidates).toBe(true);
+  });
 });

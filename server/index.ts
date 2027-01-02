@@ -19,7 +19,17 @@ export function createApp() {
 
   const clientIndexPath = path.join(CLIENT_DIST_DIR, "index.html");
   if (fs.existsSync(clientIndexPath)) {
-    app.use(express.static(CLIENT_DIST_DIR));
+    app.use(
+      express.static(CLIENT_DIST_DIR, {
+        setHeaders(res, filePath) {
+          if (filePath.endsWith(`${path.sep}sw.js`)) {
+            res.setHeader("Cache-Control", "no-cache");
+          } else if (filePath.endsWith(".webmanifest")) {
+            res.setHeader("Content-Type", "application/manifest+json");
+          }
+        }
+      })
+    );
     app.use((req, res, next) => {
       if (req.method === "GET" && !req.path.startsWith("/api")) {
         res.sendFile(clientIndexPath);

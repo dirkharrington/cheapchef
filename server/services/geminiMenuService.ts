@@ -255,7 +255,13 @@ function reconcileGeminiDay(
 
 function formatConstraints(preferences: MealPlanPreferences): string {
   const excluded = preferences.excludedIngredients ?? [];
+  const customTitles = (preferences.customRecipes ?? []).map((r) => r.title);
+  const bogoRuleText =
+    preferences.bogoRule === "half-price-singles"
+      ? "Publix pricing rule: Non-FL Half-Off Singles (single units ring up 50% off, so prioritize variety without forcing 2nd-pack reuse)"
+      : "Publix pricing rule: FL True BOGO (must buy 2 to get 2nd free, so favor reusing key BOGO items across 2 dinners)";
   return [
+    bogoRuleText,
     `Servings per dinner: ${preferences.servings}`,
     preferences.dietaryTags.length > 0
       ? `Strict dietary requirements: ${preferences.dietaryTags.join(", ")}`
@@ -271,8 +277,13 @@ function formatConstraints(preferences: MealPlanPreferences): string {
       : "Target total time per meal: Practical weeknight cooking (20–45 minutes)",
     preferences.pantryStaples.length > 0
       ? `Assumed pantry staples at home: ${preferences.pantryStaples.join(", ")}`
-      : "Assumed pantry staples at home: olive oil, salt, black pepper, garlic, basic dried herbs"
-  ].join("\n");
+      : "Assumed pantry staples at home: olive oil, salt, black pepper, garlic, basic dried herbs",
+    customTitles.length > 0
+      ? `User's favorite household recipes for optional inspiration: ${customTitles.join(", ")}`
+      : ""
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 function formatSelectedBogos(bogoItems: BogoItem[]): string {
@@ -321,7 +332,9 @@ export async function generateGeminiWeeklyMenu(input: {
       costSummary: summarizeWeeklyCost(allDays),
       shoppingList: { bogo: [], filler: [], pantry: [] }
     };
-    return rebuildWeeklyMenuDerivedState(draftMenu, input.bogoItems);
+    return rebuildWeeklyMenuDerivedState(draftMenu, input.bogoItems, {
+      bogoRule: input.preferences.bogoRule ?? "true-bogo"
+    });
   }
 
   const apiKey = process.env.GEMINI_API_KEY?.trim();
@@ -413,6 +426,7 @@ export async function generateGeminiWeeklyMenu(input: {
       createdAt: new Date().toISOString(),
       zipCode: input.zipCode,
       validRange: input.validRange,
+      bogoRule: input.preferences.bogoRule ?? "true-bogo",
       generator: "gemini",
       modelUsed: model,
       summary: parsed.summary,
@@ -423,7 +437,8 @@ export async function generateGeminiWeeklyMenu(input: {
     };
 
     return rebuildWeeklyMenuDerivedState(draftMenu, input.bogoItems, {
-      preserveSummary: true
+      preserveSummary: true,
+      bogoRule: input.preferences.bogoRule ?? "true-bogo"
     });
   }
 
@@ -469,6 +484,7 @@ export async function generateGeminiWeeklyMenu(input: {
     createdAt: new Date().toISOString(),
     zipCode: input.zipCode,
     validRange: input.validRange,
+    bogoRule: input.preferences.bogoRule ?? "true-bogo",
     generator: "gemini",
     modelUsed: model,
     summary: parsed.summary,
@@ -479,7 +495,8 @@ export async function generateGeminiWeeklyMenu(input: {
   };
 
   return rebuildWeeklyMenuDerivedState(draftMenu, input.bogoItems, {
-    preserveSummary: true
+    preserveSummary: true,
+    bogoRule: input.preferences.bogoRule ?? "true-bogo"
   });
 }
 

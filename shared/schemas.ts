@@ -50,6 +50,31 @@ export const BogoItemSchema = z.object({
   selected: z.boolean()
 });
 
+export const PublixBogoRuleSchema = z.enum(["true-bogo", "half-price-singles"]);
+
+export const CustomRecipeIngredientSchema = z.object({
+  name: z.string().trim().min(1),
+  quantityNum: z.number().positive(),
+  unit: z.string().trim().min(1),
+  aisle: ShoppingAisleSchema,
+  isPantryStaple: z.boolean()
+});
+
+export const CustomRecipeSchema = z.object({
+  id: z.string().trim().min(1),
+  title: z.string().trim().min(1).max(120),
+  summary: z.string().trim().min(1).max(320),
+  cuisine: z.string().trim().min(1).max(40),
+  primaryProtein: z.string().trim().min(1).max(40),
+  baseServings: z.number().int().min(1).max(12).default(4),
+  prepMinutes: z.number().int().min(0).max(240),
+  cookMinutes: z.number().int().min(0).max(600),
+  dietaryTags: z.array(z.string().min(1)).default([]),
+  ingredients: z.array(CustomRecipeIngredientSchema).min(1).max(30),
+  steps: z.array(z.string().trim().min(1)).min(1).max(20),
+  chefTip: z.string().trim().max(300).optional()
+});
+
 export const MealPlanPreferencesSchema = z.object({
   servings: z.number().int().min(1).max(12).default(4),
   dietaryTags: z.array(z.string().min(1)).default([]),
@@ -58,7 +83,9 @@ export const MealPlanPreferencesSchema = z.object({
   excludedIngredients: z.array(z.string().min(1)).optional().default([]),
   weeklyBudget: z.number().positive().max(1000).optional(),
   favoriteRecipeIds: z.array(z.string().min(1)).optional().default([]),
-  hiddenRecipeIds: z.array(z.string().min(1)).optional().default([])
+  hiddenRecipeIds: z.array(z.string().min(1)).optional().default([]),
+  bogoRule: PublixBogoRuleSchema.optional(),
+  customRecipes: z.array(CustomRecipeSchema).max(50).optional().default([])
 });
 
 export const PriceSourceSchema = z.enum(["circular", "estimated", "pantry"]);
@@ -103,7 +130,8 @@ export const DayRecipeSchema = z.object({
   costBreakdown: MealCostBreakdownSchema.optional(),
   locked: z.boolean().optional(),
   skipped: z.boolean().optional(),
-  skipReason: SkipReasonSchema.optional()
+  skipReason: SkipReasonSchema.optional(),
+  isCustom: z.boolean().optional()
 });
 
 export const ShoppingListItemSchema = z.object({
@@ -150,6 +178,7 @@ export const WeeklyMenuSchema = z.object({
   createdAt: z.string().min(1),
   zipCode: z.string().optional(),
   validRange: z.string().optional(),
+  bogoRule: PublixBogoRuleSchema.optional(),
   generator: z.enum(["gemini", "local"]),
   modelUsed: z.string().optional(),
   summary: z.string().min(1),

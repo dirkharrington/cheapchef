@@ -4,6 +4,7 @@ import { getSampleBogos } from "../server/data/sampleBogos.js";
 import { generateLocalWeeklyMenu, getSwapCandidatesForDay } from "../server/services/localMenuService.js";
 import {
   addCustomShoppingItem,
+  applyBogoRuleToMenu,
   markIngredientAsPantry,
   moveDayByOffset,
   pruneCheckedKeys,
@@ -248,5 +249,29 @@ describe("menuEditorService", () => {
     expect(repriced.costSummary.totalEstimatedCost).not.toBe(
       base.costSummary.totalEstimatedCost
     );
+  });
+
+  it("switches active menus between true-bogo and half-price-singles via applyBogoRuleToMenu", () => {
+    const bogos = getSampleBogos();
+    const base = makeBaseMenu(bogos);
+    const halfOff = applyBogoRuleToMenu(base, bogos, "half-price-singles");
+    expect(halfOff.bogoRule).toBe("half-price-singles");
+
+    const singleHalfOff = halfOff.shoppingList.bogo.find((i) => i.usedInDays.length === 1);
+    if (singleHalfOff) {
+      expect(singleHalfOff.quantity).toBe("1 pack/unit (50% off single)");
+      expect(singleHalfOff.dealNote).toBe("50% off single · no 2nd pack required");
+    }
+    const multiHalfOff = halfOff.shoppingList.bogo.find((i) => i.usedInDays.length >= 2);
+    if (multiHalfOff) {
+      expect(multiHalfOff.quantity).toBe("2 packs/units (50% off each)");
+    }
+
+    const backToFl = applyBogoRuleToMenu(halfOff, bogos, "true-bogo");
+    expect(backToFl.bogoRule).toBe("true-bogo");
+    const singleFl = backToFl.shoppingList.bogo.find((i) => i.usedInDays.length === 1);
+    if (singleFl) {
+      expect(singleFl.quantity).toBe("1 deal (Get 2nd free)");
+    }
   });
 });

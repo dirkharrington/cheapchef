@@ -73,3 +73,11 @@ Designed for raw text copied straight from `publix.com/savings/weekly-ad/bogo` o
 ## 4. Sample Dataset (`server/data/sampleBogos.ts`)
 
 `getSampleBogos()` returns 33 realistic Publix BOGO items (29 cooking ingredients across proteins, produce, pantry, dairy, bakery, and frozen, plus 4 non-dinner items—Tide Pods, Bounty Paper Towels, Coca-Cola, Ben & Jerry's—to demonstrate cooking-ingredient filtering).
+
+---
+
+## 5. Multi-Flyer Circulars, Custom Deals & State Pricing Rules
+
+- **Multi-Flyer Circular Selector:** `listPublixFlyers()` exposes English Weekly Ad, Sneak Peek (when published), and Extra Savings circulars in `availableFlyers`; pass `?flyerId=<id>` (or use the UI dropdown) to switch circulars.
+- **FL vs. Non-FL BOGO Rule (`inferPublixBogoRuleFromZip`):** Florida ZIPs (`32000`–`34999`) default to **FL Buy 2 (`true-bogo`)**, while non-FL Publix states (GA, NC, SC, TN, AL, VA, KY) default to **Half-Off 1 (`half-price-singles`)**. Users can override anytime in Step 3.
+- **Custom Deals & Local Shelf Price Overrides:** Users can add unadvertised in-store BOGO deals inline (`+ Add Deal`) or click any price tag to override their store's regular shelf price; active menus recalculate immediately via `repriceMenuWithBogos()`.

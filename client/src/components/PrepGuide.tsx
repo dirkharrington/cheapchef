@@ -59,13 +59,23 @@ export function PrepGuide({ menu }: PrepGuideProps) {
 
       <section className="shopping-section">
         <h3>
-          <span>Bonus Free Pack Stockpile</span>
+          <span>
+            {guide.bogoRule === "half-price-singles"
+              ? "Half-Off Singles Active"
+              : "Bonus Free Pack Stockpile"}
+          </span>
           <span className="badge">{guide.bonusPacks.length}</span>
         </h3>
         <p className="shopping-sub">
-          Single-night BOGO deals where you still get a free 2nd package to save.
+          {guide.bogoRule === "half-price-singles"
+            ? "Outside Florida, Publix rings single BOGO items at 50% off — no extra 2nd pack required."
+            : "Single-night BOGO deals where you still get a free 2nd package to save."}
         </p>
-        {guide.bonusPacks.length === 0 ? (
+        {guide.bogoRule === "half-price-singles" ? (
+          <p className="prep-empty-note">
+            Buy just 1 pack for single-night deals at half price (or grab a 2nd anytime you want to stock your freezer).
+          </p>
+        ) : guide.bonusPacks.length === 0 ? (
           <p className="prep-empty-note">
             Every BOGO deal in this plan is already doubled up across the week!
           </p>
