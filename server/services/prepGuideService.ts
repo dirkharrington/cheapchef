@@ -22,11 +22,23 @@ export interface BonusStockpileItem {
   storageTip: string;
 }
 
+export interface BatchCookPrepItem {
+  day: DayOfWeek;
+  title: string;
+  batchMultiplier: number;
+  feedsDays: DayOfWeek[];
+}
+
+export interface FridgeUsePrepItem {
+  name: string;
+  usedInDays: DayOfWeek[];
+}
+
 export interface WeeklyPrepTimelineItem {
   day: DayOfWeek | "Shop Day";
   label: string;
   detail: string;
-  kind: "freeze" | "thaw" | "chop";
+  kind: "freeze" | "thaw" | "chop" | "batch" | "fridge";
 }
 
 export interface WeeklyPrepGuide {
@@ -34,6 +46,8 @@ export interface WeeklyPrepGuide {
   activeDinnerCount: number;
   splitItems: PrepSplitItem[];
   bonusPacks: BonusStockpileItem[];
+  batchCookItems: BatchCookPrepItem[];
+  fridgeUseItems: FridgeUsePrepItem[];
   prepTasks: WeeklyPrepTimelineItem[];
 }
 
@@ -66,13 +80,65 @@ export function buildWeeklyPrepGuide(menu: WeeklyMenu): WeeklyPrepGuide {
       activeDinnerCount: 0,
       splitItems: [],
       bonusPacks: [],
+      batchCookItems: [],
+      fridgeUseItems: [],
       prepTasks: []
     };
   }
 
   const splitItems: PrepSplitItem[] = [];
   const bonusPacks: BonusStockpileItem[] = [];
+  const batchCookItems: BatchCookPrepItem[] = [];
+  const fridgeMap = new Map<string, Set<DayOfWeek>>();
   const prepTasks: WeeklyPrepTimelineItem[] = [];
+
+  // Cook-once / eat-twice batch items & fridge clearance items
+  const feedsBySource = new Map<DayOfWeek, DayOfWeek[]>();
+  for (const day of menu.days) {
+    if (day.skipped && day.skipReason === "leftovers" && day.leftoversFromDay) {
+      const list = feedsBySource.get(day.leftoversFromDay) ?? [];
+      list.push(day.day);
+      feedsBySource.set(day.leftoversFromDay, list);
+    }
+  }
+
+  for (const day of activeDays) {
+    const feedsDays = feedsBySource.get(day.day) ?? [];
+    const batchMultiplier = day.batchMultiplier ?? 1 + feedsDays.length;
+    if (batchMultiplier >= 2 && feedsDays.length > 0) {
+      batchCookItems.push({
+        day: day.day,
+        title: day.title,
+        batchMultiplier,
+        feedsDays
+      });
+      prepTasks.push({
+        day: day.day,
+        label: `Cook ${batchMultiplier}× batch of ${day.title}`,
+        detail: `Portion extra right after dinner to cover ${feedsDays.join(" & ")} leftovers.`,
+        kind: "batch"
+      });
+    }
+
+    for (const fridgeName of day.fridgeItemsUsed ?? []) {
+      const existing = fridgeMap.get(fridgeName) ?? new Set<DayOfWeek>();
+      existing.add(day.day);
+      fridgeMap.set(fridgeName, existing);
+    }
+  }
+
+  const fridgeUseItems: FridgeUsePrepItem[] = Array.from(fridgeMap.entries()).map(
+    ([name, daySet]) => {
+      const usedInDays = DAYS_OF_WEEK.filter((d) => daySet.has(d));
+      prepTasks.push({
+        day: usedInDays[0] ?? "Shop Day",
+        label: `Use fridge item: ${name}`,
+        detail: `Planned into ${usedInDays.map((d) => d.slice(0, 3)).join(" & ")} ($0.00 clearance).`,
+        kind: "fridge"
+      });
+      return { name, usedInDays };
+    }
+  );
 
   for (const item of menu.shoppingList.bogo) {
     const orderedDays = DAYS_OF_WEEK.filter((d) => item.usedInDays.includes(d));
@@ -169,6 +235,8 @@ export function buildWeeklyPrepGuide(menu: WeeklyMenu): WeeklyPrepGuide {
     activeDinnerCount: activeDays.length,
     splitItems,
     bonusPacks,
+    batchCookItems,
+    fridgeUseItems,
     prepTasks
   };
 }

@@ -43,13 +43,52 @@ export function buildMenuCalendarIcs(
     `X-WR-CALNAME:${escapeIcsText(`CheapChef Menu (${menu.validRange || "This Week"})`)}`
   ];
 
+  const feedsBySource = new Map<string, string[]>();
+  const dayByName = new Map(menu.days.map((d) => [d.day, d]));
+  for (const d of menu.days) {
+    if (d.skipped && d.skipReason === "leftovers" && d.leftoversFromDay) {
+      const list = feedsBySource.get(d.leftoversFromDay) ?? [];
+      list.push(d.day);
+      feedsBySource.set(d.leftoversFromDay, list);
+    }
+  }
+
   for (const day of menu.days) {
-    if (day.skipped) continue;
     const offset = DAYS_OF_WEEK.indexOf(day.day);
     if (offset === -1) continue;
 
     const eventDate = new Date(startMonday);
     eventDate.setDate(startMonday.getDate() + offset);
+
+    if (day.skipped) {
+      if (day.skipReason === "leftovers" && day.leftoversFromDay) {
+        const source = dayByName.get(day.leftoversFromDay);
+        if (source && !source.skipped) {
+          const description = [
+            `Leftovers from ${source.day}'s batch-cooked dinner.`,
+            `Servings: ${source.servings} | Cost: $0.00 (included in ${source.day} groceries)`
+          ].join("\n");
+          lines.push(
+            "BEGIN:VEVENT",
+            `UID:${menu.id}-${day.day.toLowerCase()}@cheapchef.local`,
+            `DTSTAMP:${stamp}`,
+            `DTSTART:${formatIcsLocalDateTime(eventDate, 18, 0)}`,
+            `DTEND:${formatIcsLocalDateTime(eventDate, 18, 30)}`,
+            `SUMMARY:${escapeIcsText(`Dinner (Leftovers): ${source.title}`)}`,
+            `DESCRIPTION:${escapeIcsText(description)}`,
+            "END:VEVENT"
+          );
+        }
+      }
+      continue;
+    }
+
+    const feeds = feedsBySource.get(day.day) ?? [];
+    const batchMult = day.batchMultiplier ?? 1;
+    const batchNote =
+      batchMult >= 2 && feeds.length > 0
+        ? `Batch cook: ${batchMult}× — save extra for ${feeds.join(" & ")} leftovers`
+        : undefined;
 
     const bogoLine =
       day.bogoItemsUsed.length > 0
@@ -60,21 +99,25 @@ export function buildMenuCalendarIcs(
       .join("\n");
     const description = [
       day.summary,
-      `Prep: ${day.prepMinutes}m | Cook: ${day.cookMinutes}m | Servings: ${day.servings}`,
+      batchNote,
+      `Prep: ${day.prepMinutes}m | Cook: ${day.cookMinutes}m | Servings: ${day.servings}${batchMult >= 2 ? ` (×${batchMult} batch)` : ""}`,
       `Est. cost: $${day.costBreakdown.estimatedCost.toFixed(2)} (Save $${day.costBreakdown.bogoSavings.toFixed(2)})`,
       bogoLine,
       "",
       "Ingredients:",
       ingredientsLine
-    ].join("\n");
+    ]
+      .filter((l) => l !== undefined)
+      .join("\n");
 
+    const titleSuffix = batchMult >= 2 ? ` (${batchMult}× Batch)` : "";
     lines.push(
       "BEGIN:VEVENT",
       `UID:${menu.id}-${day.day.toLowerCase()}@cheapchef.local`,
       `DTSTAMP:${stamp}`,
       `DTSTART:${formatIcsLocalDateTime(eventDate, 18, 0)}`,
       `DTEND:${formatIcsLocalDateTime(eventDate, 19, 0)}`,
-      `SUMMARY:${escapeIcsText(`Dinner: ${day.title}`)}`,
+      `SUMMARY:${escapeIcsText(`Dinner: ${day.title}${titleSuffix}`)}`,
       `DESCRIPTION:${escapeIcsText(description)}`,
       "END:VEVENT"
     );

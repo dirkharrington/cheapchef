@@ -52,6 +52,23 @@ export const BogoItemSchema = z.object({
 
 export const PublixBogoRuleSchema = z.enum(["true-bogo", "half-price-singles"]);
 
+export const CookingMethodSchema = z.enum([
+  "one-pot",
+  "sheet-pan",
+  "skillet",
+  "baked",
+  "slow-cooker",
+  "air-fryer",
+  "no-cook"
+]);
+
+export const NutritionEstimateSchema = z.object({
+  calories: z.number().nonnegative(),
+  proteinG: z.number().nonnegative(),
+  carbsG: z.number().nonnegative(),
+  fatG: z.number().nonnegative()
+});
+
 export const CustomRecipeIngredientSchema = z.object({
   name: z.string().trim().min(1),
   quantityNum: z.number().positive(),
@@ -72,7 +89,9 @@ export const CustomRecipeSchema = z.object({
   dietaryTags: z.array(z.string().min(1)).default([]),
   ingredients: z.array(CustomRecipeIngredientSchema).min(1).max(30),
   steps: z.array(z.string().trim().min(1)).min(1).max(20),
-  chefTip: z.string().trim().max(300).optional()
+  chefTip: z.string().trim().max(300).optional(),
+  cookingMethods: z.array(CookingMethodSchema).optional(),
+  nutrition: NutritionEstimateSchema.optional()
 });
 
 export const MealPlanPreferencesSchema = z.object({
@@ -80,6 +99,8 @@ export const MealPlanPreferencesSchema = z.object({
   dietaryTags: z.array(z.string().min(1)).default([]),
   maxPrepMinutes: z.number().int().min(10).max(180).optional(),
   pantryStaples: z.array(z.string().min(1)).default([]),
+  fridgeItems: z.array(z.string().min(1)).max(25).optional().default([]),
+  cookingMethods: z.array(CookingMethodSchema).optional().default([]),
   excludedIngredients: z.array(z.string().min(1)).optional().default([]),
   weeklyBudget: z.number().positive().max(1000).optional(),
   favoriteRecipeIds: z.array(z.string().min(1)).optional().default([]),
@@ -88,7 +109,7 @@ export const MealPlanPreferencesSchema = z.object({
   customRecipes: z.array(CustomRecipeSchema).max(50).optional().default([])
 });
 
-export const PriceSourceSchema = z.enum(["circular", "estimated", "pantry"]);
+export const PriceSourceSchema = z.enum(["circular", "estimated", "pantry", "fridge"]);
 
 export const SkipReasonSchema = z.enum(["leftovers", "eating-out", "skipped"]);
 
@@ -97,13 +118,18 @@ export const RecipeIngredientSchema = z.object({
   amount: z.string().min(1),
   isBogo: z.boolean(),
   isPantryStaple: z.boolean(),
+  isFridgeItem: z.boolean().optional(),
   regularCost: z.number().nonnegative(),
   finalCost: z.number().nonnegative(),
   bogoSavings: z.number().nonnegative(),
   priceSource: PriceSourceSchema,
   aisle: ShoppingAisleSchema.optional(),
   bogoItemId: z.string().min(1).optional(),
-  bogoItemName: z.string().min(1).optional()
+  bogoItemName: z.string().min(1).optional(),
+  baseAmount: z.string().min(1).optional(),
+  baseRegularCost: z.number().nonnegative().optional(),
+  baseFinalCost: z.number().nonnegative().optional(),
+  baseBogoSavings: z.number().nonnegative().optional()
 });
 
 export const MealCostBreakdownSchema = z.object({
@@ -123,6 +149,12 @@ export const DayRecipeSchema = z.object({
   cookMinutes: z.number().int().nonnegative(),
   totalMinutes: z.number().int().nonnegative(),
   servings: z.number().int().min(1),
+  baseServings: z.number().int().min(1).optional(),
+  batchMultiplier: z.number().int().min(1).max(7).optional(),
+  leftoversFromDay: DayOfWeekSchema.optional(),
+  fridgeItemsUsed: z.array(z.string()).optional(),
+  cookingMethods: z.array(CookingMethodSchema).optional(),
+  nutrition: NutritionEstimateSchema.optional(),
   bogoItemsUsed: z.array(z.string()),
   ingredients: z.array(RecipeIngredientSchema).min(1),
   steps: z.array(z.string().min(1)).min(1),
@@ -190,6 +222,22 @@ export const WeeklyMenuSchema = z.object({
     filler: z.array(ShoppingListItemSchema),
     pantry: z.array(ShoppingListItemSchema),
     custom: z.array(CustomShoppingItemSchema).optional().default([])
+  })
+});
+
+export const ProfileBackupSchema = z.object({
+  schemaVersion: z.literal(1),
+  app: z.literal("cheapchef"),
+  exportedAt: z.string().min(1),
+  data: z.object({
+    zipCode: z.string().optional(),
+    bogoRulePinned: z.boolean().optional(),
+    preferences: MealPlanPreferencesSchema.partial().optional(),
+    aisleOrder: z.array(ShoppingAisleSchema).optional(),
+    customRecipes: z.array(CustomRecipeSchema).max(50).optional(),
+    savedMenus: z.array(WeeklyMenuSchema).max(10).optional(),
+    activeMenu: WeeklyMenuSchema.nullable().optional(),
+    themeOverride: z.enum(["light", "dark"]).nullable().optional()
   })
 });
 

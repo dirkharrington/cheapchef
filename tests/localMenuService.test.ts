@@ -363,4 +363,67 @@ describe("generateLocalWeeklyMenu", () => {
     );
     expect(inMenu || inCandidates).toBe(true);
   });
+
+  it("populates cookingMethods and nutrition on all 50 recipes and boosts fridge clearance items at $0", async () => {
+    const { RECIPE_CATALOG } = await import("../server/data/recipeCatalog.js");
+    for (const r of RECIPE_CATALOG) {
+      expect(r.cookingMethods.length).toBeGreaterThan(0);
+      expect(r.nutrition.calories).toBeGreaterThanOrEqual(220);
+      expect(r.nutrition.calories).toBeLessThanOrEqual(950);
+      expect(r.nutrition.proteinG).toBeGreaterThan(0);
+      expect(r.nutrition.proteinG).toBeLessThanOrEqual(100);
+      expect(r.nutrition.carbsG).toBeLessThanOrEqual(140);
+      expect(r.nutrition.fatG).toBeLessThanOrEqual(70);
+    }
+    const { estimateRecipeNutrition } = await import("../server/services/nutritionService.js");
+    const brothSoup = estimateRecipeNutrition(
+      [
+        { name: "Chicken broth", quantityNum: 64, unit: "oz (2 cartons)", aisle: "Pantry & Pasta" },
+        { name: "Penne pasta", quantityNum: 16, unit: "oz box", aisle: "Pantry & Pasta" }
+      ],
+      4
+    );
+    expect(brothSoup.proteinG).toBeLessThan(25);
+    expect(brothSoup.carbsG).toBeLessThan(100);
+
+    const bogoItems = getSampleBogos();
+    const fridgeMenu = generateLocalWeeklyMenu({
+      bogoItems,
+      preferences: {
+        servings: 4,
+        dietaryTags: [],
+        pantryStaples: ["olive oil"],
+        fridgeItems: ["spinach", "bell peppers"]
+      }
+    });
+
+    const fridgeIngs = fridgeMenu.days.flatMap((d) =>
+      d.ingredients.filter((i) => i.isFridgeItem)
+    );
+    expect(fridgeIngs.length).toBeGreaterThan(0);
+    for (const ing of fridgeIngs) {
+      expect(ing.finalCost).toBe(0);
+      expect(ing.priceSource).toBe("fridge");
+    }
+    expect(
+      fridgeMenu.shoppingList.pantry.some((i) =>
+        i.dealNote?.toLowerCase().includes("fridge")
+      )
+    ).toBe(true);
+
+    const methodMenu = generateLocalWeeklyMenu({
+      bogoItems,
+      preferences: {
+        servings: 4,
+        dietaryTags: [],
+        pantryStaples: ["olive oil"],
+        cookingMethods: ["one-pot", "sheet-pan"]
+      }
+    });
+    for (const day of methodMenu.days) {
+      const methods = day.cookingMethods ?? [];
+      expect(methods.includes("one-pot") || methods.includes("sheet-pan")).toBe(true);
+      expect(day.nutrition?.calories).toBeGreaterThan(0);
+    }
+  });
 });

@@ -251,3 +251,54 @@ export function combineIngredientAmounts(amounts: string[]): string {
 
   return parts.join(" + ");
 }
+
+/**
+ * Scales a single ingredient amount string by a multiplier (e.g. for servings or batch cooking).
+ * Always pass the unscaled baseAmount to avoid cumulative rounding drift.
+ */
+export function scaleIngredientAmount(rawAmount: string, factor: number): string {
+  const trimmed = rawAmount.trim();
+  if (!trimmed || !Number.isFinite(factor) || factor <= 0 || Math.abs(factor - 1) < 0.001) {
+    return trimmed;
+  }
+
+  const parsed = parseSingleAmount(trimmed);
+  if (parsed.kind === "pack") {
+    const nextCount = Math.max(1, Math.round(parsed.count * factor));
+    if (nextCount === 1) return parsed.baseLabel;
+    return `${nextCount} × ${pluralizePackLabel(parsed.baseLabel, nextCount)}`;
+  }
+
+  if (parsed.kind === "scalar") {
+    const scaled = parsed.value * factor;
+    if (parsed.group === "volume") {
+      const tsp = toTsp(scaled, parsed.unit);
+      if (tsp >= 48 || (parsed.unit === "cup" && tsp >= 12) || tsp >= 48) {
+        const cups = tsp / 48;
+        return `${formatFriendlyNumber(cups)} ${formatUnitLabel("cup", cups)}`.trim();
+      }
+      if (tsp >= 3 && parsed.unit !== "cup") {
+        const tbsp = tsp / 3;
+        return `${formatFriendlyNumber(tbsp)} tbsp`;
+      }
+      if (parsed.unit === "cup") {
+        const cups = tsp / 48;
+        return `${formatFriendlyNumber(cups)} ${formatUnitLabel("cup", cups)}`.trim();
+      }
+      return `${formatFriendlyNumber(tsp)} tsp`;
+    }
+    if (parsed.group === "weight") {
+      const oz = toOz(scaled, parsed.unit);
+      if (parsed.unit === "lb" || oz >= 16) {
+        const lbs = oz / 16;
+        return `${formatFriendlyNumber(lbs)} ${formatUnitLabel("lb", lbs)}`.trim();
+      }
+      return `${formatFriendlyNumber(oz)} oz`;
+    }
+    const unitLabel = formatUnitLabel(parsed.unit, scaled);
+    return unitLabel ? `${formatFriendlyNumber(scaled)} ${unitLabel}` : formatFriendlyNumber(scaled);
+  }
+
+  const multLabel = Number.isInteger(factor) ? `${factor}×` : `${Number(factor.toFixed(2))}×`;
+  return `${trimmed} (${multLabel})`;
+}

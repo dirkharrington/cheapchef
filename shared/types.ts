@@ -77,6 +77,32 @@ export interface BogoFetchResponse {
 
 export type PublixBogoRule = "true-bogo" | "half-price-singles";
 
+export type CookingMethod =
+  | "one-pot"
+  | "sheet-pan"
+  | "skillet"
+  | "baked"
+  | "slow-cooker"
+  | "air-fryer"
+  | "no-cook";
+
+export const COOKING_METHODS: Array<{ id: CookingMethod; label: string }> = [
+  { id: "one-pot", label: "One-Pot" },
+  { id: "sheet-pan", label: "Sheet-Pan" },
+  { id: "skillet", label: "Skillet" },
+  { id: "baked", label: "Baked" },
+  { id: "slow-cooker", label: "Slow-Cooker" },
+  { id: "air-fryer", label: "Air-Fryer" },
+  { id: "no-cook", label: "No-Cook" }
+];
+
+export interface NutritionEstimate {
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+}
+
 export interface CustomRecipeIngredient {
   name: string;
   quantityNum: number;
@@ -98,6 +124,8 @@ export interface CustomRecipe {
   ingredients: CustomRecipeIngredient[];
   steps: string[];
   chefTip?: string;
+  cookingMethods?: CookingMethod[];
+  nutrition?: NutritionEstimate;
 }
 
 export interface MealPlanPreferences {
@@ -105,6 +133,8 @@ export interface MealPlanPreferences {
   dietaryTags: string[];
   maxPrepMinutes?: number;
   pantryStaples: string[];
+  fridgeItems?: string[];
+  cookingMethods?: CookingMethod[];
   excludedIngredients?: string[];
   weeklyBudget?: number;
   favoriteRecipeIds?: string[];
@@ -113,7 +143,7 @@ export interface MealPlanPreferences {
   customRecipes?: CustomRecipe[];
 }
 
-export type PriceSource = "circular" | "estimated" | "pantry";
+export type PriceSource = "circular" | "estimated" | "pantry" | "fridge";
 
 export type SkipReason = "leftovers" | "eating-out" | "skipped";
 
@@ -122,6 +152,7 @@ export interface RecipeIngredient {
   amount: string;
   isBogo: boolean;
   isPantryStaple: boolean;
+  isFridgeItem?: boolean;
   regularCost: number;
   finalCost: number;
   bogoSavings: number;
@@ -129,6 +160,10 @@ export interface RecipeIngredient {
   aisle?: ShoppingAisle;
   bogoItemId?: string;
   bogoItemName?: string;
+  baseAmount?: string;
+  baseRegularCost?: number;
+  baseFinalCost?: number;
+  baseBogoSavings?: number;
 }
 
 export interface MealCostBreakdown {
@@ -148,6 +183,12 @@ export interface DayRecipe {
   cookMinutes: number;
   totalMinutes: number;
   servings: number;
+  baseServings?: number;
+  batchMultiplier?: number;
+  leftoversFromDay?: DayOfWeek;
+  fridgeItemsUsed?: string[];
+  cookingMethods?: CookingMethod[];
+  nutrition?: NutritionEstimate;
   bogoItemsUsed: string[];
   ingredients: RecipeIngredient[];
   steps: string[];
@@ -165,6 +206,8 @@ export interface SwapCandidate {
   primaryProtein: string;
   matchScore: number;
   reusedBogoNames: string[];
+  fridgeItemsUsed?: string[];
+  cookingMethods?: CookingMethod[];
   matchesPreferences: boolean;
   isCustom?: boolean;
 }

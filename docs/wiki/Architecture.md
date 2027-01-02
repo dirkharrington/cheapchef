@@ -27,7 +27,7 @@ flowchart TB
     subgraph SharedCore["Shared TypeScript Modules (Browser & Node Safe)"]
         Fetcher["bogoFetcher.ts"]
         Parser["bogoParser.ts"]
-        LocalMenu["localMenuService.ts"]
+        LocalMenu["localMenuService.ts + nutritionService.ts"]
         Catalog["recipeCatalog.ts + sampleBogos.ts"]
     end
 
@@ -40,7 +40,7 @@ flowchart TB
 
 ### Why Dual Mode?
 - **Local / Self-Hosted (`npm run dev`, `npm start`)** runs the Express 5 server so `GEMINI_API_KEY` stays private on the server, `/api/bogos` caches Flipp responses in memory, and `dist/client/` is served from the same origin.
-- **GitHub Pages (`VITE_STATIC_MODE=true`)** runs 100% in the browser. Because Flipp's `backflipp.wishabi.com` endpoints return `Access-Control-Allow-Origin: *`, `client/src/api.ts` invokes `bogoFetcher.ts`, `bogoParser.ts`, and `localMenuService.ts` directly inside the client bundle without needing an API server.
+- **GitHub Pages (`VITE_STATIC_MODE=true`)** runs 100% in the browser. Because Flipp's `backflipp.wishabi.com` endpoints return `Access-Control-Allow-Origin: *`, `client/src/api.ts` invokes `bogoFetcher.ts`, `bogoParser.ts`, `nutritionService.ts`, and `localMenuService.ts` directly inside the client bundle without needing an API server.
 
 ---
 
@@ -50,35 +50,42 @@ Both client and server import directly from `shared/`:
 
 - **`shared/types.ts`** defines canonical interfaces:
   - `BogoItem`, `BogoFetchResponse`, `BogoCategory`, `BogoSource`, `PublixFlyerSummary`, `PublixBogoRule`
-  - `MealPlanPreferences`, `CustomRecipe`, `CustomRecipeIngredient`, `DayRecipe`, `RecipeIngredient`, `DayOfWeek`, `SwapCandidate`, `SkipReason`
+  - `CookingMethod`, `COOKING_METHODS`, `NutritionEstimate`, `PriceSource` (includes `"fridge"`)
+  - `MealPlanPreferences` (including `fridgeItems`, `cookingMethods`), `CustomRecipe`, `CustomRecipeIngredient`, `DayRecipe` (including `baseServings`, `batchMultiplier`, `leftoversFromDay`, `fridgeItemsUsed`, `cookingMethods`, `nutrition`), `RecipeIngredient` (including `isFridgeItem`, `baseAmount`, `baseRegularCost`, `baseFinalCost`, `baseBogoSavings`), `DayOfWeek`, `SwapCandidate`, `SkipReason`
   - `ShoppingListItem`, `CustomShoppingItem`, `ShoppingAisle`, `WeeklyMenu`, `WeeklyCostSummary`, `GenerateMenuResponse`, `SwapDayResponse`, `HealthResponse`
 - **`shared/schemas.ts`** defines Zod schemas:
   - `ParseBogosRequestSchema` — validates `{ rawText }` (trimmed, min length 2)
+  - `CookingMethodSchema` / `NutritionEstimateSchema` — validates cooking method tags and per-serving macro estimates
   - `CustomRecipeSchema` / `CustomRecipeIngredientSchema` — validates user-created recipes (up to 50)
-  - `GenerateMenuRequestSchema` — validates `bogoItems`, `preferences` (including `bogoRule`, `excludedIngredients`, `weeklyBudget`, `favoriteRecipeIds`, `hiddenRecipeIds`, `customRecipes`), optional `zipCode` (`/^\d{5}$/`), `validRange`, `mode`, `preservedDays`, `excludeRecipeIds`, `excludeTitles`, and `variationSeed`
+  - `ProfileBackupSchema` — validates full JSON backup/restore payloads (preferences, custom recipes, aisle order, history, theme, checks, menu)
+  - `GenerateMenuRequestSchema` — validates `bogoItems`, `preferences` (including `bogoRule`, `fridgeItems`, `cookingMethods`, `excludedIngredients`, `weeklyBudget`, `favoriteRecipeIds`, `hiddenRecipeIds`, `customRecipes`), optional `zipCode` (`/^\d{5}$/`), `validRange`, `mode`, `preservedDays`, `excludeRecipeIds`, `excludeTitles`, and `variationSeed`
   - `SwapDayRequestSchema` — validates single-day replacement requests
   - `WeeklyMenuOutputSchema` / `WeeklyMenuSchema` — enforces exact 7-day (`Monday`–`Sunday`) structure and categorized shopping list shape
 
 ---
 
-## Client State, Offline PWA & Persistence
+## Client Hooks, Code-Splitting & Offline PWA Persistence
 
-All user state lives in `client/src/App.tsx` and persists automatically to `localStorage`:
+Root state in `client/src/App.tsx` is factored into focused hooks:
+- **`client/src/hooks/usePersistentState.ts`** — owns `localStorage` reads/writes and aisle-order normalization for all `cheapchef:*` keys.
+- **`client/src/hooks/usePwaAndTheme.ts`** — owns light/dark comfort toggle, cross-tab `storage` theme sync, `online`/`offline` status, and `beforeinstallprompt` installation lifecycle.
 
 | Key | Type | Purpose |
 | :--- | :--- | :--- |
 | `cheapchef:zip` | `string` | Last entered 5-digit ZIP code (defaults to `"33101"`) |
 | `cheapchef:bogos` | `BogoItem[]` | Currently loaded BOGO items, custom deals, shelf price overrides, and `selected` flags |
 | `cheapchef:meta` | `{ storeName?, validRange?, availableFlyers?, activeFlyerId? }` | Active circular metadata and multi-flyer selector state |
-| `cheapchef:prefs` | `MealPlanPreferences` | Servings, dietary tags, max prep time, pantry staples, dislikes, budget, favorites/hidden, and `bogoRule` |
+| `cheapchef:prefs` | `MealPlanPreferences` | Servings, dietary tags, cooking methods, fridge items, max prep time, pantry staples, dislikes, budget, favorites/hidden, and `bogoRule` |
 | `cheapchef:bogo-rule-pinned` | `boolean` | Tracks whether the user manually pinned FL Buy 2 vs. Half-Off 1 (disables ZIP auto-switch) |
-| `cheapchef:menu` | `WeeklyMenu \| null` | Most recently generated 7-day dinner menu (plus edits, locks, skips, and extras) |
+| `cheapchef:menu` | `WeeklyMenu \| null` | Most recently generated 7-day dinner menu (plus edits, locks, skips, leftovers links, per-day servings, and extras) |
 | `cheapchef:checks` | `Record<string, boolean>` | Checked/unchecked state for Shopping List items (`"${kind}:${name}"`) |
 | `cheapchef:history` | `WeeklyMenu[]` | Last 10 saved/generated weekly menus for quick restore |
 | `cheapchef:aisle-order` | `ShoppingAisle[]` | Custom store aisle walk order used in Shop Mode and exports |
 | `cheapchef:custom-recipes` | `CustomRecipe[]` | User-created family recipes (up to 50) merged into planning and swap rankings |
 | `color-scheme` | `"light" \| "dark"` | Optional theme override (absent when following system preference) |
 
-In production builds, `client/public/sw.js` caches the app shell (`./`, `./index.html`, `./manifest.webmanifest`, icons) using network-first navigation and stale-while-revalidate for same-origin static assets (never caching `/api/*` or Flipp fetches). Saved menus, checklists, Cook Mode, Prep Guide, Shop Mode, and My Recipes remain available offline.
+Vite (`vite.config.ts`) splits the client bundle via Rollup `manualChunks` (`vendor-react`, `vendor-icons`, `vendor-zod`, `recipe-catalog`), while `App.tsx` wraps secondary tabs and dialogs (`ShoppingList`, `PrepGuide`, `RecipeModal`, `SwapRecipeModal`, `MyRecipesModal`, `MenuHistoryModal`, `ProfileBackupModal`) in `React.lazy` + `<Suspense>` so the initial entry bundle stays compact (`~116 kB` full-stack / `~133 kB` static).
+
+In production builds, `client/public/sw.js` (`cheapchef-shell-v2`) caches the app shell (`./`, `./index.html`, `./manifest.webmanifest`, icons) using network-first navigation, **cache-first** for content-hashed `/assets/` chunks (so lazy chunks load instantaneously offline), and stale-while-revalidate for other same-origin static files (never caching `/api/*` or Flipp fetches). Saved menus, checklists, Cook Mode, Prep Guide, Shop Mode, and My Recipes remain available offline.
 
 Whenever a new menu is generated, `cheapchef:checks` resets cleanly while `cheapchef:bogos`, `cheapchef:prefs`, `cheapchef:custom-recipes`, `cheapchef:aisle-order`, and `cheapchef:history` remain preserved. Interactive menu edits (`menuEditorService.ts`, `quantityMath.ts`, `prepGuideService.ts`) preserve surviving checklist checks and run identically in both Express full-stack and GitHub Pages static mode.

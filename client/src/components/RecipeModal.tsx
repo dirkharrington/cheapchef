@@ -6,12 +6,17 @@ import {
   ChefHat,
   Clock,
   DollarSign,
+  Flame,
   Heart,
   Loader2,
   Lock,
+  Minus,
   Pause,
   Play,
+  Plus,
   RefreshCw,
+  Refrigerator,
+  Repeat,
   RotateCcw,
   Sparkles,
   Sun,
@@ -30,6 +35,7 @@ interface RecipeModalProps {
   isHidden?: boolean;
   onClose: () => void;
   onToggleLock?: (day: DayOfWeek) => void;
+  onChangeServings?: (day: DayOfWeek, nextServings: number) => void;
   onQuickSwap?: (day: DayOfWeek) => void;
   onOpenSwapPicker?: (day: DayOfWeek) => void;
   onSkip?: (day: DayOfWeek) => void;
@@ -76,6 +82,7 @@ export function RecipeModal({
   isHidden = false,
   onClose,
   onToggleLock,
+  onChangeServings,
   onQuickSwap,
   onOpenSwapPicker,
   onSkip,
@@ -301,9 +308,34 @@ export function RecipeModal({
             <span className="badge">
               <Clock size={14} /> Prep {recipe.prepMinutes}m · Cook {recipe.cookMinutes}m (Total {recipe.totalMinutes}m)
             </span>
-            <span className="badge">
-              <Users size={14} /> {recipe.servings} servings
-            </span>
+            {onChangeServings && !recipe.skipped ? (
+              <div className="servings-stepper no-print" role="group" aria-label={`Adjust ${recipe.day} servings`}>
+                <Users size={13} style={{ marginRight: 2 }} />
+                <button
+                  type="button"
+                  className="stepper-btn"
+                  disabled={recipe.servings <= 1}
+                  aria-label="Decrease servings"
+                  onClick={() => onChangeServings(recipe.day, recipe.servings - 1)}
+                >
+                  <Minus size={11} />
+                </button>
+                <span className="stepper-val">{recipe.servings} srv</span>
+                <button
+                  type="button"
+                  className="stepper-btn"
+                  disabled={recipe.servings >= 12}
+                  aria-label="Increase servings"
+                  onClick={() => onChangeServings(recipe.day, recipe.servings + 1)}
+                >
+                  <Plus size={11} />
+                </button>
+              </div>
+            ) : (
+              <span className="badge">
+                <Users size={14} /> {recipe.servings} servings
+              </span>
+            )}
             <span className="badge badge-green">
               {recipe.bogoItemsUsed.length} BOGO {recipe.bogoItemsUsed.length === 1 ? "item" : "items"}
             </span>
@@ -328,6 +360,17 @@ export function RecipeModal({
               </button>
             )}
           </div>
+
+          {(recipe.batchMultiplier ?? 1) >= 2 && (
+            <div className="alert alert-info" role="status" style={{ marginTop: 0, marginBottom: 14 }}>
+              <div className="alert-content">
+                <Repeat size={16} />
+                <span>
+                  Cooking a <strong>{recipe.batchMultiplier}× batch</strong> — quantities &amp; costs below are already scaled to cover linked leftover night(s).
+                </span>
+              </div>
+            </div>
+          )}
 
           {(onToggleLock || onQuickSwap || onOpenSwapPicker || onSkip || onToggleFavorite || onToggleHidden) && (
             <div className="modal-edit-actions no-print" role="group" aria-label={`Edit ${recipe.day} dinner`}>
@@ -453,6 +496,30 @@ export function RecipeModal({
             </div>
           )}
 
+          {recipe.nutrition && !cookMode && (
+            <div className="nutrition-strip" role="region" aria-label="Estimated nutrition per serving">
+              <div className="modal-cost-stat">
+                <span className="modal-cost-label">
+                  <Flame size={11} style={{ marginRight: 3, verticalAlign: "-1px" }} />
+                  Calories
+                </span>
+                <strong className="modal-cost-number">{recipe.nutrition.calories} kcal</strong>
+              </div>
+              <div className="modal-cost-stat">
+                <span className="modal-cost-label">Protein</span>
+                <strong className="modal-cost-number">{recipe.nutrition.proteinG}g</strong>
+              </div>
+              <div className="modal-cost-stat">
+                <span className="modal-cost-label">Carbs</span>
+                <strong className="modal-cost-number">{recipe.nutrition.carbsG}g</strong>
+              </div>
+              <div className="modal-cost-stat">
+                <span className="modal-cost-label">Fat</span>
+                <strong className="modal-cost-number">{recipe.nutrition.fatG}g</strong>
+              </div>
+            </div>
+          )}
+
           <h2 className="recipe-section-heading">Ingredients</h2>
           <ul className="ingredient-list">
             {recipe.ingredients.map((ing, idx) => {
@@ -489,7 +556,9 @@ export function RecipeModal({
                   <div className="ingredient-right">
                     {hasPricing && !cookMode && (
                       <span className="ingredient-price">
-                        {ing.isPantryStaple ? (
+                        {ing.isFridgeItem ? (
+                          <span className="price-pantry">In fridge ($0.00)</span>
+                        ) : ing.isPantryStaple ? (
                           <span className="price-pantry">On hand ($0.00)</span>
                         ) : ing.isBogo && ing.bogoSavings > 0 ? (
                           <>
@@ -502,12 +571,17 @@ export function RecipeModal({
                         )}
                       </span>
                     )}
-                    {ing.isBogo ? (
+                    {ing.isFridgeItem ? (
+                      <span className="bogo-tag fridge-tag">
+                        <Refrigerator size={11} style={{ marginRight: 3, verticalAlign: "-1px" }} />
+                        Fridge · $0
+                      </span>
+                    ) : ing.isBogo ? (
                       <span className="bogo-tag deal">BOGO</span>
                     ) : ing.isPantryStaple ? (
                       <span className="bogo-tag">Pantry</span>
                     ) : (
-                      <span className="bogo-tag" style={{ background: "var(--accent-soft)", color: "#9b430e" }}>
+                      <span className="bogo-tag" style={{ background: "var(--accent-soft)", color: "var(--accent-text)" }}>
                         Filler
                       </span>
                     )}

@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { ChefHat, ChevronDown, ChevronUp, Loader2, Plus, RotateCcw, X } from "lucide-react";
-import type { MealPlanPreferences, PublixBogoRule } from "../../../shared/types";
+import { ChefHat, ChevronDown, ChevronUp, Plus, Loader2, Refrigerator, RotateCcw, X } from "lucide-react";
+import {
+  COOKING_METHODS,
+  type CookingMethod,
+  type MealPlanPreferences,
+  type PublixBogoRule
+} from "../../../shared/types";
 
 interface MenuControlsProps {
   preferences: MealPlanPreferences;
@@ -24,7 +29,7 @@ const DIETARY_OPTIONS = [
 ];
 
 const QUICK_DISLIKES = ["mushrooms", "shrimp", "salmon", "sausage", "black beans", "broccoli"];
-
+const QUICK_FRIDGE_ADDS = ["spinach", "bell peppers", "chicken", "mushrooms", "broccoli", "rice"];
 const QUICK_PANTRY_ADDS = ["soy sauce", "cumin", "rice", "parmesan", "chicken broth", "lemon"];
 
 export function MenuControls({
@@ -42,9 +47,12 @@ export function MenuControls({
 }: MenuControlsProps) {
   const [pantryOpen, setPantryOpen] = useState(false);
   const [pantryInput, setPantryInput] = useState("");
+  const [fridgeInput, setFridgeInput] = useState("");
   const [dislikeInput, setDislikeInput] = useState("");
 
   const excludedIngredients = preferences.excludedIngredients ?? [];
+  const fridgeItems = preferences.fridgeItems ?? [];
+  const selectedMethods = preferences.cookingMethods ?? [];
   const budgetValue = preferences.weeklyBudget;
   const bogoRule: PublixBogoRule = preferences.bogoRule ?? "true-bogo";
 
@@ -62,6 +70,36 @@ export function MenuControls({
       ? preferences.dietaryTags.filter((t) => t !== tag)
       : [...preferences.dietaryTags, tag];
     onChangePreferences({ ...preferences, dietaryTags: nextTags });
+  };
+
+  const toggleCookingMethod = (method: CookingMethod) => {
+    const exists = selectedMethods.includes(method);
+    const nextMethods = exists
+      ? selectedMethods.filter((m) => m !== method)
+      : [...selectedMethods, method];
+    onChangePreferences({ ...preferences, cookingMethods: nextMethods });
+  };
+
+  const addFridgeItem = (raw: string) => {
+    const cleaned = raw.trim().toLowerCase();
+    if (!cleaned || fridgeItems.includes(cleaned) || fridgeItems.length >= 25) return;
+    onChangePreferences({
+      ...preferences,
+      fridgeItems: [...fridgeItems, cleaned]
+    });
+  };
+
+  const removeFridgeItem = (target: string) => {
+    onChangePreferences({
+      ...preferences,
+      fridgeItems: fridgeItems.filter((item) => item !== target)
+    });
+  };
+
+  const handleFridgeSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    addFridgeItem(fridgeInput);
+    setFridgeInput("");
   };
 
   const addDislike = (raw: string) => {
@@ -237,6 +275,7 @@ export function MenuControls({
             </div>
             <input
               type="number"
+              name="weeklyBudget"
               min="15"
               max="500"
               step="5"
@@ -311,10 +350,81 @@ export function MenuControls({
       </div>
 
       <div className="pref-sub-row">
+        <span className="control-label">Cooking Method:</span>
+        <div className="tag-chip-row" role="group" aria-label="Cooking method filters">
+          {COOKING_METHODS.filter((m) => m.id !== "no-cook").map((method) => {
+            const active = selectedMethods.includes(method.id);
+            return (
+              <button
+                key={method.id}
+                type="button"
+                className={`chip-btn ${active ? "active" : ""}`}
+                aria-pressed={active}
+                onClick={() => toggleCookingMethod(method.id)}
+              >
+                {method.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="pref-sub-row">
+        <span className="control-label">
+          <Refrigerator size={13} style={{ marginRight: 4, verticalAlign: "-2px" }} />
+          Use Up (Fridge):
+        </span>
+        <form className="inline-tag-form" onSubmit={handleFridgeSubmit}>
+          <input
+            type="text"
+            name="fridgeItem"
+            className="input input-compact"
+            placeholder="e.g. spinach, rice"
+            value={fridgeInput}
+            onChange={(e) => setFridgeInput(e.target.value)}
+            aria-label="Add fridge item to use up"
+          />
+          <button
+            type="submit"
+            className="btn btn-sm"
+            disabled={!fridgeInput.trim()}
+          >
+            <Plus size={13} />
+            Use
+          </button>
+        </form>
+        <div className="tag-chip-row">
+          {fridgeItems.map((item) => (
+            <button
+              key={item}
+              type="button"
+              className="chip-btn chip-fridge"
+              onClick={() => removeFridgeItem(item)}
+              aria-label={`Remove ${item} from fridge items`}
+            >
+              {item}
+              <X size={12} />
+            </button>
+          ))}
+          {QUICK_FRIDGE_ADDS.filter((item) => !fridgeItems.includes(item)).map((item) => (
+            <button
+              key={item}
+              type="button"
+              className="chip-btn"
+              onClick={() => addFridgeItem(item)}
+            >
+              + {item}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="pref-sub-row">
         <span className="control-label">Skip Ingredients:</span>
         <form className="inline-tag-form" onSubmit={handleDislikeSubmit}>
           <input
             type="text"
+            name="excludedIngredient"
             className="input input-compact"
             placeholder="e.g. olives, mushrooms"
             value={dislikeInput}
@@ -363,6 +473,7 @@ export function MenuControls({
             <form className="inline-tag-form" onSubmit={handlePantrySubmit}>
               <input
                 type="text"
+                name="pantryStaple"
                 className="input input-compact"
                 placeholder="Add pantry staple..."
                 value={pantryInput}

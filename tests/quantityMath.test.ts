@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { combineIngredientAmounts, formatFriendlyNumber } from "../server/services/quantityMath.js";
+import {
+  combineIngredientAmounts,
+  formatFriendlyNumber,
+  scaleIngredientAmount
+} from "../server/services/quantityMath.js";
 
 describe("quantityMath", () => {
   it("sums identical volume units and converts tsp/tbsp/cups cleanly", () => {
@@ -27,5 +31,15 @@ describe("quantityMath", () => {
     expect(combineIngredientAmounts(["1 1/2 lbs"])).toBe("1 1/2 lbs");
     expect(formatFriendlyNumber(2.5)).toBe("2 1/2");
     expect(formatFriendlyNumber(0.75)).toBe("3/4");
+  });
+
+  it("scales pack, weight, volume, and unknown amounts accurately without drift from baseAmount", () => {
+    expect(scaleIngredientAmount("15 oz can", 2)).toBe("2 × 15 oz cans");
+    expect(scaleIngredientAmount("24 oz jar", 1)).toBe("24 oz jar");
+    expect(scaleIngredientAmount("1.5 lbs", 1.5)).toBe("2 1/4 lbs");
+    expect(scaleIngredientAmount("1/2 cup", 2)).toBe("1 cup");
+    expect(scaleIngredientAmount("8 oz", 2)).toBe("1 lb");
+    expect(scaleIngredientAmount("2 tbsp", 1.5)).toBe("3 tbsp");
+    expect(scaleIngredientAmount("pinch to taste", 2)).toBe("pinch to taste (2×)");
   });
 });

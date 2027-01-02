@@ -1942,13 +1942,21 @@ dialog.swap-dialog::backdrop {
 
 .check-title-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: space-between;
-  align-items: center;
-  gap: 6px;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.check-title-row .check-title {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: break-word;
 }
 
 .item-cost-pill {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 0.74rem;
   font-weight: 700;
   color: var(--text-muted);
@@ -2492,12 +2500,249 @@ dialog.my-recipes-dialog::backdrop {
   white-space: nowrap;
 }
 
+/* Wave 4: Leftovers, Per-Day Servings, Fridge Clearance, Cooking Methods, Macros, Quick Paste & Backup */
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+.day-summary,
+.shopping-sub,
+.prep-item-text {
+  text-wrap: pretty;
+}
+
+.app-shell {
+  padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+  padding-bottom: max(56px, calc(40px + env(safe-area-inset-bottom, 0px)));
+}
+
+.bogo-card {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 7rem;
+}
+
+dialog.swap-dialog,
+dialog.recipe-dialog,
+dialog.history-dialog,
+dialog.my-recipes-dialog {
+  max-height: 90vh;
+  max-height: 90dvh;
+}
+
+.swap-dialog-inner,
+.recipe-dialog-inner {
+  max-height: calc(90vh - 2px);
+  max-height: calc(90dvh - 2px);
+}
+
+.bogo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-inline-size: 100%;
+  overflow-wrap: break-word;
+  line-height: 1.25;
+}
+
+.fridge-chip,
+.chip-fridge,
+.fridge-tag {
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  color: var(--info-text);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.method-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border: 1px solid var(--warning-border);
+}
+
+.macro-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.batch-pill {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border: 1px solid var(--warning-border);
+}
+
+.day-card.leftover-linked {
+  border-color: var(--green-border);
+  background: linear-gradient(180deg, var(--surface-soft) 0%, var(--skipped-bg) 72px);
+}
+
+.day-submeta-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.servings-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.stepper-btn {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 22px;
+  min-block-size: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+@media (pointer: coarse) {
+  .stepper-btn {
+    min-inline-size: 28px;
+    min-block-size: 28px;
+  }
+}
+
+.stepper-btn:hover:not(:disabled) {
+  border-color: var(--green);
+  color: var(--green-dark);
+}
+
+.stepper-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.stepper-val {
+  min-inline-size: 38px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.leftover-link-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.select-compact {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 0.84rem;
+}
+
+.nutrition-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  margin-bottom: 18px;
+}
+
+.quick-paste-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.backup-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.backup-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.backup-stat strong {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.backup-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.backup-preview-card {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--green-border);
+  background: var(--surface-soft);
+}
+
+@media (max-width: 560px) {
+  .nutrition-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .app-shell {
+    padding-inline: max(12px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px));
+  }
+
+  .header-status {
+    gap: 6px;
+  }
+
+  .budget-control-row .segmented {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
 @media (forced-colors: active) {
   .btn-primary,
   .btn-accent,
   .view-tab.active,
   .chip-btn.active,
   .segmented button.active,
+  .batch-pill,
+  .fridge-chip,
   dialog.swap-dialog,
   dialog.recipe-dialog,
   dialog.history-dialog,

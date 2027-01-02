@@ -13,6 +13,8 @@ import {
   replaceDayRecipe,
   repriceMenuWithBogos,
   restoreAllSkippedDays,
+  setDayServings,
+  setLeftoversSource,
   setSkipReason,
   swapDaySlots,
   toggleLockDay,
@@ -273,5 +275,66 @@ describe("menuEditorService", () => {
     if (singleFl) {
       expect(singleFl.quantity).toBe("1 deal (Get 2nd free)");
     }
+  });
+
+  it("scales per-day servings without drift, batches linked leftovers, and remaps links on swap", () => {
+    const bogos = getSampleBogos();
+    const base = makeBaseMenu(bogos);
+    const initialMonCost = base.days[0].costBreakdown.estimatedCost;
+
+    // Scale Monday from 4 -> 6 (1.5x), then back to 4 (1.0x) with zero drift
+    const monSix = setDayServings(base, "Monday", 6, bogos);
+    expect(monSix.days[0].servings).toBe(6);
+    expect(monSix.days[0].costBreakdown.estimatedCost).toBeGreaterThan(initialMonCost);
+
+    const monFourAgain = setDayServings(monSix, "Monday", 4, bogos);
+    expect(monFourAgain.days[0].servings).toBe(4);
+    expect(monFourAgain.days[0].costBreakdown.estimatedCost).toBeCloseTo(initialMonCost, 2);
+
+    // Link Wednesday as leftovers from Monday -> Monday becomes 2x batch, averageCostPerMeal counts 7 meals
+    const withLeftovers = setLeftoversSource(base, "Wednesday", "Monday", bogos);
+    const monAfter = withLeftovers.days.find((d) => d.day === "Monday")!;
+    const wedAfter = withLeftovers.days.find((d) => d.day === "Wednesday")!;
+    expect(monAfter.batchMultiplier).toBe(2);
+    expect(wedAfter.skipped).toBe(true);
+    expect(wedAfter.skipReason).toBe("leftovers");
+    expect(wedAfter.leftoversFromDay).toBe("Monday");
+    expect(monAfter.costBreakdown.estimatedCost).toBeCloseTo(initialMonCost * 2, 1);
+    expect(withLeftovers.summary).toContain("leftover night");
+
+    // Reprice Monday's BOGO item while batched 2x, then unlink Wednesday -> preserves updated unit price!
+    const monBogoIng = monAfter.ingredients.find((i) => i.isBogo && i.bogoItemId);
+    if (monBogoIng?.bogoItemId) {
+      const overriddenBogos = bogos.map((b) =>
+        b.id === monBogoIng.bogoItemId ? { ...b, price: 24, priceText: "BOGO · $24.00" } : b
+      );
+      const repricedBatched = repriceMenuWithBogos(withLeftovers, overriddenBogos);
+      const batchedPrice = repricedBatched.days[0].ingredients.find(
+        (i) => i.bogoItemId === monBogoIng.bogoItemId
+      )!.finalCost;
+      const unlinked = setLeftoversSource(repricedBatched, "Wednesday", undefined, overriddenBogos);
+      const singlePrice = unlinked.days[0].ingredients.find(
+        (i) => i.bogoItemId === monBogoIng.bogoItemId
+      )!.finalCost;
+      expect(singlePrice).toBeCloseTo(batchedPrice / 2, 1);
+    }
+
+    // Swapping Monday and Friday moves Monday's cooked meal AFTER Wednesday -> link auto-clears!
+    const swappedOutOfOrder = swapDaySlots(withLeftovers, "Monday", "Friday", bogos);
+    expect(
+      swappedOutOfOrder.days.find((d) => d.day === "Wednesday")?.leftoversFromDay
+    ).toBeUndefined();
+    expect(
+      swappedOutOfOrder.days.find((d) => d.day === "Friday")?.batchMultiplier
+    ).toBe(1);
+
+    // Swapping Monday and Tuesday keeps source (Tuesday) before Wednesday -> link remaps to Tuesday!
+    const swappedStillBefore = swapDaySlots(withLeftovers, "Monday", "Tuesday", bogos);
+    expect(
+      swappedStillBefore.days.find((d) => d.day === "Wednesday")?.leftoversFromDay
+    ).toBe("Tuesday");
+    expect(
+      swappedStillBefore.days.find((d) => d.day === "Tuesday")?.batchMultiplier
+    ).toBe(2);
   });
 });

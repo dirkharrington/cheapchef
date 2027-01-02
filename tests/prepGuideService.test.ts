@@ -111,4 +111,43 @@ describe("prepGuideService", () => {
     expect(guide.splitItems[0].needsThaw).toBe(true);
     expect(guide.prepTasks.some((t) => t.kind === "thaw" && t.day === "Friday")).toBe(true);
   });
+
+  it("surfaces cook-once batch leftover tasks and fridge clearance reminders", () => {
+    const bogos = getSampleBogos();
+    const base = generateLocalWeeklyMenu({
+      bogoItems: bogos,
+      preferences: {
+        servings: 4,
+        dietaryTags: [],
+        pantryStaples: ["olive oil"],
+        fridgeItems: ["spinach"]
+      }
+    });
+
+    const batched = {
+      ...base,
+      days: base.days.map((d) => {
+        if (d.day === "Monday") {
+          return { ...d, batchMultiplier: 2, fridgeItemsUsed: ["spinach"] };
+        }
+        if (d.day === "Wednesday") {
+          return {
+            ...d,
+            skipped: true,
+            skipReason: "leftovers" as const,
+            leftoversFromDay: "Monday" as const
+          };
+        }
+        return d;
+      })
+    };
+
+    const guide = buildWeeklyPrepGuide(batched);
+    expect(guide.batchCookItems).toHaveLength(1);
+    expect(guide.batchCookItems[0].day).toBe("Monday");
+    expect(guide.batchCookItems[0].feedsDays).toEqual(["Wednesday"]);
+    expect(guide.prepTasks.some((t) => t.kind === "batch" && t.day === "Monday")).toBe(true);
+    expect(guide.fridgeUseItems.some((f) => f.name === "spinach")).toBe(true);
+    expect(guide.prepTasks.some((t) => t.kind === "fridge")).toBe(true);
+  });
 });

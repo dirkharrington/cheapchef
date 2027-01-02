@@ -18,7 +18,7 @@ import {
   summarizeDayCost,
   summarizeWeeklyCost
 } from "./pricingService.js";
-import { combineIngredientAmounts, parseSingleAmount } from "./quantityMath.js";
+import { combineIngredientAmounts, parseSingleAmount, scaleIngredientAmount } from "./quantityMath.js";
 
 export const AISLE_ORDER: ShoppingAisle[] = [
   "Meat & Seafood",
@@ -117,6 +117,11 @@ function estimatePortionFromAmount(amount: string): number {
   return 1;
 }
 
+function getDayScaleFactor(day: DayRecipe, batchMultiplier: number): number {
+  const baseServings = Math.max(1, day.baseServings ?? day.servings);
+  return (Math.max(1, day.servings) * Math.max(1, batchMultiplier)) / baseServings;
+}
+
 export function rebuildWeeklyMenuDerivedState(
   menu: WeeklyMenu,
   bogoItems: BogoItem[],
@@ -128,13 +133,95 @@ export function rebuildWeeklyMenuDerivedState(
     byDay.set(entry.day, entry);
   }
 
-  const normalizedDays: DayRecipe[] = DAYS_OF_WEEK.map((day, index) => {
+  // First pass: validate leftoversFromDay links (must point to an earlier non-skipped day).
+  const initialDays: DayRecipe[] = DAYS_OF_WEEK.map((day, index) => {
     const source = byDay.get(day) ?? menu.days[index];
-    const costBreakdown =
-      source.costBreakdown ?? summarizeDayCost(source.ingredients, source.servings);
     return {
       ...source,
-      day,
+      day
+    };
+  });
+
+  const activeByDay = new Map<DayOfWeek, DayRecipe>();
+  for (const entry of initialDays) {
+    if (!entry.skipped) {
+      activeByDay.set(entry.day, entry);
+    }
+  }
+
+  const linkedCounts = new Map<DayOfWeek, number>();
+  let linkedLeftoverCount = 0;
+
+  const validatedDays: DayRecipe[] = initialDays.map((entry, idx) => {
+    if (!entry.skipped || entry.skipReason !== "leftovers" || !entry.leftoversFromDay) {
+      if (entry.leftoversFromDay) {
+        return { ...entry, leftoversFromDay: undefined };
+      }
+      return entry;
+    }
+    const sourceIdx = DAYS_OF_WEEK.indexOf(entry.leftoversFromDay);
+    if (sourceIdx === -1 || sourceIdx >= idx || !activeByDay.has(entry.leftoversFromDay)) {
+      return { ...entry, leftoversFromDay: undefined };
+    }
+    linkedCounts.set(
+      entry.leftoversFromDay,
+      (linkedCounts.get(entry.leftoversFromDay) ?? 0) + 1
+    );
+    linkedLeftoverCount += 1;
+    return entry;
+  });
+
+  // Second pass: deterministically rescale ingredients and costs from base snapshots.
+  const normalizedDays: DayRecipe[] = validatedDays.map((source) => {
+    if (source.skipped) {
+      const costBreakdown =
+        source.costBreakdown ?? summarizeDayCost(source.ingredients, source.servings);
+      return {
+        ...source,
+        batchMultiplier: 1,
+        costBreakdown
+      };
+    }
+
+    const baseServings = Math.max(1, source.baseServings ?? source.servings);
+    const batchMultiplier = 1 + (linkedCounts.get(source.day) ?? 0);
+    const totalScale = (Math.max(1, source.servings) * batchMultiplier) / baseServings;
+
+    const scaledIngredients: RecipeIngredient[] = source.ingredients.map((ing) => {
+      const baseAmount = ing.baseAmount ?? ing.amount;
+      const baseRegularCost = ing.baseRegularCost ?? ing.regularCost ?? 0;
+      const baseFinalCost = ing.baseFinalCost ?? ing.finalCost ?? 0;
+      const baseBogoSavings = ing.baseBogoSavings ?? ing.bogoSavings ?? 0;
+
+      const isZeroCost = ing.isPantryStaple || Boolean(ing.isFridgeItem);
+      const amount = scaleIngredientAmount(baseAmount, totalScale);
+      const regularCost = isZeroCost ? 0 : roundCurrency(baseRegularCost * totalScale);
+      const finalCost = isZeroCost ? 0 : roundCurrency(baseFinalCost * totalScale);
+      const bogoSavings = isZeroCost ? 0 : roundCurrency(baseBogoSavings * totalScale);
+
+      return {
+        ...ing,
+        amount,
+        regularCost,
+        finalCost,
+        bogoSavings,
+        baseAmount,
+        baseRegularCost: isZeroCost ? 0 : baseRegularCost,
+        baseFinalCost: isZeroCost ? 0 : baseFinalCost,
+        baseBogoSavings: isZeroCost ? 0 : baseBogoSavings
+      };
+    });
+
+    const costBreakdown = summarizeDayCost(
+      scaledIngredients,
+      Math.max(1, source.servings) * batchMultiplier
+    );
+
+    return {
+      ...source,
+      baseServings,
+      batchMultiplier,
+      ingredients: scaledIngredients,
       costBreakdown
     };
   });
@@ -146,6 +233,7 @@ export function rebuildWeeklyMenuDerivedState(
       aisle: ShoppingAisle;
       priceText?: string;
       usedInDays: Set<DayOfWeek>;
+      totalBatchPacks: number;
       estimatedCost: number;
       bogoSavings: number;
     }
@@ -170,14 +258,32 @@ export function rebuildWeeklyMenuDerivedState(
       quantities: string[];
       estimatedCost: number;
       bogoSavings: number;
+      isFridge: boolean;
     }
   >();
 
   for (const dayEntry of normalizedDays) {
     if (dayEntry.skipped) continue;
+    const dayBatch = dayEntry.batchMultiplier ?? 1;
 
     for (const ing of dayEntry.ingredients) {
-      if (ing.isBogo) {
+      if (ing.isFridgeItem) {
+        const displayName = stripPrepNote(ing.name) || ing.name;
+        const key = normalizeItemKey(displayName) || normalizeItemKey(ing.name);
+        const existing = pantryMap.get(key) ?? {
+          name: displayName,
+          aisle: ing.aisle ?? inferIngredientAisle(displayName),
+          usedInDays: new Set<DayOfWeek>(),
+          quantities: [],
+          estimatedCost: 0,
+          bogoSavings: 0,
+          isFridge: true
+        };
+        existing.usedInDays.add(dayEntry.day);
+        existing.quantities.push(ing.amount);
+        existing.isFridge = true;
+        pantryMap.set(key, existing);
+      } else if (ing.isBogo) {
         const matchedBogo = resolveBogoItemForIngredient(ing, bogoItems);
         const canonicalName =
           matchedBogo?.name || ing.bogoItemName || stripPrepNote(ing.name) || ing.name;
@@ -189,9 +295,13 @@ export function rebuildWeeklyMenuDerivedState(
             : (ing.aisle ?? inferIngredientAisle(canonicalName)),
           priceText: matchedBogo?.priceText,
           usedInDays: new Set<DayOfWeek>(),
+          totalBatchPacks: 0,
           estimatedCost: 0,
           bogoSavings: 0
         };
+        if (!existing.usedInDays.has(dayEntry.day)) {
+          existing.totalBatchPacks += dayBatch;
+        }
         existing.usedInDays.add(dayEntry.day);
         existing.estimatedCost += ing.finalCost ?? 0;
         existing.bogoSavings += ing.bogoSavings ?? 0;
@@ -205,7 +315,8 @@ export function rebuildWeeklyMenuDerivedState(
           usedInDays: new Set<DayOfWeek>(),
           quantities: [],
           estimatedCost: 0,
-          bogoSavings: 0
+          bogoSavings: 0,
+          isFridge: false
         };
         existing.usedInDays.add(dayEntry.day);
         existing.quantities.push(ing.amount);
@@ -239,13 +350,14 @@ export function rebuildWeeklyMenuDerivedState(
     .map((entry) => {
       const usedDays = orderDays(entry.usedInDays);
       const isHalfOff = bogoRule === "half-price-singles";
+      const needsMultiPack = usedDays.length >= 2 || entry.totalBatchPacks >= 2;
       return {
         name: entry.name,
         quantity: isHalfOff
-          ? usedDays.length >= 2
+          ? needsMultiPack
             ? "2 packs/units (50% off each)"
             : "1 pack/unit (50% off single)"
-          : usedDays.length >= 2
+          : needsMultiPack
             ? "2 packs/units (BOGO 1+1)"
             : "1 deal (Get 2nd free)",
         aisle: entry.aisle,
@@ -254,10 +366,14 @@ export function rebuildWeeklyMenuDerivedState(
         dealNote: isHalfOff
           ? usedDays.length >= 2
             ? `50% off · used across ${usedDays.length} dinners`
-            : "50% off single · no 2nd pack required"
+            : entry.totalBatchPacks >= 2
+              ? `50% off · ${entry.totalBatchPacks}× batch`
+              : "50% off single · no 2nd pack required"
           : usedDays.length >= 2
             ? `BOGO · used across ${usedDays.length} dinners`
-            : entry.priceText || "Buy 1 Get 1 Free",
+            : entry.totalBatchPacks >= 2
+              ? `BOGO · ${entry.totalBatchPacks}× batch`
+              : entry.priceText || "Buy 1 Get 1 Free",
         estimatedCost: roundCurrency(entry.estimatedCost),
         bogoSavings: roundCurrency(entry.bogoSavings)
       };
@@ -283,6 +399,7 @@ export function rebuildWeeklyMenuDerivedState(
       aisle: entry.aisle,
       kind: "pantry" as const,
       usedInDays: orderDays(entry.usedInDays),
+      ...(entry.isFridge ? { dealNote: "Fridge clearance ($0)" } : {}),
       estimatedCost: roundCurrency(entry.estimatedCost),
       bogoSavings: roundCurrency(entry.bogoSavings)
     }))
@@ -299,6 +416,13 @@ export function rebuildWeeklyMenuDerivedState(
         "All 7 nights are currently skipped — restore any night to rebuild your dinner plan and grocery list.";
     } else if (skippedCount === 0) {
       summary = `Built a 7-night dinner menu for ${activeDays[0].servings} using ${bogoList.length} Publix BOGO deals, keeping extra filler groceries down to ${fillerList.length} items.`;
+    } else if (linkedLeftoverCount > 0) {
+      const otherSkipped = skippedCount - linkedLeftoverCount;
+      const otherPart =
+        otherSkipped > 0
+          ? `, ${otherSkipped} skipped`
+          : "";
+      summary = `Planned ${activeDays.length} cooked ${activeDays.length === 1 ? "dinner" : "dinners"} + ${linkedLeftoverCount} leftover ${linkedLeftoverCount === 1 ? "night" : "nights"}${otherPart} using ${bogoList.length} Publix BOGO deals, keeping extra filler groceries down to ${fillerList.length} items.`;
     } else {
       summary = `Planned ${activeDays.length} ${activeDays.length === 1 ? "dinner" : "dinners"} (${skippedCount} ${skippedCount === 1 ? "night" : "nights"} skipped) for ${activeDays[0].servings} using ${bogoList.length} Publix BOGO deals, keeping extra filler groceries down to ${fillerList.length} items.`;
     }
@@ -342,9 +466,9 @@ export function toggleSkipDay(
     days: menu.days.map((d) => {
       if (d.day !== day) return d;
       if (d.skipped) {
-        return { ...d, skipped: false, skipReason: undefined };
+        return { ...d, skipped: false, skipReason: undefined, leftoversFromDay: undefined };
       }
-      return { ...d, skipped: true, skipReason, locked: false };
+      return { ...d, skipped: true, skipReason, leftoversFromDay: undefined, locked: false };
     })
   };
   return rebuildWeeklyMenuDerivedState(updated, bogoItems);
@@ -353,16 +477,87 @@ export function toggleSkipDay(
 export function setSkipReason(
   menu: WeeklyMenu,
   day: DayOfWeek,
-  skipReason: SkipReason
+  skipReason: SkipReason,
+  bogoItems?: BogoItem[]
 ): WeeklyMenu {
   const target = menu.days.find((d) => d.day === day);
   if (!target || !target.skipped) return menu;
-  return {
+  const updated: WeeklyMenu = {
     ...menu,
     days: menu.days.map((d) =>
-      d.day === day ? { ...d, skipReason } : d
+      d.day === day
+        ? {
+            ...d,
+            skipReason,
+            ...(skipReason !== "leftovers" ? { leftoversFromDay: undefined } : {})
+          }
+        : d
     )
   };
+  if (bogoItems && target.leftoversFromDay && skipReason !== "leftovers") {
+    return rebuildWeeklyMenuDerivedState(updated, bogoItems);
+  }
+  return updated;
+}
+
+export function setDayServings(
+  menu: WeeklyMenu,
+  day: DayOfWeek,
+  nextServings: number,
+  bogoItems: BogoItem[]
+): WeeklyMenu {
+  const clamped = Math.max(1, Math.min(12, Math.round(nextServings) || 4));
+  const target = menu.days.find((d) => d.day === day);
+  if (!target || target.skipped || target.servings === clamped) return menu;
+
+  const updated: WeeklyMenu = {
+    ...menu,
+    days: menu.days.map((d) =>
+      d.day === day
+        ? {
+            ...d,
+            baseServings: d.baseServings ?? d.servings,
+            servings: clamped
+          }
+        : d
+    )
+  };
+  return rebuildWeeklyMenuDerivedState(updated, bogoItems, { preserveSummary: true });
+}
+
+export function setLeftoversSource(
+  menu: WeeklyMenu,
+  leftoverDay: DayOfWeek,
+  sourceDay: DayOfWeek | undefined,
+  bogoItems: BogoItem[]
+): WeeklyMenu {
+  const targetIdx = DAYS_OF_WEEK.indexOf(leftoverDay);
+  if (targetIdx === -1) return menu;
+
+  let validSource: DayOfWeek | undefined;
+  if (sourceDay) {
+    const sourceIdx = DAYS_OF_WEEK.indexOf(sourceDay);
+    const sourceEntry = menu.days.find((d) => d.day === sourceDay);
+    if (sourceIdx !== -1 && sourceIdx < targetIdx && sourceEntry && !sourceEntry.skipped) {
+      validSource = sourceDay;
+    }
+  }
+
+  const updated: WeeklyMenu = {
+    ...menu,
+    days: menu.days.map((d) =>
+      d.day === leftoverDay
+        ? {
+            ...d,
+            skipped: true,
+            skipReason: "leftovers",
+            leftoversFromDay: validSource,
+            locked: false
+          }
+        : d
+    )
+  };
+  return rebuildWeeklyMenuDerivedState(updated, bogoItems);
 }
 
 export function swapDaySlots(
@@ -382,8 +577,28 @@ export function swapDaySlots(
   nextDays[fromIdx] = { ...toEntry, day: fromDay };
   nextDays[toIdx] = { ...fromEntry, day: toDay };
 
+  const remapDay = (ref?: DayOfWeek): DayOfWeek | undefined => {
+    if (!ref) return undefined;
+    if (ref === fromDay) return toDay;
+    if (ref === toDay) return fromDay;
+    return ref;
+  };
+
+  const remappedDays = nextDays.map((entry, idx) => {
+    if (!entry.leftoversFromDay) return entry;
+    const remapped = remapDay(entry.leftoversFromDay);
+    if (!remapped || remapped === entry.day) {
+      return { ...entry, leftoversFromDay: undefined };
+    }
+    const sourceIdx = DAYS_OF_WEEK.indexOf(remapped);
+    if (sourceIdx === -1 || sourceIdx >= idx) {
+      return { ...entry, leftoversFromDay: undefined };
+    }
+    return { ...entry, leftoversFromDay: remapped };
+  });
+
   return rebuildWeeklyMenuDerivedState(
-    { ...menu, days: nextDays },
+    { ...menu, days: remappedDays },
     bogoItems,
     { preserveSummary: true }
   );
@@ -415,6 +630,7 @@ export function replaceDayRecipe(
           day,
           skipped: false,
           skipReason: undefined,
+          leftoversFromDay: undefined,
           locked: false
         }
       : d
@@ -436,7 +652,9 @@ export function restoreAllSkippedDays(
   const updated: WeeklyMenu = {
     ...menu,
     days: menu.days.map((d) =>
-      d.skipped ? { ...d, skipped: false, skipReason: undefined } : d
+      d.skipped
+        ? { ...d, skipped: false, skipReason: undefined, leftoversFromDay: undefined }
+        : d
     )
   };
   return rebuildWeeklyMenuDerivedState(updated, bogoItems);
@@ -464,7 +682,7 @@ export function markIngredientAsPantry(
   const updatedDays = menu.days.map((day) => {
     let changed = false;
     const nextIngredients = day.ingredients.map((ing) => {
-      if (ing.isBogo || ing.isPantryStaple) return ing;
+      if (ing.isBogo || ing.isPantryStaple || ing.isFridgeItem) return ing;
       const ingKey = normalizeItemKey(stripPrepNote(ing.name));
       if (ingKey === targetKey || ingKey.includes(targetKey)) {
         changed = true;
@@ -474,6 +692,9 @@ export function markIngredientAsPantry(
           regularCost: 0,
           finalCost: 0,
           bogoSavings: 0,
+          baseRegularCost: 0,
+          baseFinalCost: 0,
+          baseBogoSavings: 0,
           priceSource: "pantry" as const
         };
       }
@@ -483,7 +704,7 @@ export function markIngredientAsPantry(
     return {
       ...day,
       ingredients: nextIngredients,
-      costBreakdown: summarizeDayCost(nextIngredients, day.servings)
+      costBreakdown: summarizeDayCost(nextIngredients, day.servings * (day.batchMultiplier ?? 1))
     };
   });
 
@@ -496,8 +717,11 @@ export function repriceMenuWithBogos(
 ): WeeklyMenu {
   const updatedDays = menu.days.map((day) => {
     let changed = false;
+    const totalScale = getDayScaleFactor(day, day.batchMultiplier ?? 1);
+    const safeScale = totalScale > 0 ? totalScale : 1;
+
     const nextIngredients = day.ingredients.map((ing) => {
-      if (!ing.isBogo || ing.isPantryStaple) return ing;
+      if (!ing.isBogo || ing.isPantryStaple || ing.isFridgeItem) return ing;
       const matchedBogo = resolveBogoItemForIngredient(ing, bogoItems);
       if (
         !matchedBogo ||
@@ -511,6 +735,9 @@ export function repriceMenuWithBogos(
       const regularCost = roundCurrency(matchedBogo.price * portion);
       const bogoSavings = roundCurrency(regularCost * 0.5);
       const finalCost = roundCurrency(Math.max(0, regularCost - bogoSavings));
+      const baseRegularCost = roundCurrency(regularCost / safeScale);
+      const baseBogoSavings = roundCurrency(bogoSavings / safeScale);
+      const baseFinalCost = roundCurrency(Math.max(0, baseRegularCost - baseBogoSavings));
       changed = true;
       return {
         ...ing,
@@ -519,6 +746,9 @@ export function repriceMenuWithBogos(
         regularCost,
         finalCost,
         bogoSavings,
+        baseRegularCost,
+        baseFinalCost,
+        baseBogoSavings,
         priceSource: "circular" as const
       };
     });
@@ -526,7 +756,7 @@ export function repriceMenuWithBogos(
     return {
       ...day,
       ingredients: nextIngredients,
-      costBreakdown: summarizeDayCost(nextIngredients, day.servings)
+      costBreakdown: summarizeDayCost(nextIngredients, day.servings * (day.batchMultiplier ?? 1))
     };
   });
 
