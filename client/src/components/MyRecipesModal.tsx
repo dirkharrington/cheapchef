@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   BookOpen,
   CalendarPlus,
+  ClipboardPaste,
   Clock,
   Download,
   Pencil,
@@ -11,7 +12,9 @@ import {
   X
 } from "lucide-react";
 import {
+  COOKING_METHODS,
   DAYS_OF_WEEK,
+  type CookingMethod,
   type CustomRecipe,
   type CustomRecipeIngredient,
   type DayOfWeek,
@@ -20,6 +23,7 @@ import {
 import { CustomRecipeSchema } from "../../../shared/schemas";
 import { AISLE_ORDER } from "../../../server/services/menuEditorService";
 import { slugifyId } from "../../../server/services/bogoParser";
+import { parsePastedRecipeText } from "../utils/recipeTextParser";
 
 interface MyRecipesModalProps {
   open: boolean;
@@ -62,7 +66,8 @@ export function MyRecipesModal({
   const formId = useId();
 
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<"list" | "form">("list");
+  const [viewMode, setViewMode] = useState<"list" | "form" | "paste">("list");
+  const [pasteText, setPasteText] = useState("");
   const [assignDay, setAssignDay] = useState<DayOfWeek>("Monday");
   const [feedback, setFeedback] = useState<{ tone: "info" | "error"; text: string } | null>(null);
 
@@ -74,6 +79,7 @@ export function MyRecipesModal({
   const [prepMinutes, setPrepMinutes] = useState(10);
   const [cookMinutes, setCookMinutes] = useState(20);
   const [dietaryTags, setDietaryTags] = useState<string[]>([]);
+  const [cookingMethods, setCookingMethods] = useState<CookingMethod[]>([]);
   const [ingredients, setIngredients] = useState<CustomRecipeIngredient[]>([
     EMPTY_INGREDIENT()
   ]);
@@ -140,6 +146,7 @@ export function MyRecipesModal({
     setPrepMinutes(10);
     setCookMinutes(20);
     setDietaryTags([]);
+    setCookingMethods([]);
     setIngredients([EMPTY_INGREDIENT()]);
     setStepsText("");
     setChefTip("");
@@ -162,6 +169,7 @@ export function MyRecipesModal({
     setPrepMinutes(recipe.prepMinutes);
     setCookMinutes(recipe.cookMinutes);
     setDietaryTags(recipe.dietaryTags);
+    setCookingMethods(recipe.cookingMethods ?? []);
     setIngredients(recipe.ingredients.map((i) => ({ ...i })));
     setStepsText(recipe.steps.join("\n"));
     setChefTip(recipe.chefTip ?? "");
@@ -170,9 +178,45 @@ export function MyRecipesModal({
     setViewMode("form");
   };
 
+  const handleParsePaste = () => {
+    if (!pasteText.trim()) {
+      setFeedback({ tone: "error", text: "Paste a recipe or JSON-LD block first." });
+      return;
+    }
+    const parsed = parsePastedRecipeText(pasteText);
+    setEditingId(null);
+    setTitle(parsed.title);
+    setSummary(parsed.summary);
+    setCuisine(parsed.cuisine);
+    setPrimaryProtein(parsed.primaryProtein);
+    setBaseServings(parsed.baseServings);
+    setPrepMinutes(parsed.prepMinutes);
+    setCookMinutes(parsed.cookMinutes);
+    setDietaryTags(parsed.dietaryTags);
+    setCookingMethods(parsed.cookingMethods);
+    setIngredients(parsed.ingredients.length > 0 ? parsed.ingredients : [EMPTY_INGREDIENT()]);
+    setStepsText(parsed.steps.join("\n"));
+    setChefTip(parsed.chefTip ?? "");
+    setFormErrors({});
+    setViewMode("form");
+    setFeedback({
+      tone: parsed.warnings.length > 0 ? "info" : "info",
+      text:
+        parsed.warnings.length > 0
+          ? `Parsed "${parsed.title}" (${parsed.warnings.join(" ")})`
+          : `Parsed "${parsed.title}" — ${parsed.ingredients.length} ingredients & ${parsed.steps.length} steps ready to review!`
+    });
+  };
+
   const toggleDietary = (tag: string) => {
     setDietaryTags((prev) =>
       prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    );
+  };
+
+  const toggleMethod = (method: CookingMethod) => {
+    setCookingMethods((prev) =>
+      prev.includes(method) ? prev.filter((m) => m !== method) : [...prev, method]
     );
   };
 
@@ -225,6 +269,7 @@ export function MyRecipesModal({
       prepMinutes: Math.max(0, Math.round(prepMinutes) || 0),
       cookMinutes: Math.max(0, Math.round(cookMinutes) || 0),
       dietaryTags,
+      ...(cookingMethods.length > 0 ? { cookingMethods } : {}),
       ingredients: cleanedIngredients,
       steps: cleanedSteps,
       ...(chefTip.trim() ? { chefTip: chefTip.trim() } : {})
@@ -341,6 +386,17 @@ export function MyRecipesModal({
               <Plus size={14} style={{ marginRight: 4, verticalAlign: "-2px" }} />
               {editingId ? "Edit Recipe" : "New Recipe"}
             </button>
+            <button
+              type="button"
+              className={viewMode === "paste" ? "active" : ""}
+              onClick={() => {
+                setFeedback(null);
+                setViewMode("paste");
+              }}
+            >
+              <ClipboardPaste size={14} style={{ marginRight: 4, verticalAlign: "-2px" }} />
+              Quick Paste
+            </button>
           </div>
 
           <div className="recipe-backup-actions">
@@ -378,7 +434,41 @@ export function MyRecipesModal({
           </div>
         )}
 
-        {viewMode === "list" ? (
+        {viewMode === "paste" ? (
+          <div className="quick-paste-panel">
+            <label htmlFor={`${formId}-paste`} className="control-label">
+              Paste plain-text recipe or Schema.org Recipe JSON-LD
+            </label>
+            <span className="field-hint">
+              Works with blog text (Title, Serves 4, Ingredients:, Steps:) or JSON-LD copied from recipe sites. You can edit every field before saving.
+            </span>
+            <textarea
+              id={`${formId}-paste`}
+              className="textarea"
+              rows={9}
+              placeholder={"Garlic Butter Chicken Skillet\nServes 4\nPrep: 10 min\nCook: 20 min\n\nIngredients:\n- 1.5 lbs chicken breasts\n- 2 tbsp butter\n- 1 cup baby spinach\n\nSteps:\n1. Sear chicken in butter for 6 minutes per side.\n2. Stir in spinach until wilted."}
+              value={pasteText}
+              onChange={(e) => setPasteText(e.target.value)}
+            />
+            <div className="recipe-form-actions">
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setViewMode(recipes.length > 0 ? "list" : "form")}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleParsePaste}
+              >
+                <ClipboardPaste size={15} />
+                Parse into Recipe Form
+              </button>
+            </div>
+          </div>
+        ) : viewMode === "list" ? (
           recipes.length === 0 ? (
             <div className="swap-empty">
               <p>No saved recipes yet. Add a favorite dinner to blend it into your weekly plan.</p>
@@ -627,6 +717,26 @@ export function MyRecipesModal({
                       onClick={() => toggleDietary(tag)}
                     >
                       {tag}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="field-stack">
+              <span className="control-label">Cooking Methods</span>
+              <div className="tag-chip-row">
+                {COOKING_METHODS.map((method) => {
+                  const active = cookingMethods.includes(method.id);
+                  return (
+                    <button
+                      key={method.id}
+                      type="button"
+                      className={`chip-btn ${active ? "active" : ""}`}
+                      aria-pressed={active}
+                      onClick={() => toggleMethod(method.id)}
+                    >
+                      {method.label}
                     </button>
                   );
                 })}

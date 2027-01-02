@@ -1,4 +1,4 @@
-import { CalendarClock, PackageCheck, Snowflake } from "lucide-react";
+import { CalendarClock, PackageCheck, Refrigerator, Repeat, Snowflake } from "lucide-react";
 import type { WeeklyMenu } from "../../../shared/types";
 import { buildWeeklyPrepGuide } from "../../../server/services/prepGuideService";
 
@@ -22,6 +22,64 @@ export function PrepGuide({ menu }: PrepGuideProps) {
 
   return (
     <div className="prep-grid">
+      {guide.batchCookItems.length > 0 && (
+        <section className="shopping-section bogo-section">
+          <h3>
+            <span>Cook-Once Batch &amp; Leftovers</span>
+            <span className="badge badge-green">{guide.batchCookItems.length}</span>
+          </h3>
+          <p className="shopping-sub">
+            Scaled-up dinners that cover later leftover nights automatically.
+          </p>
+          <ul className="prep-list">
+            {guide.batchCookItems.map((item) => (
+              <li key={`${item.day}-${item.title}`} className="prep-item">
+                <div className="prep-item-head">
+                  <strong>{item.title}</strong>
+                  <span className="bogo-tag deal">
+                    <Repeat size={11} style={{ marginRight: 3, verticalAlign: "-1px" }} />
+                    {item.day.slice(0, 3)} · {item.batchMultiplier}×
+                  </span>
+                </div>
+                <p className="prep-item-text">
+                  Portion extra right after dinner to feed {item.feedsDays.join(" & ")} leftovers ($0.00 extra groceries).
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {guide.fridgeUseItems.length > 0 && (
+        <section className="shopping-section">
+          <h3>
+            <span>Fridge Clearance Priority</span>
+            <span className="badge badge-accent">{guide.fridgeUseItems.length}</span>
+          </h3>
+          <p className="shopping-sub">
+            Perishables you already own — scheduled into this week&apos;s dinners at $0.00.
+          </p>
+          <ul className="prep-list">
+            {guide.fridgeUseItems.map((item) => (
+              <li key={item.name} className="prep-item">
+                <div className="prep-item-head">
+                  <strong>
+                    <Refrigerator size={13} style={{ marginRight: 5, verticalAlign: "-2px" }} />
+                    {item.name}
+                  </strong>
+                  <span className="bogo-tag">
+                    {item.usedInDays.map((d) => d.slice(0, 3)).join(", ")}
+                  </span>
+                </div>
+                <p className="prep-item-text">
+                  Excluded from the buy list so you use it up before it spoils.
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="shopping-section bogo-section">
         <h3>
           <span>2-for-1 Pack Split Plan</span>
@@ -103,7 +161,7 @@ export function PrepGuide({ menu }: PrepGuideProps) {
           <span className="badge badge-accent">{guide.prepTasks.length}</span>
         </h3>
         <p className="shopping-sub">
-          Quick freeze, thaw, and batch-chop reminders ordered through the week.
+          Quick freeze, thaw, batch-cook, and fridge cues ordered through the week.
         </p>
         {guide.prepTasks.length === 0 ? (
           <p className="prep-empty-note">
@@ -115,7 +173,7 @@ export function PrepGuide({ menu }: PrepGuideProps) {
               <li key={`${task.day}-${task.label}-${idx}`} className="prep-item">
                 <div className="prep-item-head">
                   <strong>{task.label}</strong>
-                  <span className={`bogo-tag ${task.kind === "thaw" ? "deal" : ""}`}>
+                  <span className={`bogo-tag ${task.kind === "thaw" || task.kind === "batch" ? "deal" : ""}`}>
                     <CalendarClock size={11} style={{ marginRight: 3, verticalAlign: "-1px" }} />
                     {task.day}
                   </span>

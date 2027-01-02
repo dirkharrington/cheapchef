@@ -1,6 +1,7 @@
 import {
   DAYS_OF_WEEK,
   type BogoItem,
+  type CookingMethod,
   type CustomRecipe,
   type DayOfWeek,
   type DayRecipe,
@@ -16,6 +17,7 @@ import {
   resolveBogoItemForIngredient,
   stripPrepNote
 } from "./menuEditorService.js";
+import { estimateRecipeNutrition, inferCookingMethodsFromText } from "./nutritionService.js";
 import {
   calculateIngredientPricing,
   summarizeDayCost,
@@ -325,25 +327,77 @@ function matchesDietaryTags(recipe: CatalogRecipe, tags: string[]): boolean {
   return tags.every((tag) => recipeTags.has(tag.toLowerCase()));
 }
 
+function matchesCookingMethods(
+  recipe: CatalogRecipe,
+  methods?: CookingMethod[]
+): boolean {
+  if (!methods || methods.length === 0) return true;
+  return methods.some((method) => recipe.cookingMethods.includes(method));
+}
+
+function findMatchingFridgeItem(
+  ingredient: CatalogIngredient,
+  fridgeItems: string[]
+): string | undefined {
+  if (fridgeItems.length === 0) return undefined;
+  const ingText = normalizeText(`${stripPrepNote(ingredient.name)} ${ingredient.matchKeywords.join(" ")}`);
+  const ingNameNorm = normalizeText(stripPrepNote(ingredient.name));
+  if (!ingText) return undefined;
+
+  for (const rawFridge of fridgeItems) {
+    const cleaned = rawFridge.trim();
+    if (!cleaned) continue;
+    const normFridge = normalizeText(cleaned);
+    if (normFridge.length < 2) continue;
+    const variants = expandKeywordVariants(normFridge);
+    for (const variant of variants) {
+      if (
+        variant.length >= 3 &&
+        (matchesKeywordBoundary(ingNameNorm, variant) || matchesKeywordBoundary(ingText, variant))
+      ) {
+        return cleaned;
+      }
+    }
+  }
+  return undefined;
+}
+
 interface EvaluatedRecipe {
   recipe: CatalogRecipe;
   baseScore: number;
   matchedBogoIds: string[];
   matchedBogoNames: string[];
+  matchedFridgeItems: string[];
   ingredientMatches: Map<string, BogoItem>;
+  fridgeMatches: Map<string, string>;
 }
 
 function evaluateCatalog(
   recipes: CatalogRecipe[],
-  selectedBogos: BogoItem[]
+  selectedBogos: BogoItem[],
+  fridgeItems: string[] = []
 ): EvaluatedRecipe[] {
   return recipes.map((recipe) => {
     let baseScore = 0;
     const matchedIds = new Set<string>();
     const matchedNames = new Set<string>();
+    const matchedFridge = new Set<string>();
     const ingredientMatches = new Map<string, BogoItem>();
+    const fridgeMatches = new Map<string, string>();
 
     for (const ing of recipe.ingredients) {
+      const fridgeMatch = findMatchingFridgeItem(ing, fridgeItems);
+      if (fridgeMatch) {
+        fridgeMatches.set(ing.name, fridgeMatch);
+        const normKey = normalizeText(fridgeMatch);
+        if (!matchedFridge.has(normKey)) {
+          matchedFridge.add(normKey);
+          baseScore += Math.max(1, ing.weight) * 9;
+        }
+        // Fridge clearance takes priority over BOGO & filler so shoppers use perishables first.
+        continue;
+      }
+
       const bogo = findMatchingBogo(ing, selectedBogos);
       if (bogo) {
         ingredientMatches.set(ing.name, bogo);
@@ -362,7 +416,9 @@ function evaluateCatalog(
       baseScore,
       matchedBogoIds: Array.from(matchedIds),
       matchedBogoNames: Array.from(matchedNames),
-      ingredientMatches
+      matchedFridgeItems: Array.from(new Set(fridgeMatches.values())),
+      ingredientMatches,
+      fridgeMatches
     };
   });
 }
@@ -451,6 +507,15 @@ function deriveMatchKeywords(name: string): string[] {
 
 export function customRecipeToCatalogRecipe(recipe: CustomRecipe): CatalogRecipe {
   const normProtein = normalizeText(recipe.primaryProtein);
+  const cookingMethods =
+    recipe.cookingMethods && recipe.cookingMethods.length > 0
+      ? recipe.cookingMethods
+      : inferCookingMethodsFromText(`${recipe.title} ${recipe.summary} ${recipe.steps.join(" ")}`);
+  const nutrition =
+    recipe.nutrition && recipe.nutrition.calories > 0
+      ? recipe.nutrition
+      : estimateRecipeNutrition(recipe.ingredients, recipe.baseServings || 4);
+
   return {
     id: recipe.id,
     title: recipe.title,
@@ -461,6 +526,8 @@ export function customRecipeToCatalogRecipe(recipe: CustomRecipe): CatalogRecipe
     prepMinutes: recipe.prepMinutes,
     cookMinutes: recipe.cookMinutes,
     dietaryTags: recipe.dietaryTags ?? [],
+    cookingMethods,
+    nutrition,
     ingredients: recipe.ingredients.map((ing) => {
       const matchKeywords = deriveMatchKeywords(ing.name);
       const isProtein =
@@ -588,6 +655,7 @@ function doesRecipeMatchPreferences(
   preferences: MealPlanPreferences
 ): boolean {
   if (!matchesDietaryTags(recipe, preferences.dietaryTags)) return false;
+  if (!matchesCookingMethods(recipe, preferences.cookingMethods)) return false;
   if (
     preferences.maxPrepMinutes &&
     recipe.prepMinutes + recipe.cookMinutes > preferences.maxPrepMinutes
@@ -651,6 +719,15 @@ function getEligibleRecipesAndPool(
     }
   }
 
+  if (preferences.cookingMethods && preferences.cookingMethods.length > 0) {
+    const byMethod = strictEligible.filter((r) =>
+      matchesCookingMethods(r, preferences.cookingMethods)
+    );
+    if (byMethod.length >= 7) {
+      strictEligible = byMethod;
+    }
+  }
+
   const hidden = new Set(preferences.hiddenRecipeIds ?? []);
   if (hidden.size > 0) {
     const withoutHidden = strictEligible.filter((r) => !hidden.has(r.id));
@@ -680,15 +757,22 @@ function buildDayRecipeFromCatalog(
   const scaleFactor = preferences.servings / Math.max(1, entry.recipe.baseServings || 4);
   const recipe = entry.recipe;
   const bogoNamesForDay = new Set<string>();
+  const fridgeNamesForDay = new Set<string>();
 
   const ingredients: RecipeIngredient[] = recipe.ingredients.map((ing) => {
-    const matchedBogo = entry.ingredientMatches.get(ing.name);
+    const matchedFridge = entry.fridgeMatches.get(ing.name);
+    const isFridgeItem = Boolean(matchedFridge);
+    const matchedBogo = isFridgeItem ? undefined : entry.ingredientMatches.get(ing.name);
     const isBogo = Boolean(matchedBogo);
     const isPantry =
+      !isFridgeItem &&
       !isBogo &&
       (ing.isPantryStaple || isUserPantryStaple(ing.name, preferences.pantryStaples));
     const amount = formatScaledQuantity(ing.quantityNum, ing.unit, scaleFactor);
 
+    if (matchedFridge) {
+      fridgeNamesForDay.add(matchedFridge);
+    }
     if (matchedBogo) {
       bogoNamesForDay.add(matchedBogo.name);
     }
@@ -704,7 +788,8 @@ function buildDayRecipeFromCatalog(
       aisle: ing.aisle,
       scaleFactor,
       matchedBogo,
-      isPantryStaple: isPantry
+      isPantryStaple: isPantry,
+      isFridgeItem
     });
 
     return {
@@ -712,9 +797,14 @@ function buildDayRecipeFromCatalog(
       amount,
       isBogo,
       isPantryStaple: isPantry,
+      ...(isFridgeItem ? { isFridgeItem: true } : {}),
       aisle: ing.aisle,
       bogoItemId: matchedBogo?.id,
       bogoItemName: matchedBogo?.name,
+      baseAmount: amount,
+      baseRegularCost: pricing.regularCost,
+      baseFinalCost: pricing.finalCost,
+      baseBogoSavings: pricing.bogoSavings,
       ...pricing
     };
   });
@@ -730,6 +820,11 @@ function buildDayRecipeFromCatalog(
     cookMinutes: recipe.cookMinutes,
     totalMinutes: recipe.prepMinutes + recipe.cookMinutes,
     servings: preferences.servings,
+    baseServings: preferences.servings,
+    batchMultiplier: 1,
+    cookingMethods: recipe.cookingMethods,
+    nutrition: recipe.nutrition,
+    fridgeItemsUsed: Array.from(fridgeNamesForDay),
     bogoItemsUsed: Array.from(bogoNamesForDay),
     ingredients,
     steps: recipe.steps,
@@ -749,7 +844,7 @@ export function buildDayRecipeFromCustomRecipe(
 ): DayRecipe {
   const { bogoPool } = getEligibleRecipesAndPool(bogoItems, preferences);
   const catalogRecipe = customRecipeToCatalogRecipe(customRecipe);
-  const [evaluated] = evaluateCatalog([catalogRecipe], bogoPool);
+  const [evaluated] = evaluateCatalog([catalogRecipe], bogoPool, preferences.fridgeItems ?? []);
   return buildDayRecipeFromCatalog(day, evaluated, preferences, true);
 }
 
@@ -760,8 +855,10 @@ function estimateCandidateMealCost(
   const scaleFactor = preferences.servings / Math.max(1, entry.recipe.baseServings || 4);
   let total = 0;
   for (const ing of entry.recipe.ingredients) {
-    const matchedBogo = entry.ingredientMatches.get(ing.name);
+    const isFridgeItem = entry.fridgeMatches.has(ing.name);
+    const matchedBogo = isFridgeItem ? undefined : entry.ingredientMatches.get(ing.name);
     const isPantry =
+      !isFridgeItem &&
       !matchedBogo &&
       (ing.isPantryStaple || isUserPantryStaple(ing.name, preferences.pantryStaples));
     const pricing = calculateIngredientPricing({
@@ -771,7 +868,8 @@ function estimateCandidateMealCost(
       aisle: ing.aisle,
       scaleFactor,
       matchedBogo,
-      isPantryStaple: isPantry
+      isPantryStaple: isPantry,
+      isFridgeItem
     });
     total += pricing.finalCost;
   }
@@ -785,6 +883,7 @@ function scoreCandidateForSlot(params: {
   preferences: MealPlanPreferences;
   estimatedMealCost: number;
   bogoUseCount: Map<string, number>;
+  fridgeUseCount: Map<string, number>;
   proteinCount: Map<string, number>;
   dayProteinBySlot: Map<number, string>;
   dayCuisineBySlot: Map<number, string>;
@@ -800,6 +899,7 @@ function scoreCandidateForSlot(params: {
     preferences,
     estimatedMealCost,
     bogoUseCount,
+    fridgeUseCount,
     proteinCount,
     dayProteinBySlot,
     dayCuisineBySlot,
@@ -814,6 +914,23 @@ function scoreCandidateForSlot(params: {
   // Give user-created recipes a gentle nudge when they match at least one BOGO
   if (isCustom && candidate.matchedBogoIds.length > 0) {
     score += 6;
+  }
+
+  // Reward recipes matching preferred cooking methods
+  if (
+    preferences.cookingMethods &&
+    preferences.cookingMethods.length > 0 &&
+    matchesCookingMethods(candidate.recipe, preferences.cookingMethods)
+  ) {
+    score += 24;
+  }
+
+  // Strong first-use bonus for perishable fridge items the user wants to use up
+  for (const fridgeName of candidate.matchedFridgeItems) {
+    const key = normalizeText(fridgeName);
+    if ((fridgeUseCount.get(key) ?? 0) === 0) {
+      score += 10;
+    }
   }
 
   // Favorite & hidden recipe preferences
@@ -911,6 +1028,7 @@ export function generateLocalWeeklyMenu(input: {
   const lockedIds = new Set<string>();
   const lockedTitles = new Set<string>();
   const bogoUseCount = new Map<string, number>();
+  const fridgeUseCount = new Map<string, number>();
   const proteinCount = new Map<string, number>();
   const dayProteinBySlot = new Map<number, string>();
   const dayCuisineBySlot = new Map<number, string>();
@@ -935,6 +1053,10 @@ export function generateLocalWeeklyMenu(input: {
     for (const bogoId of getMatchedBogoIdsForDay(preserved, bogoPool)) {
       bogoUseCount.set(bogoId, (bogoUseCount.get(bogoId) ?? 0) + 1);
     }
+    for (const fridgeName of preserved.fridgeItemsUsed ?? []) {
+      const key = normalizeText(fridgeName);
+      fridgeUseCount.set(key, (fridgeUseCount.get(key) ?? 0) + 1);
+    }
   });
 
   const baseCandidates = strictEligible.filter(
@@ -948,7 +1070,11 @@ export function generateLocalWeeklyMenu(input: {
           (r) => !lockedIds.has(r.id) && !lockedTitles.has(normalizeText(r.title))
         );
 
-  const remaining = evaluateCatalog(candidateRecipes, bogoPool);
+  const remaining = evaluateCatalog(
+    candidateRecipes,
+    bogoPool,
+    input.preferences.fridgeItems ?? []
+  );
   const estimatedCostByRecipe = new Map<string, number>();
   for (const entry of remaining) {
     estimatedCostByRecipe.set(
@@ -976,6 +1102,7 @@ export function generateLocalWeeklyMenu(input: {
         preferences: input.preferences,
         estimatedMealCost: estimatedCostByRecipe.get(candidate.recipe.id) ?? 0,
         bogoUseCount,
+        fridgeUseCount,
         proteinCount,
         dayProteinBySlot,
         dayCuisineBySlot,
@@ -1001,6 +1128,10 @@ export function generateLocalWeeklyMenu(input: {
 
     for (const bogoId of picked.matchedBogoIds) {
       bogoUseCount.set(bogoId, (bogoUseCount.get(bogoId) ?? 0) + 1);
+    }
+    for (const fridgeName of picked.matchedFridgeItems) {
+      const key = normalizeText(fridgeName);
+      fridgeUseCount.set(key, (fridgeUseCount.get(key) ?? 0) + 1);
     }
     const p = picked.recipe.primaryProtein;
     proteinCount.set(p, (proteinCount.get(p) ?? 0) + 1);
@@ -1054,6 +1185,7 @@ export function getSwapCandidatesForDay(input: {
   const disallowedIds = new Set<string>();
   const disallowedTitles = new Set<string>();
   const bogoUseCount = new Map<string, number>();
+  const fridgeUseCount = new Map<string, number>();
   const proteinCount = new Map<string, number>();
   const dayProteinBySlot = new Map<number, string>();
   const dayCuisineBySlot = new Map<number, string>();
@@ -1069,6 +1201,10 @@ export function getSwapCandidatesForDay(input: {
     if (cuisine) dayCuisineBySlot.set(slotIdx, cuisine);
     for (const bogoId of getMatchedBogoIdsForDay(active, bogoPool)) {
       bogoUseCount.set(bogoId, (bogoUseCount.get(bogoId) ?? 0) + 1);
+    }
+    for (const fridgeName of active.fridgeItemsUsed ?? []) {
+      const key = normalizeText(fridgeName);
+      fridgeUseCount.set(key, (fridgeUseCount.get(key) ?? 0) + 1);
     }
   }
 
@@ -1095,7 +1231,11 @@ export function getSwapCandidatesForDay(input: {
         ]
       : strictRecipes;
 
-  const evaluated = evaluateCatalog(poolRecipes, bogoPool);
+  const evaluated = evaluateCatalog(
+    poolRecipes,
+    bogoPool,
+    input.preferences.fridgeItems ?? []
+  );
   const bogoById = new Map(bogoPool.map((item) => [item.id, item]));
 
   return evaluated
@@ -1114,6 +1254,7 @@ export function getSwapCandidatesForDay(input: {
         preferences: input.preferences,
         estimatedMealCost: builtRecipe.costBreakdown.estimatedCost,
         bogoUseCount,
+        fridgeUseCount,
         proteinCount,
         dayProteinBySlot,
         dayCuisineBySlot,
@@ -1133,6 +1274,8 @@ export function getSwapCandidatesForDay(input: {
         primaryProtein: entry.recipe.primaryProtein,
         matchScore,
         reusedBogoNames,
+        fridgeItemsUsed: entry.matchedFridgeItems,
+        cookingMethods: entry.recipe.cookingMethods,
         matchesPreferences: doesRecipeMatchPreferences(entry.recipe, input.preferences),
         ...(isCustom ? { isCustom: true } : {})
       };

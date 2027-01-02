@@ -103,6 +103,7 @@ export function BogoLoader({
           <form className="zip-form" onSubmit={handleZipSubmit}>
             <input
               type="text"
+              name="zipCode"
               inputMode="numeric"
               pattern="\d{5}"
               maxLength={5}

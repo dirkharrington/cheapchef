@@ -16,6 +16,7 @@ import {
   rebuildWeeklyMenuDerivedState,
   resolveBogoItemForIngredient
 } from "./menuEditorService.js";
+import { estimateRecipeNutrition } from "./nutritionService.js";
 import {
   estimateFallbackRegularUnitPrice,
   roundCurrency,
@@ -50,6 +51,22 @@ function buildDayRecipeGeminiSchema(dayEnum: DayOfWeek[]) {
       cookMinutes: { type: Type.INTEGER },
       totalMinutes: { type: Type.INTEGER },
       servings: { type: Type.INTEGER },
+      cookingMethods: {
+        type: Type.ARRAY,
+        items: {
+          type: Type.STRING,
+          enum: ["one-pot", "sheet-pan", "skillet", "baked", "slow-cooker", "air-fryer", "no-cook"]
+        }
+      },
+      nutrition: {
+        type: Type.OBJECT,
+        properties: {
+          calories: { type: Type.NUMBER },
+          proteinG: { type: Type.NUMBER },
+          carbsG: { type: Type.NUMBER },
+          fatG: { type: Type.NUMBER }
+        }
+      },
       bogoItemsUsed: {
         type: Type.ARRAY,
         items: { type: Type.STRING }
@@ -68,7 +85,7 @@ function buildDayRecipeGeminiSchema(dayEnum: DayOfWeek[]) {
             bogoSavings: { type: Type.NUMBER },
             priceSource: {
               type: Type.STRING,
-              enum: ["circular", "estimated", "pantry"]
+              enum: ["circular", "estimated", "pantry", "fridge"]
             },
             aisle: {
               type: Type.STRING,
@@ -180,16 +197,52 @@ function buildPartialMenuResponseSchema(openDays: DayOfWeek[]) {
   };
 }
 
+function findFridgeMatch(name: string, fridgeItems: string[]): string | undefined {
+  const lower = name.toLowerCase();
+  for (const item of fridgeItems) {
+    const cleaned = item.trim();
+    if (cleaned.length >= 3 && lower.includes(cleaned.toLowerCase())) {
+      return cleaned;
+    }
+  }
+  return undefined;
+}
+
 function reconcileGeminiDay(
   day: z.infer<typeof DayRecipeSchema>,
   bogoItems: BogoItem[],
+  preferences: MealPlanPreferences,
   forcedDay?: DayOfWeek
 ): DayRecipe {
+  const fridgeItems = preferences.fridgeItems ?? [];
+  const fridgeUsed = new Set<string>();
+
   const reconciledIngredients = day.ingredients.map((ing) => {
+    const aisle = ing.aisle ?? inferIngredientAisle(ing.name);
+    const fridgeMatch = findFridgeMatch(ing.name, fridgeItems);
+    if (fridgeMatch) {
+      fridgeUsed.add(fridgeMatch);
+      return {
+        ...ing,
+        aisle,
+        isBogo: false,
+        isFridgeItem: true,
+        bogoItemId: undefined,
+        bogoItemName: undefined,
+        regularCost: 0,
+        finalCost: 0,
+        bogoSavings: 0,
+        baseAmount: ing.amount,
+        baseRegularCost: 0,
+        baseFinalCost: 0,
+        baseBogoSavings: 0,
+        priceSource: "fridge" as const
+      };
+    }
+
     const matchedBogo = ing.isBogo
       ? resolveBogoItemForIngredient(ing, bogoItems)
       : undefined;
-    const aisle = ing.aisle ?? inferIngredientAisle(ing.name);
 
     if (ing.isPantryStaple) {
       return {
@@ -200,6 +253,10 @@ function reconcileGeminiDay(
         regularCost: 0,
         finalCost: 0,
         bogoSavings: 0,
+        baseAmount: ing.amount,
+        baseRegularCost: 0,
+        baseFinalCost: 0,
+        baseBogoSavings: 0,
         priceSource: "pantry" as const
       };
     }
@@ -217,7 +274,11 @@ function reconcileGeminiDay(
       bogoItemName: matchedBogo?.name ?? ing.bogoItemName,
       regularCost,
       finalCost,
-      bogoSavings
+      bogoSavings,
+      baseAmount: ing.amount,
+      baseRegularCost: regularCost,
+      baseFinalCost: finalCost,
+      baseBogoSavings: bogoSavings
     };
   });
 
@@ -236,12 +297,21 @@ function reconcileGeminiDay(
     });
   });
 
+  const nutrition =
+    day.nutrition && day.nutrition.calories > 0
+      ? day.nutrition
+      : estimateRecipeNutrition(reconciledIngredients, day.servings);
+
   return {
     ...day,
     day: forcedDay ?? day.day,
+    baseServings: day.servings,
+    batchMultiplier: 1,
     locked: false,
     skipped: false,
     skipReason: undefined,
+    fridgeItemsUsed: Array.from(fridgeUsed),
+    nutrition,
     ingredients: reconciledIngredients,
     bogoItemsUsed:
       verifiedUsed.length > 0
@@ -255,6 +325,8 @@ function reconcileGeminiDay(
 
 function formatConstraints(preferences: MealPlanPreferences): string {
   const excluded = preferences.excludedIngredients ?? [];
+  const fridgeItems = preferences.fridgeItems ?? [];
+  const cookingMethods = preferences.cookingMethods ?? [];
   const customTitles = (preferences.customRecipes ?? []).map((r) => r.title);
   const bogoRuleText =
     preferences.bogoRule === "half-price-singles"
@@ -266,6 +338,12 @@ function formatConstraints(preferences: MealPlanPreferences): string {
     preferences.dietaryTags.length > 0
       ? `Strict dietary requirements: ${preferences.dietaryTags.join(", ")}`
       : "Dietary requirements: None",
+    cookingMethods.length > 0
+      ? `Preferred cooking methods: ${cookingMethods.join(", ")}`
+      : "",
+    fridgeItems.length > 0
+      ? `Use up these perishable items already in the user's fridge first (mark them priceSource='fridge', cost $0): ${fridgeItems.join(", ")}`
+      : "",
     excluded.length > 0
       ? `Ingredients to strictly avoid / exclude: ${excluded.join(", ")}`
       : "Ingredients to avoid: None",
@@ -414,7 +492,7 @@ export async function generateGeminiWeeklyMenu(input: {
       const assignedDay = openDays.includes(rawDay.day) && !openByDay.has(rawDay.day)
         ? rawDay.day
         : openDays[idx];
-      openByDay.set(assignedDay, reconcileGeminiDay(rawDay, input.bogoItems, assignedDay));
+      openByDay.set(assignedDay, reconcileGeminiDay(rawDay, input.bogoItems, input.preferences, assignedDay));
     });
 
     const mergedDays = DAYS_OF_WEEK.map(
@@ -476,7 +554,7 @@ export async function generateGeminiWeeklyMenu(input: {
 
   const parsed = WeeklyMenuOutputSchema.parse(JSON.parse(response.text));
   const reconciledDays = parsed.days.map((day) =>
-    reconcileGeminiDay(day, input.bogoItems)
+    reconcileGeminiDay(day, input.bogoItems, input.preferences)
   );
 
   const draftMenu: WeeklyMenu = {
@@ -551,7 +629,7 @@ export async function generateGeminiReplacementDay(input: {
     formatConstraints(input.preferences),
     "- STRICT PRODUCT-FORM FIDELITY: Use every BOGO item in its exact product form and set bogoItemName to the exact BOGO name.",
     "- Include an accurate grocery 'aisle' for every ingredient.",
-    "- Estimate ingredient costs accurately in USD (regularCost, bogoSavings = 50% when isBogo is true, finalCost = regularCost - bogoSavings or 0 for pantry staples, priceSource = 'circular' | 'estimated' | 'pantry')."
+    "- Estimate ingredient costs accurately in USD (regularCost, bogoSavings = 50% when isBogo is true, finalCost = regularCost - bogoSavings or 0 for pantry staples, priceSource = 'circular' | 'estimated' | 'pantry' | 'fridge')."
   ].join("\n");
 
   const response = await ai.models.generateContent({
@@ -569,5 +647,5 @@ export async function generateGeminiReplacementDay(input: {
   }
 
   const parsed = DayRecipeSchema.parse(JSON.parse(response.text));
-  return reconcileGeminiDay(parsed, input.bogoItems, input.day);
+  return reconcileGeminiDay(parsed, input.bogoItems, input.preferences, input.day);
 }

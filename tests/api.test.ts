@@ -212,4 +212,29 @@ describe("CheapChef API", () => {
     expect(res.body.menu.days).toHaveLength(7);
     expect(res.body.menu.bogoRule).toBe("half-price-singles");
   });
+
+  it("POST /api/menu/generate accepts fridgeItems and cookingMethods", async () => {
+    const sampleRes = await request(app).get("/api/bogos/sample");
+    const res = await request(app)
+      .post("/api/menu/generate")
+      .send({
+        bogoItems: sampleRes.body.items,
+        preferences: {
+          servings: 4,
+          dietaryTags: [],
+          pantryStaples: ["olive oil"],
+          fridgeItems: ["spinach"],
+          cookingMethods: ["one-pot", "skillet"]
+        },
+        mode: "local"
+      });
+    expect(res.status).toBe(200);
+    expect(res.body.menu.days).toHaveLength(7);
+    for (const day of res.body.menu.days) {
+      expect(day.nutrition?.calories).toBeGreaterThan(0);
+      expect(
+        day.cookingMethods?.includes("one-pot") || day.cookingMethods?.includes("skillet")
+      ).toBe(true);
+    }
+  });
 });

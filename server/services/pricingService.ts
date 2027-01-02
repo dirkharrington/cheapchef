@@ -166,12 +166,22 @@ export function calculateIngredientPricing(params: {
   scaleFactor: number;
   matchedBogo?: BogoItem;
   isPantryStaple: boolean;
+  isFridgeItem?: boolean;
 }): {
   regularCost: number;
   finalCost: number;
   bogoSavings: number;
   priceSource: PriceSource;
 } {
+  if (params.isFridgeItem) {
+    return {
+      regularCost: 0,
+      finalCost: 0,
+      bogoSavings: 0,
+      priceSource: "fridge"
+    };
+  }
+
   if (params.isPantryStaple) {
     return {
       regularCost: 0,
@@ -240,6 +250,14 @@ export function summarizeDayCost(
 
 export function summarizeWeeklyCost(days: DayRecipe[]): WeeklyCostSummary {
   const activeDays = days.filter((d) => !d.skipped);
+  const activeDayNames = new Set(activeDays.map((d) => d.day));
+  const linkedLeftoverDays = days.filter(
+    (d) =>
+      d.skipped &&
+      d.skipReason === "leftovers" &&
+      d.leftoversFromDay &&
+      activeDayNames.has(d.leftoversFromDay)
+  );
   const totalEstimatedCost = roundCurrency(
     activeDays.reduce((sum, d) => sum + d.costBreakdown.estimatedCost, 0)
   );
@@ -249,14 +267,17 @@ export function summarizeWeeklyCost(days: DayRecipe[]): WeeklyCostSummary {
   const totalBogoSavings = roundCurrency(
     activeDays.reduce((sum, d) => sum + d.costBreakdown.bogoSavings, 0)
   );
-  const dayCount = activeDays.length;
-  const totalServings = activeDays.reduce((sum, d) => sum + d.servings, 0);
+  const mealCount = activeDays.length + linkedLeftoverDays.length;
+  const totalServings = activeDays.reduce(
+    (sum, d) => sum + d.servings * (d.batchMultiplier ?? 1),
+    0
+  );
 
   return {
     totalEstimatedCost,
     totalRegularCost,
     totalBogoSavings,
-    averageCostPerMeal: dayCount > 0 ? roundCurrency(totalEstimatedCost / dayCount) : 0,
+    averageCostPerMeal: mealCount > 0 ? roundCurrency(totalEstimatedCost / mealCount) : 0,
     averageCostPerServing: totalServings > 0 ? roundCurrency(totalEstimatedCost / totalServings) : 0
   };
 }

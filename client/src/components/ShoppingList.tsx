@@ -715,9 +715,15 @@ export function ShoppingList({
                         onChange={() => onToggleKey(key)}
                       />
                       <div className="check-content">
-                        <div className="check-title">{item.name}</div>
+                        <div className="check-title-row">
+                          <span className="check-title">{item.name}</span>
+                          {item.dealNote?.toLowerCase().includes("fridge") && (
+                            <span className="bogo-tag fridge-tag">Fridge</span>
+                          )}
+                        </div>
                         <div className="check-detail">
                           {item.quantity} · {item.usedInDays.map((d) => d.slice(0, 3)).join(", ")}
+                          {item.dealNote ? ` · ${item.dealNote}` : ""}
                         </div>
                       </div>
                     </label>
@@ -837,18 +843,19 @@ export function ShoppingList({
 
           <section className="shopping-section">
             <h3>
-              <span>Pantry Check</span>
+              <span>Pantry &amp; Fridge Check</span>
               <span className="section-cost-pills">
                 <span className="badge">$0.00</span>
                 <span className="badge">{menu.shoppingList.pantry.length}</span>
               </span>
             </h3>
             <p className="shopping-sub">
-              Staples you likely already have — check before heading to Publix.
+              Staples &amp; fridge items already at home — check before heading to Publix.
             </p>
             {menu.shoppingList.pantry.map((item) => {
               const key = makeShoppingItemKey(item.kind, item.name);
               const checked = Boolean(checkedKeys[key]);
+              const isFridge = Boolean(item.dealNote?.toLowerCase().includes("fridge"));
               return (
                 <label key={key} className={`check-row ${checked ? "checked" : ""}`}>
                   <input
@@ -857,9 +864,13 @@ export function ShoppingList({
                     onChange={() => onToggleKey(key)}
                   />
                   <div className="check-content">
-                    <div className="check-title">{item.name}</div>
+                    <div className="check-title-row">
+                      <span className="check-title">{item.name}</span>
+                      {isFridge && <span className="bogo-tag fridge-tag">Fridge</span>}
+                    </div>
                     <div className="check-detail">
                       {item.quantity} · {item.usedInDays.map((d) => d.slice(0, 3)).join(", ")}
+                      {item.dealNote ? ` · ${item.dealNote}` : ""}
                     </div>
                   </div>
                 </label>

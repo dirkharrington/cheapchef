@@ -5,17 +5,29 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Flame,
   GripVertical,
   Heart,
   Loader2,
   Lock,
+  Minus,
+  Plus,
   RefreshCw,
+  Refrigerator,
+  Repeat,
   RotateCcw,
   Tag,
   Unlock,
   UtensilsCrossed
 } from "lucide-react";
-import { DAYS_OF_WEEK, type DayOfWeek, type DayRecipe, type SkipReason } from "../../../shared/types";
+import {
+  COOKING_METHODS,
+  DAYS_OF_WEEK,
+  type CookingMethod,
+  type DayOfWeek,
+  type DayRecipe,
+  type SkipReason
+} from "../../../shared/types";
 
 interface WeeklyMenuGridProps {
   days: DayRecipe[];
@@ -26,6 +38,8 @@ interface WeeklyMenuGridProps {
   onToggleFavorite?: (recipeId: string, title: string) => void;
   onToggleSkip: (day: DayOfWeek, reason?: SkipReason) => void;
   onChangeSkipReason: (day: DayOfWeek, reason: SkipReason) => void;
+  onChangeDayServings?: (day: DayOfWeek, nextServings: number) => void;
+  onLinkLeftovers?: (leftoverDay: DayOfWeek, sourceDay: DayOfWeek | undefined) => void;
   onQuickSwap: (day: DayOfWeek) => void;
   onOpenSwapPicker: (day: DayOfWeek) => void;
   onMoveDay: (day: DayOfWeek, offset: -1 | 1) => void;
@@ -37,6 +51,10 @@ const SKIP_REASONS: Array<{ id: SkipReason; label: string; title: string }> = [
   { id: "eating-out", label: "Eating Out", title: "Eating Out" },
   { id: "skipped", label: "Night Off", title: "Night Off" }
 ];
+
+const METHOD_LABEL_MAP = new Map<CookingMethod, string>(
+  COOKING_METHODS.map((m) => [m.id, m.label])
+);
 
 function formatMoney(value: number): string {
   return `$${value.toFixed(2)}`;
@@ -55,6 +73,8 @@ export function WeeklyMenuGrid({
   onToggleFavorite,
   onToggleSkip,
   onChangeSkipReason,
+  onChangeDayServings,
+  onLinkLeftovers,
   onQuickSwap,
   onOpenSwapPicker,
   onMoveDay,
@@ -81,6 +101,14 @@ export function WeeklyMenuGrid({
         const prevDayName = !isFirst ? DAYS_OF_WEEK[idx - 1] : undefined;
         const nextDayName = !isLast ? DAYS_OF_WEEK[idx + 1] : undefined;
         const skipMeta = getSkipMeta(recipe.skipReason);
+        const batchMult = recipe.batchMultiplier ?? 1;
+        const earlierActiveDays = days.slice(0, idx).filter((d) => !d.skipped);
+        const linkedSource =
+          isSkipped && recipe.skipReason === "leftovers" && recipe.leftoversFromDay
+            ? days.find((d) => d.day === recipe.leftoversFromDay && !d.skipped)
+            : undefined;
+        const primaryMethod = recipe.cookingMethods?.[0];
+        const methodLabel = primaryMethod ? METHOD_LABEL_MAP.get(primaryMethod) : undefined;
 
         return (
           <article
@@ -89,6 +117,7 @@ export function WeeklyMenuGrid({
               "day-card",
               isLocked ? "locked" : "",
               isSkipped ? "skipped" : "",
+              linkedSource ? "leftover-linked" : "",
               draggedDay === recipe.day ? "dragging" : "",
               dragOverDay === recipe.day && draggedDay !== recipe.day ? "drop-target" : ""
             ]
@@ -124,10 +153,16 @@ export function WeeklyMenuGrid({
                       Locked
                     </span>
                   )}
+                  {!isSkipped && batchMult >= 2 && (
+                    <span className="status-pill batch-pill" title={`Scaled ${batchMult}× to feed linked leftover night(s)`}>
+                      <Repeat size={11} />
+                      {batchMult}× Batch
+                    </span>
+                  )}
                   {isSkipped && (
                     <span className="status-pill skipped">
                       <CalendarOff size={11} />
-                      {skipMeta.label}
+                      {linkedSource ? `Leftovers (${linkedSource.day.slice(0, 3)})` : skipMeta.label}
                     </span>
                   )}
                 </div>
@@ -209,9 +244,13 @@ export function WeeklyMenuGrid({
 
               {isSkipped ? (
                 <div className="skip-card-body">
-                  <h3 className="day-title">{skipMeta.title}</h3>
+                  <h3 className="day-title">
+                    {linkedSource ? `Leftovers: ${linkedSource.title}` : skipMeta.title}
+                  </h3>
                   <p className="day-summary">
-                    Excluded from shopping list &amp; weekly budget ($0.00).
+                    {linkedSource
+                      ? `Covered in ${linkedSource.day}'s ${linkedSource.batchMultiplier ?? 2}× batch ($0.00 extra tonight).`
+                      : "Excluded from shopping list & weekly budget ($0.00)."}
                   </p>
                   <div className="skip-reason-row no-print" role="group" aria-label={`Reason for skipping ${recipe.day}`}>
                     {SKIP_REASONS.map((opt) => (
@@ -226,6 +265,31 @@ export function WeeklyMenuGrid({
                       </button>
                     ))}
                   </div>
+                  {skipMeta.id === "leftovers" && onLinkLeftovers && (
+                    <div className="leftover-link-row no-print">
+                      <label htmlFor={`leftover-src-${recipe.day}`} className="control-label">
+                        Leftovers from:
+                      </label>
+                      <select
+                        id={`leftover-src-${recipe.day}`}
+                        className="select select-compact"
+                        value={linkedSource?.day ?? ""}
+                        onChange={(e) =>
+                          onLinkLeftovers(
+                            recipe.day,
+                            e.target.value ? (e.target.value as DayOfWeek) : undefined
+                          )
+                        }
+                      >
+                        <option value="">Unlinked (general leftovers)</option>
+                        {earlierActiveDays.map((src) => (
+                          <option key={src.day} value={src.day}>
+                            {src.day.slice(0, 3)}: {src.title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                   <div className="skip-previous">
                     Paused meal: <span>{recipe.title}</span>
                   </div>
@@ -237,16 +301,60 @@ export function WeeklyMenuGrid({
                       <Clock size={12} />
                       {recipe.totalMinutes} min
                     </span>
+                    {methodLabel && (
+                      <span className="method-pill">{methodLabel}</span>
+                    )}
+                    {recipe.nutrition && (
+                      <span className="macro-pill" title={`Est. per serving: ${recipe.nutrition.calories} kcal, ${recipe.nutrition.proteinG}g protein, ${recipe.nutrition.carbsG}g carbs, ${recipe.nutrition.fatG}g fat`}>
+                        <Flame size={11} />
+                        {recipe.nutrition.calories} kcal · {recipe.nutrition.proteinG}g P
+                      </span>
+                    )}
                     {recipe.isCustom && (
                       <span className="bogo-tag deal">My Recipe</span>
                     )}
+                  </div>
+                  <div className="day-submeta-row">
                     <span className="day-prep-inline">
-                      Prep {recipe.prepMinutes}m · Cook {recipe.cookMinutes}m · {recipe.servings} servings
+                      Prep {recipe.prepMinutes}m · Cook {recipe.cookMinutes}m
                     </span>
+                    {onChangeDayServings ? (
+                      <div className="servings-stepper no-print" role="group" aria-label={`${recipe.day} servings`}>
+                        <button
+                          type="button"
+                          className="stepper-btn"
+                          disabled={recipe.servings <= 1}
+                          aria-label={`Decrease ${recipe.day} servings`}
+                          onClick={() => onChangeDayServings(recipe.day, recipe.servings - 1)}
+                        >
+                          <Minus size={11} />
+                        </button>
+                        <span className="stepper-val">
+                          {recipe.servings} srv{batchMult >= 2 ? ` ×${batchMult}` : ""}
+                        </span>
+                        <button
+                          type="button"
+                          className="stepper-btn"
+                          disabled={recipe.servings >= 12}
+                          aria-label={`Increase ${recipe.day} servings`}
+                          onClick={() => onChangeDayServings(recipe.day, recipe.servings + 1)}
+                        >
+                          <Plus size={11} />
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="day-prep-inline">{recipe.servings} servings</span>
+                    )}
                   </div>
                   <h3 className="day-title">{recipe.title}</h3>
                   <p className="day-summary">{recipe.summary}</p>
                   <div className="bogo-chips">
+                    {recipe.fridgeItemsUsed?.map((fridgeName) => (
+                      <span key={`fridge-${fridgeName}`} className="bogo-chip fridge-chip">
+                        <Refrigerator size={11} />
+                        Fridge: {fridgeName}
+                      </span>
+                    ))}
                     {recipe.bogoItemsUsed.map((bogoName) => (
                       <span key={bogoName} className="bogo-chip">
                         BOGO: {bogoName}

@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Clock, Heart, Loader2, Plus, Search, Sparkles, Tag, X } from "lucide-react";
-import type { DayOfWeek, DayRecipe, SwapCandidate } from "../../../shared/types";
+import { Clock, Flame, Heart, Loader2, Plus, Refrigerator, Search, Sparkles, Tag, X } from "lucide-react";
+import {
+  COOKING_METHODS,
+  type CookingMethod,
+  type DayOfWeek,
+  type DayRecipe,
+  type SwapCandidate
+} from "../../../shared/types";
 
 interface SwapRecipeModalProps {
   targetDay: DayOfWeek | null;
@@ -17,6 +23,10 @@ interface SwapRecipeModalProps {
   onOpenMyRecipes?: () => void;
   onClose: () => void;
 }
+
+const METHOD_LABEL_MAP = new Map<CookingMethod, string>(
+  COOKING_METHODS.map((m) => [m.id, m.label])
+);
 
 function formatMoney(value: number): string {
   return `$${value.toFixed(2)}`;
@@ -41,6 +51,7 @@ export function SwapRecipeModal({
   const [query, setQuery] = useState("");
   const [quickOnly, setQuickOnly] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [methodFilter, setMethodFilter] = useState<CookingMethod | null>(null);
 
   // Sync native <dialog> open state via showModal() / close()
   useEffect(() => {
@@ -51,6 +62,7 @@ export function SwapRecipeModal({
       setQuery("");
       setQuickOnly(false);
       setFavoritesOnly(false);
+      setMethodFilter(null);
       if (!dialog.open) {
         dialog.showModal();
       }
@@ -102,12 +114,23 @@ export function SwapRecipeModal({
       if (favoritesOnly && !(cand.recipe.recipeId && favoriteSet.has(cand.recipe.recipeId))) {
         return false;
       }
+      if (
+        methodFilter &&
+        !(cand.cookingMethods ?? cand.recipe.cookingMethods ?? []).includes(methodFilter)
+      ) {
+        return false;
+      }
       if (!q) return true;
+      const methodLabels = (cand.cookingMethods ?? cand.recipe.cookingMethods ?? [])
+        .map((m) => METHOD_LABEL_MAP.get(m) ?? m)
+        .join(" ");
       const haystack = [
         cand.recipe.title,
         cand.recipe.summary,
         cand.cuisine,
         cand.primaryProtein,
+        methodLabels,
+        ...(cand.fridgeItemsUsed ?? []),
         ...cand.recipe.bogoItemsUsed,
         ...cand.recipe.ingredients.map((i) => i.name)
       ]
@@ -115,7 +138,7 @@ export function SwapRecipeModal({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [candidates, query, quickOnly, favoritesOnly, favoriteSet]);
+  }, [candidates, query, quickOnly, favoritesOnly, methodFilter, favoriteSet]);
 
   const showAiButton = geminiAvailable && mode !== "local";
 
@@ -162,7 +185,7 @@ export function SwapRecipeModal({
             <input
               type="search"
               className="input"
-              placeholder="Search recipes, cuisine, or BOGO..."
+              placeholder="Search recipes, method, or BOGO..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Search alternative recipes"
@@ -173,14 +196,15 @@ export function SwapRecipeModal({
           <div className="swap-filter-chips">
             <button
               type="button"
-              className={`chip-btn ${!quickOnly && !favoritesOnly ? "active" : ""}`}
-              aria-pressed={!quickOnly && !favoritesOnly}
+              className={`chip-btn ${!quickOnly && !favoritesOnly && !methodFilter ? "active" : ""}`}
+              aria-pressed={!quickOnly && !favoritesOnly && !methodFilter}
               onClick={() => {
                 setQuickOnly(false);
                 setFavoritesOnly(false);
+                setMethodFilter(null);
               }}
             >
-              All Times
+              All
             </button>
             <button
               type="button"
@@ -190,6 +214,19 @@ export function SwapRecipeModal({
             >
               ≤ 30m
             </button>
+            {COOKING_METHODS.filter((m) => ["one-pot", "sheet-pan", "slow-cooker", "air-fryer"].includes(m.id)).map((method) => (
+              <button
+                key={method.id}
+                type="button"
+                className={`chip-btn ${methodFilter === method.id ? "active" : ""}`}
+                aria-pressed={methodFilter === method.id}
+                onClick={() =>
+                  setMethodFilter((prev) => (prev === method.id ? null : method.id))
+                }
+              >
+                {method.label}
+              </button>
+            ))}
             {favoriteRecipeIds.length > 0 && (
               <button
                 type="button"
@@ -239,7 +276,7 @@ export function SwapRecipeModal({
 
         <div className="swap-results-meta">
           Showing {filteredCandidates.length}{" "}
-          {filteredCandidates.length === 1 ? "alternative" : "alternatives"} ranked by BOGO value &amp; weekly variety
+          {filteredCandidates.length === 1 ? "alternative" : "alternatives"} ranked by BOGO value, fridge items &amp; variety
         </div>
 
         {filteredCandidates.length === 0 ? (
@@ -251,6 +288,7 @@ export function SwapRecipeModal({
               onClick={() => {
                 setQuery("");
                 setQuickOnly(false);
+                setMethodFilter(null);
                 if (!showAllCatalog) onToggleShowAllCatalog();
               }}
             >
@@ -262,6 +300,9 @@ export function SwapRecipeModal({
             {filteredCandidates.map((cand) => {
               const cost = cand.recipe.costBreakdown;
               const reusedSet = new Set(cand.reusedBogoNames);
+              const methods = cand.cookingMethods ?? cand.recipe.cookingMethods ?? [];
+              const firstMethod = methods[0] ? METHOD_LABEL_MAP.get(methods[0]) : undefined;
+              const fridgeUsed = cand.fridgeItemsUsed ?? cand.recipe.fridgeItemsUsed ?? [];
               return (
                 <article
                   key={cand.recipe.recipeId ?? cand.recipe.title}
@@ -278,6 +319,15 @@ export function SwapRecipeModal({
                           <Clock size={12} />
                           {cand.recipe.totalMinutes}m
                         </span>
+                        {firstMethod && (
+                          <span className="method-pill">{firstMethod}</span>
+                        )}
+                        {cand.recipe.nutrition && (
+                          <span className="macro-pill">
+                            <Flame size={11} />
+                            {cand.recipe.nutrition.calories} kcal
+                          </span>
+                        )}
                         <span className="bogo-tag">{cand.cuisine}</span>
                         {!cand.matchesPreferences && (
                           <span className="bogo-tag swap-outside-tag">
@@ -289,8 +339,14 @@ export function SwapRecipeModal({
 
                     <p className="swap-candidate-summary">{cand.recipe.summary}</p>
 
-                    {cand.recipe.bogoItemsUsed.length > 0 && (
+                    {(cand.recipe.bogoItemsUsed.length > 0 || fridgeUsed.length > 0) && (
                       <div className="bogo-chips">
+                        {fridgeUsed.map((name) => (
+                          <span key={`fridge-${name}`} className="bogo-chip fridge-chip">
+                            <Refrigerator size={11} />
+                            Fridge: {name}
+                          </span>
+                        ))}
                         {cand.recipe.bogoItemsUsed.map((name) => {
                           const isReuse = reusedSet.has(name);
                           return (

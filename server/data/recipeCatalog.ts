@@ -1,4 +1,4 @@
-import type { ShoppingAisle } from "../../shared/types.js";
+import type { CookingMethod, NutritionEstimate, ShoppingAisle } from "../../shared/types.js";
 
 export interface CatalogIngredient {
   name: string;
@@ -20,6 +20,8 @@ export interface CatalogRecipe {
   prepMinutes: number;
   cookMinutes: number;
   dietaryTags: string[];
+  cookingMethods: CookingMethod[];
+  nutrition: NutritionEstimate;
   ingredients: CatalogIngredient[];
   steps: string[];
   chefTip: string;
@@ -36,6 +38,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 22,
     dietaryTags: ["gluten-free", "kid-friendly"],
+    cookingMethods: ["skillet","baked"],
+    nutrition: {"calories":575,"proteinG":64,"carbsG":22,"fatG":25},
     ingredients: [
       { name: "Boneless skinless chicken breasts", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
       { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "tomato sauce", "red pasta sauce"], weight: 4 },
@@ -61,6 +65,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 20,
     dietaryTags: ["dairy-free", "kid-friendly"],
+    cookingMethods: ["one-pot","skillet"],
+    nutrition: {"calories":860,"proteinG":39,"carbsG":107,"fatG":32},
     ingredients: [
       { name: "Italian pork sausage links", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["italian sausage", "pork sausage", "sausage"], weight: 5 },
       { name: "Penne or rigatoni pasta", quantityNum: 16, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["penne", "rigatoni", "pasta"], weight: 4 },
@@ -86,6 +92,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 14,
     dietaryTags: ["kid-friendly"],
+    cookingMethods: ["skillet"],
+    nutrition: {"calories":635,"proteinG":42,"carbsG":62,"fatG":26},
     ingredients: [
       { name: "Lean ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey"], weight: 5 },
       { name: "Black beans (drained & rinsed)", quantityNum: 1, unit: "15 oz can", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 3 },
@@ -112,6 +120,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 12,
     dietaryTags: ["kid-friendly"],
+    cookingMethods: ["skillet","one-pot"],
+    nutrition: {"calories":600,"proteinG":48,"carbsG":67,"fatG":15},
     ingredients: [
       { name: "Large white shrimp (peeled & deveined)", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["shrimp"], weight: 5 },
       { name: "Spaghetti or linguine", quantityNum: 12, unit: "oz", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["spaghetti", "linguine", "pasta"], weight: 4 },
@@ -137,6 +147,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 16,
     dietaryTags: ["gluten-free", "kid-friendly"],
+    cookingMethods: ["sheet-pan","baked"],
+    nutrition: {"calories":630,"proteinG":40,"carbsG":39,"fatG":35},
     ingredients: [
       { name: "Atlantic salmon fillets", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["salmon"], weight: 5 },
       { name: "Broccoli crowns or florets", quantityNum: 1, unit: "lb", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli"], weight: 3 },
@@ -162,6 +174,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 18,
     dietaryTags: ["kid-friendly"],
+    cookingMethods: ["one-pot","skillet"],
+    nutrition: {"calories":755,"proteinG":59,"carbsG":71,"fatG":26},
     ingredients: [
       { name: "Chicken breasts (cubed)", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
       { name: "Alfredo pasta sauce", quantityNum: 15, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["alfredo"], weight: 4 },
@@ -186,6 +200,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 12,
     cookMinutes: 28,
     dietaryTags: ["gluten-free", "dairy-free", "kid-friendly"],
+    cookingMethods: ["sheet-pan","baked"],
+    nutrition: {"calories":680,"proteinG":25,"carbsG":67,"fatG":37},
     ingredients: [
       { name: "Italian sausage links (sliced)", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["italian sausage", "sausage"], weight: 5 },
       { name: "Russet potatoes (diced)", quantityNum: 2, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 4 },
@@ -210,6 +226,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 5,
     cookMinutes: 18,
     dietaryTags: ["kid-friendly"],
+    cookingMethods: ["one-pot","skillet"],
+    nutrition: {"calories":665,"proteinG":31,"carbsG":52,"fatG":37},
     ingredients: [
       { name: "Potato gnocchi", quantityNum: 16, unit: "oz package", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["gnocchi"], weight: 5 },
       { name: "Italian sausage (casings removed)", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["italian sausage", "sausage"], weight: 5 },
@@ -235,6 +253,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 35,
     dietaryTags: ["gluten-free", "kid-friendly"],
+    cookingMethods: ["one-pot","baked"],
+    nutrition: {"calories":485,"proteinG":36,"carbsG":36,"fatG":23},
     ingredients: [
       { name: "Russet potatoes", quantityNum: 4, unit: "large", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 4 },
       { name: "Ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey"], weight: 5 },
@@ -260,6 +280,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 12,
     dietaryTags: ["kid-friendly"],
+    cookingMethods: ["skillet","no-cook"],
+    nutrition: {"calories":325,"proteinG":48,"carbsG":14,"fatG":9},
     ingredients: [
       { name: "Chicken breasts", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
       { name: "Chopped salad kits", quantityNum: 2, unit: "bags", aisle: "Produce", isPantryStaple: false, matchKeywords: ["chopped salad", "salad kit", "salad"], weight: 5 },
@@ -284,6 +306,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 15,
     dietaryTags: ["dairy-free", "kid-friendly"],
+    cookingMethods: ["skillet"],
+    nutrition: {"calories":410,"proteinG":49,"carbsG":40,"fatG":6},
     ingredients: [
       { name: "Chicken breasts (bite-size)", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
       { name: "Broccoli crowns or florets", quantityNum: 1, unit: "lb", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 3 },
@@ -308,6 +332,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 12,
     dietaryTags: ["gluten-free", "dairy-free"],
+    cookingMethods: ["skillet"],
+    nutrition: {"calories":415,"proteinG":33,"carbsG":51,"fatG":9},
     ingredients: [
       { name: "Large white shrimp", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["shrimp"], weight: 5 },
       { name: "Sweet bell peppers (sliced)", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
@@ -333,6 +359,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 16,
     dietaryTags: ["kid-friendly"],
+    cookingMethods: ["skillet","air-fryer"],
+    nutrition: {"calories":610,"proteinG":37,"carbsG":69,"fatG":22},
     ingredients: [
       { name: "Ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey"], weight: 5 },
       { name: "Brioche hamburger buns", quantityNum: 4, unit: "buns", aisle: "Bakery", isPantryStaple: false, matchKeywords: ["brioche", "buns", "bun"], weight: 4 },
@@ -357,6 +385,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 14,
     dietaryTags: ["vegetarian", "kid-friendly"],
+    cookingMethods: ["skillet"],
+    nutrition: {"calories":385,"proteinG":13,"carbsG":50,"fatG":16},
     ingredients: [
       { name: "Potato gnocchi", quantityNum: 16, unit: "oz package", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["gnocchi"], weight: 5 },
       { name: "Sliced baby bella mushrooms", quantityNum: 8, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["mushroom", "baby bella"], weight: 4 },
@@ -382,6 +412,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 12,
     dietaryTags: ["vegetarian", "kid-friendly"],
+    cookingMethods: ["skillet"],
+    nutrition: {"calories":540,"proteinG":26,"carbsG":64,"fatG":22},
     ingredients: [
       { name: "Flour tortillas", quantityNum: 8, unit: "tortillas", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["tortilla"], weight: 5 },
       { name: "Black beans", quantityNum: 1, unit: "15 oz can", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 4 },
@@ -407,6 +439,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 15,
     dietaryTags: ["gluten-free"],
+    cookingMethods: ["skillet"],
+    nutrition: {"calories":445,"proteinG":38,"carbsG":9,"fatG":28},
     ingredients: [
       { name: "Atlantic salmon fillets", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["salmon"], weight: 5 },
       { name: "Grape tomatoes", quantityNum: 1.5, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 3 },
@@ -432,6 +466,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 14,
     dietaryTags: ["kid-friendly"],
+    cookingMethods: ["baked","air-fryer"],
+    nutrition: {"calories":585,"proteinG":52,"carbsG":51,"fatG":19},
     ingredients: [
       { name: "Publix sourdough bread", quantityNum: 8, unit: "slices", aisle: "Bakery", isPantryStaple: false, matchKeywords: ["sourdough", "bread"], weight: 4 },
       { name: "Chicken breasts (thinly sliced)", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
@@ -456,6 +492,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 22,
     dietaryTags: ["gluten-free", "dairy-free", "kid-friendly"],
+    cookingMethods: ["one-pot"],
+    nutrition: {"calories":310,"proteinG":41,"carbsG":23,"fatG":5},
     ingredients: [
       { name: "Chicken broth", quantityNum: 64, unit: "oz (2 cartons)", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chicken broth", "broth", "stock"], weight: 5 },
       { name: "Chicken breasts (diced)", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
@@ -480,6 +518,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 12,
     cookMinutes: 22,
     dietaryTags: ["vegetarian", "kid-friendly"],
+    cookingMethods: ["baked"],
+    nutrition: {"calories":695,"proteinG":31,"carbsG":104,"fatG":18},
     ingredients: [
       { name: "Penne or rigatoni pasta", quantityNum: 16, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["pasta", "penne", "rigatoni"], weight: 4 },
       { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "tomato sauce", "red pasta sauce"], weight: 4 },
@@ -505,6 +545,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 12,
     dietaryTags: ["dairy-free", "kid-friendly"],
+    cookingMethods: ["skillet"],
+    nutrition: {"calories":565,"proteinG":38,"carbsG":89,"fatG":6},
     ingredients: [
       { name: "Large white shrimp", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["shrimp"], weight: 5 },
       { name: "Cooked jasmine rice", quantityNum: 4, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
@@ -530,6 +572,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 15,
     dietaryTags: ["vegetarian", "gluten-free", "kid-friendly"],
+    cookingMethods: ["one-pot","skillet"],
+    nutrition: {"calories":450,"proteinG":21,"carbsG":67,"fatG":12},
     ingredients: [
       { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
       { name: "Black beans", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 4 },
@@ -555,6 +599,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 12,
     cookMinutes: 25,
     dietaryTags: ["gluten-free", "dairy-free"],
+    cookingMethods: ["skillet","sheet-pan"],
+    nutrition: {"calories":600,"proteinG":58,"carbsG":52,"fatG":18},
     ingredients: [
       { name: "Chicken breasts", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
       { name: "Russet potatoes (1-inch cubes)", quantityNum: 1.5, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 4 },
@@ -579,6 +625,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 15,
     dietaryTags: ["vegetarian", "kid-friendly"],
+    cookingMethods: ["one-pot"],
+    nutrition: {"calories":635,"proteinG":21,"carbsG":94,"fatG":21},
     ingredients: [
       { name: "Fettuccine or penne pasta", quantityNum: 16, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["pasta", "penne", "spaghetti", "fettuccine"], weight: 4 },
       { name: "Alfredo pasta sauce", quantityNum: 15, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["alfredo"], weight: 5 },
@@ -603,6 +651,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 22,
     dietaryTags: ["gluten-free", "dairy-free"],
+    cookingMethods: ["skillet","one-pot"],
+    nutrition: {"calories":585,"proteinG":26,"carbsG":58,"fatG":30},
     ingredients: [
       { name: "Italian pork sausage", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["italian sausage", "sausage"], weight: 5 },
       { name: "Russet potatoes (small dice)", quantityNum: 1.5, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 4 },
@@ -627,6 +677,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 18,
     dietaryTags: ["dairy-free", "kid-friendly"],
+    cookingMethods: ["one-pot"],
+    nutrition: {"calories":685,"proteinG":41,"carbsG":98,"fatG":15},
     ingredients: [
       { name: "Ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey"], weight: 5 },
       { name: "Spaghetti or penne pasta", quantityNum: 16, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["pasta", "spaghetti", "penne"], weight: 4 },
@@ -651,6 +703,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 10,
     dietaryTags: ["kid-friendly"],
+    cookingMethods: ["skillet","air-fryer"],
+    nutrition: {"calories":495,"proteinG":36,"carbsG":33,"fatG":24},
     ingredients: [
       { name: "Atlantic salmon fillets", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["salmon"], weight: 5 },
       { name: "Chopped salad kits", quantityNum: 2, unit: "bags", aisle: "Produce", isPantryStaple: false, matchKeywords: ["chopped salad", "salad"], weight: 5 },
@@ -675,6 +729,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 15,
     dietaryTags: ["vegetarian", "gluten-free", "dairy-free"],
+    cookingMethods: ["one-pot","skillet"],
+    nutrition: {"calories":355,"proteinG":18,"carbsG":71,"fatG":2},
     ingredients: [
       { name: "Black beans or chickpeas", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "chickpeas", "beans"], weight: 4 },
       { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
@@ -700,6 +756,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 10,
     dietaryTags: [],
+    cookingMethods: ["skillet"],
+    nutrition: {"calories":485,"proteinG":39,"carbsG":51,"fatG":14},
     ingredients: [
       { name: "Large white shrimp", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["shrimp"], weight: 5 },
       { name: "Publix sourdough loaf", quantityNum: 8, unit: "thick slices", aisle: "Bakery", isPantryStaple: false, matchKeywords: ["sourdough", "bread"], weight: 4 },
@@ -724,6 +782,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 20,
     dietaryTags: ["vegetarian", "kid-friendly"],
+    cookingMethods: ["sheet-pan","baked"],
+    nutrition: {"calories":440,"proteinG":18,"carbsG":51,"fatG":19},
     ingredients: [
       { name: "Potato gnocchi", quantityNum: 16, unit: "oz package", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["gnocchi"], weight: 5 },
       { name: "Sweet bell peppers (chopped)", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 3 },
@@ -749,6 +809,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 20,
     dietaryTags: ["gluten-free", "kid-friendly"],
+    cookingMethods: ["one-pot","skillet"],
+    nutrition: {"calories":405,"proteinG":32,"carbsG":27,"fatG":19},
     ingredients: [
       { name: "Ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey"], weight: 5 },
       { name: "Sweet bell peppers (diced)", quantityNum: 3, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 4 },
@@ -774,6 +836,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 30,
     dietaryTags: ["gluten-free", "kid-friendly"],
+    cookingMethods: ["slow-cooker","baked"],
+    nutrition: {"calories":440,"proteinG":51,"carbsG":21,"fatG":16},
     ingredients: [
       { name: "Chicken breasts", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
       { name: "Russet potatoes", quantityNum: 4, unit: "large", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 4 },
@@ -798,6 +862,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 15,
     dietaryTags: ["vegetarian", "dairy-free", "kid-friendly"],
+    cookingMethods: ["skillet"],
+    nutrition: {"calories":220,"proteinG":8,"carbsG":46,"fatG":2},
     ingredients: [
       { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
       { name: "Sliced baby bella mushrooms", quantityNum: 12, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["mushroom"], weight: 5 },
@@ -822,6 +888,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 20,
     dietaryTags: ["vegetarian", "gluten-free", "dairy-free"],
+    cookingMethods: ["skillet","one-pot"],
+    nutrition: {"calories":410,"proteinG":19,"carbsG":84,"fatG":3},
     ingredients: [
       { name: "Russet potatoes (diced)", quantityNum: 1.5, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 4 },
       { name: "Black beans", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 4 },
@@ -846,6 +914,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 22,
     dietaryTags: ["vegetarian", "gluten-free", "kid-friendly"],
+    cookingMethods: ["one-pot"],
+    nutrition: {"calories":430,"proteinG":17,"carbsG":54,"fatG":18},
     ingredients: [
       { name: "Russet potatoes (peeled & cubed)", quantityNum: 1.5, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potatoes", "potatoes", "potato"], weight: 4 },
       { name: "Broccoli florets", quantityNum: 12, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 4 },
@@ -870,6 +940,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 5,
     cookMinutes: 12,
     dietaryTags: ["vegetarian", "gluten-free", "kid-friendly"],
+    cookingMethods: ["one-pot"],
+    nutrition: {"calories":260,"proteinG":13,"carbsG":16,"fatG":17},
     ingredients: [
       { name: "Instant mashed potatoes", quantityNum: 4, unit: "oz pouch", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["mashed potatoes", "idahoan", "instant mashed potatoes"], weight: 5 },
       { name: "Broccoli florets", quantityNum: 12, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 4 },
@@ -894,6 +966,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 14,
     dietaryTags: ["gluten-free", "kid-friendly"],
+    cookingMethods: ["skillet","baked"],
+    nutrition: {"calories":320,"proteinG":29,"carbsG":13,"fatG":17},
     ingredients: [
       { name: "Ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey"], weight: 5 },
       { name: "Instant mashed potatoes", quantityNum: 4, unit: "oz pouch", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["mashed potatoes", "idahoan", "instant mashed potatoes"], weight: 5 },
@@ -919,6 +993,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 14,
     dietaryTags: ["gluten-free", "kid-friendly"],
+    cookingMethods: ["skillet","one-pot"],
+    nutrition: {"calories":460,"proteinG":23,"carbsG":15,"fatG":35},
     ingredients: [
       { name: "Smoked sausage (sliced)", quantityNum: 14, unit: "oz package", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["smoked sausage", "kielbasa"], weight: 5 },
       { name: "Instant mashed potatoes", quantityNum: 4, unit: "oz pouch", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["mashed potatoes", "idahoan", "instant mashed potatoes"], weight: 5 },
@@ -943,6 +1019,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 22,
     dietaryTags: ["kid-friendly"],
+    cookingMethods: ["baked"],
+    nutrition: {"calories":910,"proteinG":43,"carbsG":108,"fatG":35},
     ingredients: [
       { name: "Frozen meatballs", quantityNum: 16, unit: "oz bag", aisle: "Frozen", isPantryStaple: false, matchKeywords: ["meatball", "meatballs"], weight: 5 },
       { name: "Penne or rigatoni pasta", quantityNum: 16, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["penne", "rigatoni", "pasta"], weight: 4 },
@@ -967,6 +1045,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 5,
     cookMinutes: 20,
     dietaryTags: ["gluten-free", "kid-friendly"],
+    cookingMethods: ["skillet","air-fryer"],
+    nutrition: {"calories":660,"proteinG":27,"carbsG":52,"fatG":40},
     ingredients: [
       { name: "Frozen diced or shredded potatoes", quantityNum: 24, unit: "oz bag", aisle: "Frozen", isPantryStaple: false, matchKeywords: ["ore ida", "frozen potatoes", "tater tots", "french fries"], weight: 5 },
       { name: "Smoked sausage (sliced)", quantityNum: 14, unit: "oz package", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["smoked sausage", "kielbasa"], weight: 5 },
@@ -991,6 +1071,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 15,
     dietaryTags: ["dairy-free", "gluten-free", "kid-friendly"],
+    cookingMethods: ["skillet"],
+    nutrition: {"calories":500,"proteinG":58,"carbsG":43,"fatG":10},
     ingredients: [
       { name: "Boneless skinless chicken breasts (cubed)", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
       { name: "Broccoli florets", quantityNum: 4, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 4 },
@@ -1016,6 +1098,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 18,
     dietaryTags: ["dairy-free", "gluten-free", "kid-friendly"],
+    cookingMethods: ["sheet-pan","baked"],
+    nutrition: {"calories":570,"proteinG":21,"carbsG":51,"fatG":33},
     ingredients: [
       { name: "Smoked sausage or kielbasa (sliced)", quantityNum: 14, unit: "oz package", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["smoked sausage", "kielbasa"], weight: 5 },
       { name: "Russet potatoes (cubed small)", quantityNum: 1.5, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["russet potato", "russet potatoes", "potatoes"], weight: 4 },
@@ -1040,6 +1124,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 17,
     dietaryTags: ["vegetarian", "dairy-free"],
+    cookingMethods: ["one-pot"],
+    nutrition: {"calories":415,"proteinG":21,"carbsG":65,"fatG":10},
     ingredients: [
       { name: "Chickpeas (drained & rinsed)", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chickpeas", "garbanzo", "beans"], weight: 4 },
       { name: "Vegetable or chicken broth", quantityNum: 32, unit: "oz carton", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["vegetable broth", "chicken broth", "broth", "stock"], weight: 4 },
@@ -1066,6 +1152,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 17,
     dietaryTags: ["dairy-free", "gluten-free", "kid-friendly"],
+    cookingMethods: ["slow-cooker"],
+    nutrition: {"calories":560,"proteinG":63,"carbsG":58,"fatG":8},
     ingredients: [
       { name: "Boneless skinless chicken breasts", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
       { name: "Chunky salsa", quantityNum: 16, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa", "picante"], weight: 4 },
@@ -1091,6 +1179,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 14,
     dietaryTags: ["dairy-free", "gluten-free"],
+    cookingMethods: ["sheet-pan","baked"],
+    nutrition: {"calories":455,"proteinG":38,"carbsG":10,"fatG":29},
     ingredients: [
       { name: "Atlantic salmon fillets", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["salmon"], weight: 5 },
       { name: "Broccoli florets", quantityNum: 4, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli", "steamfresh"], weight: 4 },
@@ -1115,6 +1205,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 12,
     dietaryTags: ["dairy-free", "gluten-free", "kid-friendly"],
+    cookingMethods: ["skillet"],
+    nutrition: {"calories":525,"proteinG":35,"carbsG":67,"fatG":13},
     ingredients: [
       { name: "Large white shrimp (peeled & deveined)", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["shrimp"], weight: 5 },
       { name: "Jasmine rice (cooked & cooled)", quantityNum: 3, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
@@ -1140,6 +1232,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 18,
     dietaryTags: ["dairy-free", "kid-friendly"],
+    cookingMethods: ["one-pot"],
+    nutrition: {"calories":730,"proteinG":42,"carbsG":101,"fatG":19},
     ingredients: [
       { name: "Lean ground turkey", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground turkey"], weight: 5 },
       { name: "Spaghetti pasta", quantityNum: 16, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["spaghetti", "pasta"], weight: 4 },
@@ -1165,6 +1259,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 14,
     dietaryTags: ["vegetarian", "dairy-free", "kid-friendly"],
+    cookingMethods: ["skillet","air-fryer"],
+    nutrition: {"calories":480,"proteinG":20,"carbsG":77,"fatG":12},
     ingredients: [
       { name: "Chickpeas (drained & patted dry)", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chickpeas", "garbanzo", "beans"], weight: 4 },
       { name: "Sweet bell peppers (sliced)", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "peppers"], weight: 4 },
@@ -1190,6 +1286,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 6,
     cookMinutes: 20,
     dietaryTags: ["dairy-free", "gluten-free", "kid-friendly"],
+    cookingMethods: ["air-fryer"],
+    nutrition: {"calories":565,"proteinG":58,"carbsG":51,"fatG":15},
     ingredients: [
       { name: "Boneless skinless chicken breasts (cubed)", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken tenderloin", "chicken thigh"], weight: 5 },
       { name: "Frozen diced potatoes or fries", quantityNum: 24, unit: "oz bag", aisle: "Frozen", isPantryStaple: false, matchKeywords: ["ore ida", "frozen potatoes", "tater tots", "french fries"], weight: 5 },
@@ -1214,6 +1312,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 6,
     cookMinutes: 14,
     dietaryTags: ["vegetarian", "dairy-free"],
+    cookingMethods: ["skillet"],
+    nutrition: {"calories":310,"proteinG":10,"carbsG":51,"fatG":9},
     ingredients: [
       { name: "Potato gnocchi", quantityNum: 16, unit: "oz package", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["gnocchi", "potato gnocchi"], weight: 5 },
       { name: "Sliced mushrooms", quantityNum: 8, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["mushroom", "baby bella"], weight: 4 },
@@ -1239,6 +1339,8 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
     prepMinutes: 8,
     cookMinutes: 16,
     dietaryTags: ["dairy-free", "gluten-free", "kid-friendly"],
+    cookingMethods: ["baked","sheet-pan"],
+    nutrition: {"calories":550,"proteinG":39,"carbsG":37,"fatG":26},
     ingredients: [
       { name: "Atlantic salmon fillets", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["salmon"], weight: 5 },
       { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 4 },
