@@ -35,6 +35,11 @@ import {
   groupShoppingByAisle,
   makeShoppingItemKey
 } from "../utils/shoppingExport";
+import {
+  isLateFreshItem,
+  itemMatchesTrip,
+  type ShoppingTripFilter
+} from "../utils/shoppingTrip";
 import { ShopModeView, type UnifiedAisleEntry, type UnifiedAisleGroup } from "./ShopModeView";
 import { ShoppingExtrasSection } from "./ShoppingExtrasSection";
 
@@ -102,6 +107,7 @@ export function ShoppingList({
 }: ShoppingListProps) {
   const [copied, setCopied] = useState(false);
   const [uncheckedOnly, setUncheckedOnly] = useState(false);
+  const [tripFilter, setTripFilter] = useState<ShoppingTripFilter>("all");
   const [shopMode, setShopMode] = useState(false);
   const [hideCheckedInShop, setHideCheckedInShop] = useState(true);
   const [reorderOpen, setReorderOpen] = useState(false);
@@ -164,14 +170,40 @@ export function ShoppingList({
 
   const customItems = menu.shoppingList.custom ?? [];
 
+  const tripCounts = useMemo(() => {
+    const countFor = (trip: ShoppingTripFilter) =>
+      menu.shoppingList.bogo.filter((i) => itemMatchesTrip(i.usedInDays, trip)).length +
+      menu.shoppingList.filler.filter((i) => itemMatchesTrip(i.usedInDays, trip)).length +
+      menu.shoppingList.pantry.filter((i) => itemMatchesTrip(i.usedInDays, trip)).length +
+      (trip === "late" ? 0 : customItems.length);
+    return { all: countFor("all"), early: countFor("early"), late: countFor("late") };
+  }, [menu, customItems]);
+
+  const visibleBogo = useMemo(
+    () => menu.shoppingList.bogo.filter((i) => itemMatchesTrip(i.usedInDays, tripFilter)),
+    [menu.shoppingList.bogo, tripFilter]
+  );
+  const visibleFiller = useMemo(
+    () => menu.shoppingList.filler.filter((i) => itemMatchesTrip(i.usedInDays, tripFilter)),
+    [menu.shoppingList.filler, tripFilter]
+  );
+  const visiblePantry = useMemo(
+    () => menu.shoppingList.pantry.filter((i) => itemMatchesTrip(i.usedInDays, tripFilter)),
+    [menu.shoppingList.pantry, tripFilter]
+  );
+  const visibleCustom = useMemo(
+    () => (tripFilter === "late" ? [] : customItems),
+    [customItems, tripFilter]
+  );
+
   const allKeys = useMemo(
     () => [
-      ...menu.shoppingList.bogo.map((i) => makeShoppingItemKey(i.kind, i.name)),
-      ...menu.shoppingList.filler.map((i) => makeShoppingItemKey(i.kind, i.name)),
-      ...menu.shoppingList.pantry.map((i) => makeShoppingItemKey(i.kind, i.name)),
-      ...customItems.map((i) => makeShoppingItemKey("custom", i.name))
+      ...visibleBogo.map((i) => makeShoppingItemKey(i.kind, i.name)),
+      ...visibleFiller.map((i) => makeShoppingItemKey(i.kind, i.name)),
+      ...visiblePantry.map((i) => makeShoppingItemKey(i.kind, i.name)),
+      ...visibleCustom.map((i) => makeShoppingItemKey("custom", i.name))
     ],
-    [menu, customItems]
+    [visibleBogo, visibleFiller, visiblePantry, visibleCustom]
   );
 
   const checkedCount = useMemo(
@@ -185,18 +217,22 @@ export function ShoppingList({
     const sumSavings = (items: Array<{ bogoSavings?: number }>) =>
       items.reduce((acc, i) => acc + (i.bogoSavings ?? 0), 0);
 
-    const bogoTotal = sumCost(menu.shoppingList.bogo);
-    const bogoSavings = sumSavings(menu.shoppingList.bogo);
-    const fillerTotal = sumCost(menu.shoppingList.filler);
-    const customTotal = sumCost(customItems);
+    const bogoTotal = sumCost(visibleBogo);
+    const bogoSavings = sumSavings(visibleBogo);
+    const fillerTotal = sumCost(visibleFiller);
+    const customTotal = sumCost(visibleCustom);
+    const fullWeekTotal =
+      sumCost(menu.shoppingList.bogo) +
+      sumCost(menu.shoppingList.filler) +
+      sumCost(customItems);
 
-    const remainingBogo = menu.shoppingList.bogo
+    const remainingBogo = visibleBogo
       .filter((i) => !checkedKeys[makeShoppingItemKey(i.kind, i.name)])
       .reduce((acc, i) => acc + (i.estimatedCost ?? 0), 0);
-    const remainingFiller = menu.shoppingList.filler
+    const remainingFiller = visibleFiller
       .filter((i) => !checkedKeys[makeShoppingItemKey(i.kind, i.name)])
       .reduce((acc, i) => acc + (i.estimatedCost ?? 0), 0);
-    const remainingCustom = customItems
+    const remainingCustom = visibleCustom
       .filter((i) => !checkedKeys[makeShoppingItemKey("custom", i.name)])
       .reduce((acc, i) => acc + (i.estimatedCost ?? 0), 0);
 
@@ -205,14 +241,15 @@ export function ShoppingList({
       bogoSavings,
       fillerTotal,
       customTotal,
+      fullWeekTotal,
       grandTotal: bogoTotal + fillerTotal + customTotal,
       remaining: remainingBogo + remainingFiller + remainingCustom
     };
-  }, [menu, customItems, checkedKeys]);
+  }, [menu, customItems, visibleBogo, visibleFiller, visibleCustom, checkedKeys]);
 
   const fillerByAisle = useMemo(
-    () => groupShoppingByAisle(menu.shoppingList.filler, aisleOrder),
-    [menu.shoppingList.filler, aisleOrder]
+    () => groupShoppingByAisle(visibleFiller, aisleOrder),
+    [visibleFiller, aisleOrder]
   );
 
   const unifiedAisles = useMemo<UnifiedAisleGroup[]>(() => {
@@ -223,7 +260,7 @@ export function ShoppingList({
       map.set(entry.aisle, list);
     };
 
-    for (const item of menu.shoppingList.bogo) {
+    for (const item of visibleBogo) {
       push({
         key: makeShoppingItemKey(item.kind, item.name),
         name: item.name,
@@ -233,20 +270,22 @@ export function ShoppingList({
         aisle: item.aisle,
         kind: "bogo",
         estimatedCost: item.estimatedCost,
-        isBogo: true
+        isBogo: true,
+        isLateFresh: isLateFreshItem(item)
       });
     }
-    for (const item of menu.shoppingList.filler) {
+    for (const item of visibleFiller) {
       push({
         key: makeShoppingItemKey(item.kind, item.name),
         name: item.name,
         detail: `${item.quantity} · ${item.usedInDays.map((d) => d.slice(0, 3)).join(", ")}`,
         aisle: item.aisle,
         kind: "filler",
-        estimatedCost: item.estimatedCost
+        estimatedCost: item.estimatedCost,
+        isLateFresh: isLateFreshItem(item)
       });
     }
-    for (const item of customItems) {
+    for (const item of visibleCustom) {
       push({
         key: makeShoppingItemKey("custom", item.name),
         name: item.name,
@@ -262,11 +301,12 @@ export function ShoppingList({
     return aisleOrder
       .map((aisle) => {
         const entries = map.get(aisle) ?? [];
+        const doneCount = entries.filter((e) => Boolean(checkedKeys[e.key])).length;
         const visible = hideCheckedInShop ? entries.filter((e) => !checkedKeys[e.key]) : entries;
-        return { aisle, allCount: entries.length, items: visible };
+        return { aisle, allCount: entries.length, doneCount, items: visible };
       })
       .filter((group) => group.allCount > 0);
-  }, [menu, customItems, aisleOrder, hideCheckedInShop, checkedKeys]);
+  }, [visibleBogo, visibleFiller, visibleCustom, aisleOrder, hideCheckedInShop, checkedKeys]);
 
   const moveAisle = (aisle: ShoppingAisle, delta: -1 | 1) => {
     if (!onChangeAisleOrder) return;
@@ -287,20 +327,20 @@ export function ShoppingList({
   const canWebShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
 
   const handleCopy = async () => {
-    const text = formatForMarkdown(menu, checkedKeys, uncheckedOnly, aisleOrder);
+    const text = formatForMarkdown(menu, checkedKeys, uncheckedOnly, aisleOrder, tripFilter);
     await navigator.clipboard.writeText(text);
     setCopied(true);
     setExportBanner({
       tone: "info",
       message: uncheckedOnly
         ? "Copied unchecked items as a Markdown checklist."
-        : "Copied full shopping list as a Markdown checklist."
+        : "Copied shopping list as a Markdown checklist."
     });
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handleExportGoogleKeep = async () => {
-    const keepText = formatForGoogleKeep(menu, checkedKeys, uncheckedOnly, aisleOrder);
+    const keepText = formatForGoogleKeep(menu, checkedKeys, uncheckedOnly, aisleOrder, tripFilter);
     await navigator.clipboard.writeText(keepText);
     window.open("https://keep.new", "_blank", "noopener,noreferrer");
     setExportBanner({
@@ -311,9 +351,9 @@ export function ShoppingList({
   };
 
   const handleExportAppleNotes = async () => {
-    const title = buildShoppingExportTitle(menu);
-    const htmlBody = formatForAppleNotesHtml(menu, checkedKeys, uncheckedOnly, aisleOrder);
-    const plainText = formatForAppleNotesText(menu, checkedKeys, uncheckedOnly, aisleOrder);
+    const title = buildShoppingExportTitle(menu, tripFilter);
+    const htmlBody = formatForAppleNotesHtml(menu, checkedKeys, uncheckedOnly, aisleOrder, tripFilter);
+    const plainText = formatForAppleNotesText(menu, checkedKeys, uncheckedOnly, aisleOrder, tripFilter);
 
     if (appleNotesAvailable) {
       setExportingNotes(true);
@@ -348,8 +388,8 @@ export function ShoppingList({
     if (!canWebShare) return;
     try {
       await navigator.share({
-        title: buildShoppingExportTitle(menu),
-        text: formatForAppleNotesText(menu, checkedKeys, uncheckedOnly, aisleOrder)
+        title: buildShoppingExportTitle(menu, tripFilter),
+        text: formatForAppleNotesText(menu, checkedKeys, uncheckedOnly, aisleOrder, tripFilter)
       });
     } catch {
       // User dismissed native share sheet
@@ -359,6 +399,42 @@ export function ShoppingList({
   return (
     <div className="stack">
       <div className="card no-print export-card">
+        <div className="trip-filter-bar" role="group" aria-label="Split shopping list by trip">
+          <div className="segmented">
+            <button
+              type="button"
+              className={tripFilter === "all" ? "active" : ""}
+              aria-pressed={tripFilter === "all"}
+              onClick={() => setTripFilter("all")}
+            >
+              All Week ({tripCounts.all})
+            </button>
+            <button
+              type="button"
+              className={tripFilter === "early" ? "active" : ""}
+              aria-pressed={tripFilter === "early"}
+              onClick={() => setTripFilter("early")}
+            >
+              Trip 1: Mon–Wed ({tripCounts.early})
+            </button>
+            <button
+              type="button"
+              className={tripFilter === "late" ? "active" : ""}
+              aria-pressed={tripFilter === "late"}
+              onClick={() => setTripFilter("late")}
+            >
+              Trip 2: Thu–Sun ({tripCounts.late})
+            </button>
+          </div>
+          {tripFilter !== "all" && (
+            <span className="check-detail">
+              {tripFilter === "late"
+                ? "Includes fresh items needed Thu–Sun"
+                : "Covers Mon–Wed dinners + extras"}
+            </span>
+          )}
+        </div>
+
         <div className="export-toolbar-top">
           <div className="cart-summary-col">
             <div className="cart-summary-line">
@@ -369,7 +445,8 @@ export function ShoppingList({
                 Remaining in cart: <strong>{formatMoney(costStats.remaining)}</strong>
               </span>
               <span className="badge">
-                Cart est.: <strong>{formatMoney(costStats.grandTotal)}</strong>
+                {tripFilter === "all" ? "Cart est.:" : "Trip est.:"}{" "}
+                <strong>{formatMoney(costStats.grandTotal)}</strong>
               </span>
             </div>
             <progress
@@ -464,7 +541,7 @@ export function ShoppingList({
         {onUpdateCheckoutMetrics && (() => {
           const couponVal = menu.couponSavings;
           const actualVal = menu.actualReceiptTotal;
-          const netEst = Math.max(0, costStats.grandTotal - (couponVal ?? 0));
+          const netEst = Math.max(0, costStats.fullWeekTotal - (couponVal ?? 0));
           const diff =
             typeof actualVal === "number" ? Number((actualVal - netEst).toFixed(2)) : null;
 
@@ -644,36 +721,45 @@ export function ShoppingList({
               <span>Publix BOGO Deals</span>
               <span className="section-cost-pills">
                 <span className="badge badge-green">{formatMoney(costStats.bogoTotal)}</span>
-                <span className="badge">{menu.shoppingList.bogo.length}</span>
+                <span className="badge">{visibleBogo.length}</span>
               </span>
             </h3>
             <p className="shopping-sub">
               {menu.bogoRule === "half-price-singles"
                 ? "Single items ring up 50% off — saves approx. "
                 : "Grab 2-for-1 packs — saves approx. "}
-              <strong>{formatMoney(costStats.bogoSavings)}</strong> this week.
+              <strong>{formatMoney(costStats.bogoSavings)}</strong>{" "}
+              {tripFilter === "all" ? "this week." : "for this trip."}
             </p>
-            {menu.shoppingList.bogo.map((item) => {
-              const key = makeShoppingItemKey(item.kind, item.name);
-              const checked = Boolean(checkedKeys[key]);
-              return (
-                <label key={key} className={`check-row ${checked ? "checked" : ""}`}>
-                  <input type="checkbox" checked={checked} onChange={() => onToggleKey(key)} />
-                  <div className="check-content">
-                    <div className="check-title-row">
-                      <span className="check-title">{item.name}</span>
-                      {typeof item.estimatedCost === "number" && item.estimatedCost > 0 && (
-                        <span className="item-cost-pill">{formatMoney(item.estimatedCost)}</span>
-                      )}
+            {visibleBogo.length === 0 ? (
+              <p style={{ fontSize: "0.88rem", color: "var(--text-muted)" }}>
+                No BOGO items scheduled for this trip.
+              </p>
+            ) : (
+              visibleBogo.map((item) => {
+                const key = makeShoppingItemKey(item.kind, item.name);
+                const checked = Boolean(checkedKeys[key]);
+                const lateFresh = tripFilter === "all" && isLateFreshItem(item);
+                return (
+                  <label key={key} className={`check-row ${checked ? "checked" : ""}`}>
+                    <input type="checkbox" checked={checked} onChange={() => onToggleKey(key)} />
+                    <div className="check-content">
+                      <div className="check-title-row">
+                        <span className="check-title">{item.name}</span>
+                        {lateFresh && <span className="late-fresh-tag">Thu–Sun fresh</span>}
+                        {typeof item.estimatedCost === "number" && item.estimatedCost > 0 && (
+                          <span className="item-cost-pill">{formatMoney(item.estimatedCost)}</span>
+                        )}
+                      </div>
+                      <div className="check-detail">
+                        {item.quantity} · {item.usedInDays.map((d) => d.slice(0, 3)).join(", ")}
+                        {item.dealNote ? ` · ${item.dealNote}` : ""}
+                      </div>
                     </div>
-                    <div className="check-detail">
-                      {item.quantity} · {item.usedInDays.map((d) => d.slice(0, 3)).join(", ")}
-                      {item.dealNote ? ` · ${item.dealNote}` : ""}
-                    </div>
-                  </div>
-                </label>
-              );
-            })}
+                  </label>
+                );
+              })
+            )}
           </section>
 
           <section className="shopping-section">
@@ -681,7 +767,7 @@ export function ShoppingList({
               <span>Filler Items (Non-BOGO)</span>
               <span className="section-cost-pills">
                 <span className="badge badge-accent">{formatMoney(costStats.fillerTotal)}</span>
-                <span className="badge">{menu.shoppingList.filler.length}</span>
+                <span className="badge">{visibleFiller.length}</span>
               </span>
             </h3>
             <p className="shopping-sub">
@@ -689,7 +775,9 @@ export function ShoppingList({
             </p>
             {fillerByAisle.length === 0 ? (
               <p style={{ fontSize: "0.88rem", color: "var(--text-muted)" }}>
-                Zero extra filler groceries required!
+                {tripFilter === "all"
+                  ? "Zero extra filler groceries required!"
+                  : "No filler items needed for this trip."}
               </p>
             ) : (
               fillerByAisle.map(([aisle, aisleItems]) => (
@@ -698,6 +786,7 @@ export function ShoppingList({
                   {aisleItems.map((item) => {
                     const key = makeShoppingItemKey(item.kind, item.name);
                     const checked = Boolean(checkedKeys[key]);
+                    const lateFresh = tripFilter === "all" && isLateFreshItem(item);
                     return (
                       <div key={key} className={`check-row check-row-actionable ${checked ? "checked" : ""}`}>
                         <label className="check-label-main">
@@ -705,6 +794,7 @@ export function ShoppingList({
                           <div className="check-content">
                             <div className="check-title-row">
                               <span className="check-title">{item.name}</span>
+                              {lateFresh && <span className="late-fresh-tag">Thu–Sun fresh</span>}
                               {typeof item.estimatedCost === "number" && item.estimatedCost > 0 && (
                                 <span className="item-cost-pill">{formatMoney(item.estimatedCost)}</span>
                               )}
@@ -736,38 +826,46 @@ export function ShoppingList({
               <span>Pantry &amp; Fridge Check</span>
               <span className="section-cost-pills">
                 <span className="badge">$0.00</span>
-                <span className="badge">{menu.shoppingList.pantry.length}</span>
+                <span className="badge">{visiblePantry.length}</span>
               </span>
             </h3>
             <p className="shopping-sub">
               Staples &amp; fridge items already at home — check before heading to Publix.
             </p>
-            {menu.shoppingList.pantry.map((item) => {
-              const key = makeShoppingItemKey(item.kind, item.name);
-              const checked = Boolean(checkedKeys[key]);
-              const isFridge = Boolean(item.dealNote?.toLowerCase().includes("fridge"));
-              return (
-                <label key={key} className={`check-row ${checked ? "checked" : ""}`}>
-                  <input type="checkbox" checked={checked} onChange={() => onToggleKey(key)} />
-                  <div className="check-content">
-                    <div className="check-title-row">
-                      <span className="check-title">{item.name}</span>
-                      {isFridge && <span className="bogo-tag fridge-tag">Fridge</span>}
+            {visiblePantry.length === 0 ? (
+              <p style={{ fontSize: "0.88rem", color: "var(--text-muted)" }}>
+                No pantry checks needed for this trip.
+              </p>
+            ) : (
+              visiblePantry.map((item) => {
+                const key = makeShoppingItemKey(item.kind, item.name);
+                const checked = Boolean(checkedKeys[key]);
+                const isFridge = Boolean(item.dealNote?.toLowerCase().includes("fridge"));
+                const lateFresh = tripFilter === "all" && isLateFreshItem(item);
+                return (
+                  <label key={key} className={`check-row ${checked ? "checked" : ""}`}>
+                    <input type="checkbox" checked={checked} onChange={() => onToggleKey(key)} />
+                    <div className="check-content">
+                      <div className="check-title-row">
+                        <span className="check-title">{item.name}</span>
+                        {isFridge && <span className="bogo-tag fridge-tag">Fridge</span>}
+                        {lateFresh && <span className="late-fresh-tag">Thu–Sun fresh</span>}
+                      </div>
+                      <div className="check-detail">
+                        {item.quantity} · {item.usedInDays.map((d) => d.slice(0, 3)).join(", ")}
+                        {item.dealNote ? ` · ${item.dealNote}` : ""}
+                      </div>
                     </div>
-                    <div className="check-detail">
-                      {item.quantity} · {item.usedInDays.map((d) => d.slice(0, 3)).join(", ")}
-                      {item.dealNote ? ` · ${item.dealNote}` : ""}
-                    </div>
-                  </div>
-                </label>
-              );
-            })}
+                  </label>
+                );
+              })
+            )}
           </section>
         </div>
       )}
 
       <ShoppingExtrasSection
-        customItems={customItems}
+        customItems={visibleCustom}
         customTotal={costStats.customTotal}
         selectedNonDinnerBogos={selectedNonDinnerBogos}
         checkedKeys={checkedKeys}

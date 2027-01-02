@@ -2013,5 +2013,416 @@ export const RECIPE_CATALOG: CatalogRecipe[] = [
       "Break fish into chunks inside warm tortillas and pile high with crunchy slaw and chunky salsa."
     ],
     chefTip: "Fresh or frozen Publix BOGO fish fillets go from freezer to dinner table in under 25 minutes."
+  },
+  // Wave 7: White Fish / Seafood (+4)
+  {
+    id: "sheet-pan-lemon-garlic-cod-green-beans",
+    title: "Sheet-Pan Lemon-Garlic Cod & Green Beans",
+    summary: "Flaky baked cod fillets roasted alongside tender green beans and halved baby potatoes with bright lemon-garlic butter.",
+    cuisine: "Seafood",
+    primaryProtein: "fish",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 17,
+    dietaryTags: ["gluten-free", "kid-friendly"],
+    cookingMethods: ["sheet-pan", "baked"],
+    nutrition: { calories: 390, proteinG: 39, carbsG: 28, fatG: 13 },
+    ingredients: [
+      { name: "Cod fillets", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["cod", "white fish", "tilapia", "fish"], weight: 5 },
+      { name: "Fresh green beans (trimmed)", quantityNum: 1, unit: "lb", aisle: "Produce", isPantryStaple: false, matchKeywords: ["green beans", "beans"], weight: 3 },
+      { name: "Baby potatoes (halved)", quantityNum: 1, unit: "lb", aisle: "Produce", isPantryStaple: false, matchKeywords: ["potato", "potatoes"], weight: 3 },
+      { name: "Butter (melted)", quantityNum: 2, unit: "tbsp", aisle: "Dairy & Eggs", isPantryStaple: true, matchKeywords: ["butter"], weight: 1 },
+      { name: "Garlic (minced)", quantityNum: 3, unit: "cloves", aisle: "Produce", isPantryStaple: true, matchKeywords: ["garlic"], weight: 1 },
+      { name: "Lemon juice & dried parsley", quantityNum: 2, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["lemon", "parsley"], weight: 0 }
+    ],
+    steps: [
+      "Heat oven to 425°F. Toss halved potatoes with half the butter, salt, and pepper on a sheet pan and roast 10 minutes.",
+      "Push potatoes aside, add green beans and cod fillets, and drizzle with remaining butter, garlic, and lemon juice.",
+      "Roast 12–14 minutes more until cod flakes easily with a fork."
+    ],
+    chefTip: "Pairs neatly with Publix BOGO frozen cod fillets and fresh green beans for a light high-protein weeknight meal."
+  },
+  {
+    id: "skillet-cajun-tilapia-rice-bowls",
+    title: "18-Minute Cajun Tilapia & Bell Pepper Rice Bowls",
+    summary: "Blackened Cajun tilapia fillets seared crisp in a skillet with sweet bell peppers, served over steamed jasmine rice.",
+    cuisine: "Seafood",
+    primaryProtein: "fish",
+    baseServings: 4,
+    prepMinutes: 6,
+    cookMinutes: 12,
+    dietaryTags: ["gluten-free", "dairy-free"],
+    cookingMethods: ["skillet"],
+    nutrition: { calories: 465, proteinG: 41, carbsG: 46, fatG: 11 },
+    ingredients: [
+      { name: "Tilapia fillets", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["tilapia", "cod", "white fish", "fish"], weight: 5 },
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 3 },
+      { name: "Sweet bell peppers (sliced)", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "sweet pepper"], weight: 3 },
+      { name: "Grape tomatoes", quantityNum: 1, unit: "cup", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 2 },
+      { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 },
+      { name: "Cajun seasoning", quantityNum: 1.5, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["cajun", "seasoning"], weight: 0 }
+    ],
+    steps: [
+      "Cook jasmine rice according to package directions (or microwave a BOGO pouch to hit 18 minutes).",
+      "Season tilapia with Cajun spice and sear in olive oil 3 minutes per side until blackened and flaky; transfer to a plate.",
+      "Sauté sliced bell peppers and grape tomatoes 4 minutes in the same skillet, then serve over rice topped with tilapia."
+    ],
+    chefTip: "Mild Cajun blends keep this kid-friendly while giving mild white fish bold smoky flavor."
+  },
+  {
+    id: "baked-parmesan-herb-white-fish-broccoli",
+    title: "Baked Parmesan-Herb Tilapia & Roasted Broccoli",
+    summary: "Oven-baked white fish brushed with garlic olive oil and crisp Parmesan crust, plated beside golden broccoli florets.",
+    cuisine: "Mediterranean",
+    primaryProtein: "fish",
+    baseServings: 4,
+    prepMinutes: 7,
+    cookMinutes: 15,
+    dietaryTags: ["gluten-free", "kid-friendly"],
+    cookingMethods: ["sheet-pan", "baked"],
+    nutrition: { calories: 420, proteinG: 43, carbsG: 14, fatG: 20 },
+    ingredients: [
+      { name: "White fish fillets (tilapia or cod)", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["tilapia", "cod", "white fish", "mahi", "fish"], weight: 5 },
+      { name: "Broccoli florets", quantityNum: 16, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["broccoli"], weight: 3 },
+      { name: "Grated Parmesan cheese", quantityNum: 0.75, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["parmesan", "cheese"], weight: 3 },
+      { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 },
+      { name: "Garlic powder & Italian seasoning", quantityNum: 1.5, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["seasoning"], weight: 0 }
+    ],
+    steps: [
+      "Heat oven to 425°F. Toss broccoli florets with 1 tbsp olive oil, salt, and pepper on a lined sheet pan.",
+      "Arrange fish fillets alongside broccoli, brush with remaining olive oil, and press Parmesan, garlic powder, and Italian seasoning onto each fillet.",
+      "Bake 14–15 minutes until fish flakes cleanly and Parmesan turns lightly golden."
+    ],
+    chefTip: "Uses a frozen BOGO broccoli bag and parmesan shaker in a single cleanup-free pan."
+  },
+  {
+    id: "air-fryer-mahi-mango-salsa-bowls",
+    title: "Air-Fryer Chili-Lime Mahi & Black Bean Rice Bowls",
+    summary: "Tender mahi-mahi crisped in the air fryer with chili-lime rub over cilantro rice, black beans, and chunky salsa.",
+    cuisine: "Tex-Mex",
+    primaryProtein: "fish",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 12,
+    dietaryTags: ["gluten-free", "dairy-free"],
+    cookingMethods: ["air-fryer"],
+    nutrition: { calories: 485, proteinG: 42, carbsG: 50, fatG: 12 },
+    ingredients: [
+      { name: "Mahi-mahi or cod fillets", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["mahi", "cod", "tilapia", "white fish", "fish"], weight: 5 },
+      { name: "Black beans (drained & rinsed)", quantityNum: 1, unit: "15 oz can", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 3 },
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 3 },
+      { name: "Chunky salsa", quantityNum: 0.75, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa", "picante"], weight: 2 },
+      { name: "Olive oil", quantityNum: 1.5, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 },
+      { name: "Chili powder, cumin & lime juice", quantityNum: 1.5, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["chili powder", "lime"], weight: 0 }
+    ],
+    steps: [
+      "Coat mahi fillets with olive oil, chili powder, cumin, salt, and pepper.",
+      "Air-fry at 390°F for 9–11 minutes until cooked through and golden.",
+      "Warm black beans and assemble bowls over rice with flaked mahi, salsa, and a squeeze of lime."
+    ],
+    chefTip: "Frozen Publix BOGO mahi fillets thaw fast in cold water and turn crisp without breading."
+  },
+  // Wave 7: High-Protein Vegetarian (+4, >=30g P)
+  {
+    id: "high-protein-cottage-cheese-marinara-baked-ziti",
+    title: "High-Protein Cottage Cheese & Spinach Baked Penne",
+    summary: "Blended cottage cheese melts into warm marinara, spinach, and penne under bubbling mozzarella for a protein-packed meatless bake.",
+    cuisine: "Italian",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 22,
+    dietaryTags: ["vegetarian", "kid-friendly"],
+    cookingMethods: ["baked", "one-pot"],
+    nutrition: { calories: 520, proteinG: 35, carbsG: 58, fatG: 16 },
+    ingredients: [
+      { name: "Penne or rigatoni pasta", quantityNum: 16, unit: "oz box", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["penne", "rigatoni", "pasta"], weight: 4 },
+      { name: "Marinara sauce", quantityNum: 24, unit: "oz jar", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["marinara", "pasta sauce", "tomato sauce"], weight: 4 },
+      { name: "Low-fat cottage cheese", quantityNum: 2, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cottage cheese"], weight: 5 },
+      { name: "Shredded mozzarella", quantityNum: 1.5, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["mozzarella", "cheese"], weight: 3 },
+      { name: "Baby spinach", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach", "greens"], weight: 2 },
+      { name: "Garlic powder & dried basil", quantityNum: 1.5, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["garlic"], weight: 0 }
+    ],
+    steps: [
+      "Heat oven to 400°F and boil pasta 1 minute shy of al dente, tossing spinach into the colander as you drain.",
+      "Whisk or blend cottage cheese with marinara, garlic powder, and basil until silky.",
+      "Fold pasta and spinach into sauce in a baking dish, top with mozzarella, and bake 18–20 minutes until bubbly."
+    ],
+    chefTip: "Cottage cheese blends seamlessly into BOGO marinara to add ~14g protein per serving with zero extra meat."
+  },
+  {
+    id: "skillet-edamame-tofu-teriyaki-rice",
+    title: "20-Minute Sesame Tofu & Edamame Broccoli Skillet",
+    summary: "Crispy cubed tofu, sweet shelled edamame, and broccoli tossed in glossy garlic teriyaki sauce over jasmine rice.",
+    cuisine: "Asian",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 12,
+    dietaryTags: ["vegetarian", "dairy-free", "kid-friendly"],
+    cookingMethods: ["skillet", "one-pot"],
+    nutrition: { calories: 480, proteinG: 36, carbsG: 50, fatG: 15 },
+    ingredients: [
+      { name: "Extra-firm or high-protein tofu", quantityNum: 28, unit: "oz", aisle: "Produce", isPantryStaple: false, matchKeywords: ["tofu"], weight: 5 },
+      { name: "Shelled edamame (frozen)", quantityNum: 12, unit: "oz bag", aisle: "Frozen", isPantryStaple: false, matchKeywords: ["edamame"], weight: 4 },
+      { name: "Broccoli florets", quantityNum: 12, unit: "oz bag", aisle: "Frozen", isPantryStaple: false, matchKeywords: ["broccoli"], weight: 3 },
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 3 },
+      { name: "Teriyaki or soy sauce", quantityNum: 0.33, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["teriyaki", "soy sauce"], weight: 2 },
+      { name: "Olive or sesame oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil", "sesame oil"], weight: 1 }
+    ],
+    steps: [
+      "Pat tofu dry, cube, and sear in oil over medium-high heat 6–7 minutes until golden on two sides.",
+      "Add broccoli florets and shelled edamame with 2 tbsp water; cover 3 minutes to steam crisp-tender.",
+      "Stir in teriyaki sauce until glossy and spoon over warm jasmine rice."
+    ],
+    chefTip: "Doubling tofu with BOGO frozen edamame delivers complete plant protein in one pan."
+  },
+  {
+    id: "slow-cooker-three-bean-lentil-chili",
+    title: "Slow-Cooker High-Protein Lentil & Black Bean Chili",
+    summary: "Hearty slow-simmered red/brown lentils, black beans, tomatoes, and sweet bell peppers finished with cheddar.",
+    cuisine: "Comfort",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 240,
+    dietaryTags: ["vegetarian", "gluten-free"],
+    cookingMethods: ["slow-cooker", "one-pot"],
+    nutrition: { calories: 455, proteinG: 31, carbsG: 62, fatG: 9 },
+    ingredients: [
+      { name: "Dry lentils (rinsed)", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["lentils", "dry lentils"], weight: 5 },
+      { name: "Black beans (drained & rinsed)", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 4 },
+      { name: "Diced tomatoes or tomato sauce", quantityNum: 28, unit: "oz can", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["diced tomatoes", "tomato sauce", "marinara"], weight: 3 },
+      { name: "Sweet bell pepper (diced)", quantityNum: 1, unit: "large", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "sweet pepper"], weight: 2 },
+      { name: "Shredded cheddar cheese", quantityNum: 1, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "cheese"], weight: 2 },
+      { name: "Vegetable broth", quantityNum: 3, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["vegetable broth", "broth"], weight: 2 },
+      { name: "Chili powder, cumin & garlic powder", quantityNum: 2.5, unit: "tbsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["chili powder"], weight: 0 }
+    ],
+    steps: [
+      "Combine rinsed lentils, black beans, tomatoes, diced bell pepper, vegetable broth, and spices in the slow cooker.",
+      "Cook on HIGH 4 hours (or LOW 7 hours) until lentils are tender and chili is thick.",
+      "Ladle into bowls and top generously with shredded cheddar cheese."
+    ],
+    chefTip: "Doubles effortlessly for Cook 5 leftover nights — the flavor gets even richer by day two."
+  },
+  {
+    id: "mediterranean-crispy-chickpea-halloumi-bowls",
+    title: "Mediterranean Crispy Chickpea, Lentil & Feta Power Skillet",
+    summary: "Spiced chickpeas and steamed lentils pan-toasted with spinach, grape tomatoes, and generous crumbled feta over rice.",
+    cuisine: "Mediterranean",
+    primaryProtein: "vegetarian",
+    baseServings: 4,
+    prepMinutes: 6,
+    cookMinutes: 14,
+    dietaryTags: ["vegetarian", "gluten-free"],
+    cookingMethods: ["skillet", "one-pot"],
+    nutrition: { calories: 510, proteinG: 32, carbsG: 56, fatG: 17 },
+    ingredients: [
+      { name: "Steamed lentils", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["lentils", "steamed lentils"], weight: 4 },
+      { name: "Chickpeas (drained & rinsed)", quantityNum: 1, unit: "15 oz can", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chickpeas", "garbanzo"], weight: 3 },
+      { name: "Crumbled feta cheese", quantityNum: 1.25, unit: "cups", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["feta", "cheese"], weight: 3 },
+      { name: "Baby spinach", quantityNum: 4, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach", "greens"], weight: 3 },
+      { name: "Grape tomatoes (halved)", quantityNum: 1.5, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 2 },
+      { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 },
+      { name: "Cumin, oregano & garlic powder", quantityNum: 1.5, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["oregano"], weight: 0 }
+    ],
+    steps: [
+      "Warm olive oil in a large skillet and toast dried chickpeas with cumin, oregano, and garlic powder 6 minutes.",
+      "Fold in lentils and grape tomatoes, cooking 5 minutes until hot and blistered.",
+      "Remove from heat, wilt spinach into the warm mixture, and top with crumbled feta."
+    ],
+    chefTip: "All pantry cans + BOGO salad greens make this a fast high-protein meatless rescue meal."
+  },
+  // Wave 7: Ultra-Fast <=20m & No-Cook (+4)
+  {
+    id: "no-cook-rotisserie-chicken-mediterranean-wraps",
+    title: "No-Cook Greek Chicken, Spinach & Feta Wraps",
+    summary: "Shredded chicken rolled in soft tortillas with baby spinach, grape tomatoes, feta, and lemon-olive oil dressing.",
+    cuisine: "Mediterranean",
+    primaryProtein: "chicken",
+    baseServings: 4,
+    prepMinutes: 12,
+    cookMinutes: 0,
+    dietaryTags: ["kid-friendly"],
+    cookingMethods: ["no-cook"],
+    nutrition: { calories: 495, proteinG: 40, carbsG: 38, fatG: 20 },
+    ingredients: [
+      { name: "Cooked shredded or rotisserie chicken", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["rotisserie", "cooked chicken", "chicken"], weight: 5 },
+      { name: "Flour tortillas (large)", quantityNum: 4, unit: "tortillas", aisle: "Bakery", isPantryStaple: false, matchKeywords: ["tortilla", "tortillas"], weight: 3 },
+      { name: "Baby spinach", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach", "greens"], weight: 3 },
+      { name: "Grape tomatoes (halved)", quantityNum: 1, unit: "cup", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 2 },
+      { name: "Crumbled feta cheese", quantityNum: 0.75, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["feta", "cheese"], weight: 2 },
+      { name: "Olive oil & lemon juice", quantityNum: 2.5, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 }
+    ],
+    steps: [
+      "Toss shredded chicken, spinach, and halved grape tomatoes with olive oil, lemon juice, salt, and pepper.",
+      "Scatter crumbled feta across the center of each flour tortilla and pile on the chicken mixture.",
+      "Roll tightly, slice in half diagonally, and serve immediately or chill for later."
+    ],
+    chefTip: "Zero stovetop heat — grab a hot Publix deli rotisserie chicken plus BOGO wraps and greens."
+  },
+  {
+    id: "no-cook-tuna-white-bean-italian-salad",
+    title: "No-Cook Tuscan Tuna, White Bean & Tomato Bowls",
+    summary: "Chilled pantry tuna tossed with creamy white beans, baby spinach, grape tomatoes, and zesty lemon-herb olive oil.",
+    cuisine: "Mediterranean",
+    primaryProtein: "fish",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 0,
+    dietaryTags: ["gluten-free", "dairy-free"],
+    cookingMethods: ["no-cook"],
+    nutrition: { calories: 430, proteinG: 38, carbsG: 34, fatG: 15 },
+    ingredients: [
+      { name: "Chunk light or albacore tuna (drained)", quantityNum: 20, unit: "oz", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["tuna", "canned tuna", "fish"], weight: 5 },
+      { name: "White beans / cannellini (drained)", quantityNum: 2, unit: "15 oz cans", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["white beans", "cannellini", "beans"], weight: 4 },
+      { name: "Baby spinach", quantityNum: 4, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach", "greens"], weight: 3 },
+      { name: "Grape tomatoes (halved)", quantityNum: 1.5, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 3 },
+      { name: "Olive oil & lemon juice", quantityNum: 3, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 },
+      { name: "Dried oregano, salt & black pepper", quantityNum: 1.5, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["oregano"], weight: 0 }
+    ],
+    steps: [
+      "Whisk olive oil, lemon juice, oregano, salt, and black pepper in a large serving bowl.",
+      "Fold in rinsed white beans, halved grape tomatoes, and baby spinach to coat evenly.",
+      "Top with flaked tuna and toss gently once before serving."
+    ],
+    chefTip: "Pantry-stable dinner that comes together in 10 minutes flat with zero cooking."
+  },
+  {
+    id: "no-cook-southwest-shrimp-avocado-salad",
+    title: "No-Cook Southwest Chilled Shrimp & Black Bean Salad",
+    summary: "Chilled cooked shrimp tossed over crisp chopped salad kit greens, black beans, sweet peppers, and chunky salsa.",
+    cuisine: "Tex-Mex",
+    primaryProtein: "shrimp",
+    baseServings: 4,
+    prepMinutes: 15,
+    cookMinutes: 0,
+    dietaryTags: ["gluten-free", "dairy-free"],
+    cookingMethods: ["no-cook"],
+    nutrition: { calories: 395, proteinG: 36, carbsG: 32, fatG: 13 },
+    ingredients: [
+      { name: "Cooked peeled shrimp (thawed)", quantityNum: 1.5, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["cooked shrimp", "shrimp"], weight: 5 },
+      { name: "Chopped salad kit", quantityNum: 1, unit: "bag", aisle: "Produce", isPantryStaple: false, matchKeywords: ["chopped salad", "salad kit", "lettuce"], weight: 4 },
+      { name: "Black beans (drained & rinsed)", quantityNum: 1, unit: "15 oz can", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 3 },
+      { name: "Sweet bell pepper (diced)", quantityNum: 1, unit: "large", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "sweet pepper"], weight: 2 },
+      { name: "Chunky salsa", quantityNum: 0.75, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa", "picante"], weight: 2 },
+      { name: "Olive oil & lime juice", quantityNum: 1.5, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 }
+    ],
+    steps: [
+      "Pat thawed cooked shrimp dry and toss with lime juice, olive oil, salt, and pepper.",
+      "Build bowls with the chopped salad kit greens, rinsed black beans, and diced bell pepper.",
+      "Pile shrimp on top and spoon chunky salsa across as a bright, light dressing."
+    ],
+    chefTip: "Fresh BOGO Publix cooked shrimp makes a crisp summer supper with zero pans to wash."
+  },
+  {
+    id: "fast-garlic-shrimp-gnocchi-skillet",
+    title: "15-Minute Garlic Butter Shrimp & Spinach Gnocchi",
+    summary: "Plump shrimp seared with garlic butter, blistered grape tomatoes, baby spinach, and pillowy pan-seared potato gnocchi.",
+    cuisine: "Italian",
+    primaryProtein: "shrimp",
+    baseServings: 4,
+    prepMinutes: 5,
+    cookMinutes: 10,
+    dietaryTags: ["kid-friendly"],
+    cookingMethods: ["skillet", "one-pot"],
+    nutrition: { calories: 535, proteinG: 36, carbsG: 54, fatG: 18 },
+    ingredients: [
+      { name: "Large peeled shrimp", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["shrimp"], weight: 5 },
+      { name: "Shelf-stable potato gnocchi", quantityNum: 16, unit: "oz package", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["gnocchi"], weight: 4 },
+      { name: "Baby spinach", quantityNum: 3, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["spinach", "greens"], weight: 3 },
+      { name: "Grape tomatoes", quantityNum: 1.5, unit: "cups", aisle: "Produce", isPantryStaple: false, matchKeywords: ["grape tomatoes", "tomato"], weight: 3 },
+      { name: "Grated Parmesan cheese", quantityNum: 0.5, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["parmesan", "cheese"], weight: 2 },
+      { name: "Butter & olive oil", quantityNum: 2.5, unit: "tbsp", aisle: "Dairy & Eggs", isPantryStaple: true, matchKeywords: ["butter", "olive oil"], weight: 1 },
+      { name: "Garlic (minced)", quantityNum: 3, unit: "cloves", aisle: "Produce", isPantryStaple: true, matchKeywords: ["garlic"], weight: 1 }
+    ],
+    steps: [
+      "Sear potato gnocchi directly in olive oil and butter 4–5 minutes until lightly crisp on the outside.",
+      "Push gnocchi aside, add shrimp, garlic, and grape tomatoes, and sauté 3 minutes until shrimp turn pink.",
+      "Toss in baby spinach until just wilted, then finish with Parmesan and black pepper."
+    ],
+    chefTip: "No boiling pot needed — dry gnocchi pans straight into chewy-crisp bites in 5 minutes."
+  },
+  // Wave 7: Asian & Comfort Classics (+3)
+  {
+    id: "one-pot-korean-ground-beef-rice-bowls",
+    title: "20-Minute Korean-Style Ground Beef & Broccoli Bowls",
+    summary: "Savory-sweet ginger-garlic ground beef simmered with soy sauce and broccoli over fluffy jasmine rice.",
+    cuisine: "Asian",
+    primaryProtein: "beef",
+    baseServings: 4,
+    prepMinutes: 6,
+    cookMinutes: 14,
+    dietaryTags: ["dairy-free", "kid-friendly"],
+    cookingMethods: ["skillet", "one-pot"],
+    nutrition: { calories: 560, proteinG: 38, carbsG: 52, fatG: 21 },
+    ingredients: [
+      { name: "Lean ground beef", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["ground beef", "beef"], weight: 5 },
+      { name: "Broccoli florets", quantityNum: 12, unit: "oz bag", aisle: "Frozen", isPantryStaple: false, matchKeywords: ["broccoli"], weight: 3 },
+      { name: "Jasmine rice", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["jasmine rice", "rice"], weight: 3 },
+      { name: "Soy sauce or teriyaki sauce", quantityNum: 0.33, unit: "cup", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["soy sauce", "teriyaki"], weight: 2 },
+      { name: "Honey or brown sugar", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["honey", "brown sugar"], weight: 1 },
+      { name: "Garlic (minced)", quantityNum: 3, unit: "cloves", aisle: "Produce", isPantryStaple: true, matchKeywords: ["garlic"], weight: 1 }
+    ],
+    steps: [
+      "Brown ground beef in a large skillet over medium-high heat, breaking into small crumbles; drain excess fat.",
+      "Stir in garlic, soy sauce, honey, and steamed broccoli florets; simmer 3–4 minutes until glossy.",
+      "Serve hot over bowls of jasmine rice."
+    ],
+    chefTip: "Classic 20-minute weeknight staple that stretches 1 lb of BOGO ground beef across 4 generous bowls."
+  },
+  {
+    id: "slow-cooker-chicken-tortilla-soup",
+    title: "Slow-Cooker Chicken, Black Bean & Salsa Tortilla Soup",
+    summary: "Dump-and-go tender shredded chicken simmered in spiced broth with black beans, salsa, and crushed tortillas.",
+    cuisine: "Comfort",
+    primaryProtein: "chicken",
+    baseServings: 4,
+    prepMinutes: 10,
+    cookMinutes: 240,
+    dietaryTags: ["kid-friendly"],
+    cookingMethods: ["slow-cooker", "one-pot"],
+    nutrition: { calories: 445, proteinG: 42, carbsG: 44, fatG: 11 },
+    ingredients: [
+      { name: "Boneless skinless chicken breasts", quantityNum: 1.25, unit: "lbs", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["chicken breast", "chicken"], weight: 5 },
+      { name: "Black beans (drained & rinsed)", quantityNum: 1, unit: "15 oz can", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["black beans", "beans"], weight: 3 },
+      { name: "Chunky salsa", quantityNum: 1.5, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["salsa", "picante"], weight: 3 },
+      { name: "Chicken broth", quantityNum: 4, unit: "cups", aisle: "Pantry & Pasta", isPantryStaple: false, matchKeywords: ["chicken broth", "broth", "stock"], weight: 3 },
+      { name: "Flour tortillas (cut into strips)", quantityNum: 4, unit: "tortillas", aisle: "Bakery", isPantryStaple: false, matchKeywords: ["tortilla", "tortillas"], weight: 2 },
+      { name: "Shredded cheddar cheese", quantityNum: 0.75, unit: "cup", aisle: "Dairy & Eggs", isPantryStaple: false, matchKeywords: ["cheddar", "cheese"], weight: 2 },
+      { name: "Cumin & chili powder", quantityNum: 2, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["cumin"], weight: 0 }
+    ],
+    steps: [
+      "Add chicken breasts, black beans, salsa, chicken broth, cumin, and chili powder to the slow cooker.",
+      "Cook on HIGH 4 hours (or LOW 6–7 hours), then shred chicken directly in the pot with two forks.",
+      "Ladle into bowls and top with shredded cheddar and toasted tortilla strips."
+    ],
+    chefTip: "Freezes beautifully in meal-prep jars — ideal for a 2× Batch Monday cook night."
+  },
+  {
+    id: "sheet-pan-smoked-sausage-pierogi-peppers",
+    title: "Sheet-Pan Smoked Sausage, Potato & Sweet Pepper Bake",
+    summary: "Savory browned sausage links roasted with crispy cubed potatoes and sweet bell peppers in a single cozy pan.",
+    cuisine: "Comfort",
+    primaryProtein: "sausage",
+    baseServings: 4,
+    prepMinutes: 8,
+    cookMinutes: 22,
+    dietaryTags: ["gluten-free", "dairy-free", "kid-friendly"],
+    cookingMethods: ["sheet-pan", "baked"],
+    nutrition: { calories: 545, proteinG: 28, carbsG: 42, fatG: 29 },
+    ingredients: [
+      { name: "Smoked or Italian sausage (sliced)", quantityNum: 1, unit: "lb", aisle: "Meat & Seafood", isPantryStaple: false, matchKeywords: ["sausage", "kielbasa"], weight: 5 },
+      { name: "Russet or baby potatoes (diced)", quantityNum: 1.5, unit: "lbs", aisle: "Produce", isPantryStaple: false, matchKeywords: ["potato", "potatoes"], weight: 4 },
+      { name: "Sweet bell peppers (chopped)", quantityNum: 2, unit: "medium", aisle: "Produce", isPantryStaple: false, matchKeywords: ["bell pepper", "sweet pepper"], weight: 3 },
+      { name: "Olive oil", quantityNum: 2, unit: "tbsp", aisle: "Pantry & Pasta", isPantryStaple: true, matchKeywords: ["olive oil"], weight: 1 },
+      { name: "Smoked paprika, garlic powder & thyme", quantityNum: 2, unit: "tsp", aisle: "Spices & Condiments", isPantryStaple: true, matchKeywords: ["paprika"], weight: 0 }
+    ],
+    steps: [
+      "Heat oven to 425°F. Toss diced potatoes and bell peppers with olive oil, paprika, garlic powder, thyme, salt, and pepper.",
+      "Scatter sliced sausage across the sheet pan in a single even layer.",
+      "Roast 22 minutes, tossing halfway, until potatoes are crisp-tender and sausage edges are caramelized."
+    ],
+    chefTip: "Stretch the 2nd BOGO pack of sausage into weekend breakfast hash or penne pasta."
   }
 ];

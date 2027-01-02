@@ -178,6 +178,7 @@ export interface MealPlanPreferences {
   weeklyBudget?: number;
   favoriteRecipeIds?: string[];
   hiddenRecipeIds?: string[];
+  recipeRatings?: Record<string, number>;
   bogoRule?: PublixBogoRule;
   customRecipes?: CustomRecipe[];
 }
@@ -234,6 +235,7 @@ export interface DayRecipe {
   chefTip?: string;
   costBreakdown: MealCostBreakdown;
   locked?: boolean;
+  cooked?: boolean;
   skipped?: boolean;
   skipReason?: SkipReason;
   isCustom?: boolean;

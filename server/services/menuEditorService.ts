@@ -878,3 +878,11 @@ export function applyAutoLeftoverPlan(
     { bogoRule: options.bogoRule ?? menu.bogoRule }
   );
 }
+
+export function toggleCookedDay(menu: WeeklyMenu, day: DayOfWeek): WeeklyMenu {
+  const updatedDays = menu.days.map((d) => {
+    if (d.day !== day || d.skipped) return d;
+    return { ...d, cooked: !d.cooked };
+  });
+  return { ...menu, days: updatedDays };
+}

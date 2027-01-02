@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { Plus, Sparkles, Trash2 } from "lucide-react";
+import { Check, Plus, Sparkles, Trash2 } from "lucide-react";
 import type { BogoItem, CustomShoppingItem, ShoppingAisle } from "../../../shared/types";
 import { AISLE_ORDER } from "../../../server/services/menuEditorService";
 import { makeShoppingItemKey } from "../utils/shoppingExport";
+import { QUICK_STAPLES } from "../utils/shoppingTrip";
 
 interface ShoppingExtrasSectionProps {
   customItems: CustomShoppingItem[];
@@ -33,6 +34,8 @@ export function ShoppingExtrasSection({
   const [extraQty, setExtraQty] = useState("1");
   const [extraAisle, setExtraAisle] = useState<ShoppingAisle>("Other");
   const [extraPrice, setExtraPrice] = useState("");
+
+  const existingCustomNames = new Set(customItems.map((i) => i.name.trim().toLowerCase()));
 
   const handleAddExtraSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -65,6 +68,32 @@ export function ShoppingExtrasSection({
       <p className="shopping-sub">
         Add household staples, snacks, drinks, or non-dinner Publix BOGO deals so you have one master list.
       </p>
+
+      <div className="quick-staples-row no-print" role="group" aria-label="Quick add household staples">
+        <span className="check-detail" style={{ fontWeight: 600 }}>Quick staples:</span>
+        {QUICK_STAPLES.map((staple) => {
+          const added = existingCustomNames.has(staple.name.toLowerCase());
+          return (
+            <button
+              key={staple.name}
+              type="button"
+              className={`chip-btn ${added ? "active" : ""}`}
+              disabled={added}
+              onClick={() =>
+                onAddCustomItem({
+                  name: staple.name,
+                  quantity: staple.quantity,
+                  aisle: staple.aisle,
+                  estimatedCost: staple.estimatedCost
+                })
+              }
+            >
+              {added ? <Check size={12} /> : <Plus size={12} />}
+              {staple.name}
+            </button>
+          );
+        })}
+      </div>
 
       {selectedNonDinnerBogos.length > 0 && (
         <div className="alert alert-info no-print" style={{ marginTop: 0, marginBottom: 14 }}>

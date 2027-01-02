@@ -532,11 +532,16 @@ function scoreCandidateForSlot(params: {
     }
   }
 
-  // Favorite & hidden recipe preferences
+  // Favorite, hidden & family rating recipe preferences
   const favorites = preferences.favoriteRecipeIds ?? [];
   if (favorites.includes(candidate.recipe.id)) {
     score += 12;
   }
+  const rating = preferences.recipeRatings?.[candidate.recipe.id];
+  if (rating === 5) score += 16;
+  else if (rating === 4) score += 8;
+  else if (rating === 2) score -= 18;
+  else if (rating === 1) score -= 45;
   const hidden = preferences.hiddenRecipeIds ?? [];
   if (hidden.includes(candidate.recipe.id)) {
     score -= 120;

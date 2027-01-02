@@ -18,6 +18,8 @@ export interface CheapChefProfileData {
   activeMenu: WeeklyMenu | null;
   themeOverride: ThemeOverride;
   recipeNotes?: Record<string, string>;
+  recipeRatings?: Record<string, number>;
+  cookedRecipeIds?: string[];
   savedPresets?: WeeklyPreset[];
 }
 
@@ -36,9 +38,19 @@ export interface ProfileBackupSummary {
   fridgeCount: number;
   favoritesCount: number;
   notesCount: number;
+  ratingsCount: number;
+  cookedCount: number;
   presetsCount: number;
   hasActiveMenu: boolean;
   zipCode?: string;
+}
+
+function capRatings(ratings: Record<string, number>): Record<string, number> {
+  const entries = Object.entries(ratings)
+    .filter(([, v]) => Number.isFinite(v) && v >= 1 && v <= 5)
+    .map(([k, v]) => [k, Math.round(v)] as const)
+    .slice(0, 200);
+  return Object.fromEntries(entries);
 }
 
 export function buildProfileBackup(state: CheapChefProfileData): CheapChefProfileBackup {
@@ -47,6 +59,7 @@ export function buildProfileBackup(state: CheapChefProfileData): CheapChefProfil
     const trimmed = v.trim();
     if (trimmed) cleanedNotes[k] = trimmed.slice(0, 500);
   }
+  const cleanedRatings = capRatings(state.recipeRatings ?? {});
   return {
     schemaVersion: 1,
     app: "cheapchef",
@@ -56,7 +69,8 @@ export function buildProfileBackup(state: CheapChefProfileData): CheapChefProfil
       bogoRulePinned: state.bogoRulePinned,
       preferences: {
         ...state.preferences,
-        customRecipes: undefined
+        customRecipes: undefined,
+        recipeRatings: undefined
       },
       aisleOrder: state.aisleOrder,
       customRecipes: state.customRecipes.slice(0, 50),
@@ -64,6 +78,8 @@ export function buildProfileBackup(state: CheapChefProfileData): CheapChefProfil
       activeMenu: state.activeMenu,
       themeOverride: state.themeOverride,
       recipeNotes: cleanedNotes,
+      recipeRatings: cleanedRatings,
+      cookedRecipeIds: Array.from(new Set(state.cookedRecipeIds ?? [])).slice(0, 200),
       savedPresets: (state.savedPresets ?? []).slice(0, 5)
     }
   };
@@ -95,6 +111,8 @@ export function summarizeProfileBackup(backup: CheapChefProfileBackup): ProfileB
     fridgeCount: d.preferences?.fridgeItems?.length ?? 0,
     favoritesCount: d.preferences?.favoriteRecipeIds?.length ?? 0,
     notesCount: Object.keys(d.recipeNotes ?? {}).length,
+    ratingsCount: Object.keys(d.recipeRatings ?? d.preferences?.recipeRatings ?? {}).length,
+    cookedCount: d.cookedRecipeIds?.length ?? 0,
     presetsCount: d.savedPresets?.length ?? 0,
     hasActiveMenu: Boolean(d.activeMenu),
     zipCode: d.zipCode
@@ -151,6 +169,7 @@ export function mergeProfileBackup(
   mode: "merge" | "replace"
 ): CheapChefProfileData {
   const d = incoming.data;
+  const incomingRatings = d.recipeRatings ?? d.preferences?.recipeRatings ?? {};
 
   if (mode === "replace") {
     return {
@@ -179,6 +198,8 @@ export function mergeProfileBackup(
       activeMenu: d.activeMenu !== undefined ? d.activeMenu : current.activeMenu,
       themeOverride: d.themeOverride !== undefined ? d.themeOverride : current.themeOverride,
       recipeNotes: capNotes(d.recipeNotes ?? {}),
+      recipeRatings: capRatings(incomingRatings),
+      cookedRecipeIds: dedupeStrings(d.cookedRecipeIds ?? []).slice(0, 200),
       savedPresets: (d.savedPresets ?? []).slice(0, 5)
     };
   }
@@ -240,6 +261,8 @@ export function mergeProfileBackup(
     activeMenu: current.activeMenu ?? d.activeMenu ?? null,
     themeOverride: current.themeOverride ?? d.themeOverride ?? null,
     recipeNotes: capNotes({ ...(current.recipeNotes ?? {}), ...(d.recipeNotes ?? {}) }),
+    recipeRatings: capRatings({ ...incomingRatings, ...(current.recipeRatings ?? {}) }),
+    cookedRecipeIds: dedupeStrings(current.cookedRecipeIds, d.cookedRecipeIds).slice(0, 200),
     savedPresets: Array.from(presetMap.values()).slice(0, 5)
   };
 }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   ArrowLeftRight,
   CalendarOff,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -16,6 +17,7 @@ import {
   Refrigerator,
   Repeat,
   RotateCcw,
+  Star,
   StickyNote,
   Tag,
   Unlock,
@@ -36,8 +38,10 @@ interface WeeklyMenuGridProps {
   swappingDay: DayOfWeek | null;
   favoriteRecipeIds?: string[];
   recipeNotes?: Record<string, string>;
+  recipeRatings?: Record<string, number>;
   onSelectRecipe: (recipe: DayRecipe) => void;
   onToggleLock: (day: DayOfWeek) => void;
+  onToggleCooked?: (day: DayOfWeek) => void;
   onToggleFavorite?: (recipeId: string, title: string) => void;
   onToggleSkip: (day: DayOfWeek, reason?: SkipReason) => void;
   onChangeSkipReason: (day: DayOfWeek, reason: SkipReason) => void;
@@ -72,8 +76,10 @@ export function WeeklyMenuGrid({
   swappingDay,
   favoriteRecipeIds = [],
   recipeNotes = {},
+  recipeRatings = {},
   onSelectRecipe,
   onToggleLock,
+  onToggleCooked,
   onToggleFavorite,
   onToggleSkip,
   onChangeSkipReason,
@@ -97,9 +103,12 @@ export function WeeklyMenuGrid({
       {days.map((recipe, idx) => {
         const cost = recipe.costBreakdown;
         const isLocked = Boolean(recipe.locked && !recipe.skipped);
+        const isCooked = Boolean(recipe.cooked && !recipe.skipped);
         const isSkipped = Boolean(recipe.skipped);
         const isFavorite = Boolean(recipe.recipeId && favoriteRecipeIds.includes(recipe.recipeId));
-        const hasNote = Boolean(!isSkipped && recipeNotes[getRecipeNoteKey(recipe)]?.trim());
+        const noteKey = getRecipeNoteKey(recipe);
+        const hasNote = Boolean(!isSkipped && recipeNotes[noteKey]?.trim());
+        const cardRating = !isSkipped ? (recipeRatings[noteKey] ?? (recipe.recipeId ? recipeRatings[recipe.recipeId] : undefined) ?? 0) : 0;
         const isSwapping = swappingDay === recipe.day;
         const isFirst = idx === 0;
         const isLast = idx === days.length - 1;
@@ -121,6 +130,7 @@ export function WeeklyMenuGrid({
             className={[
               "day-card",
               isLocked ? "locked" : "",
+              isCooked ? "cooked" : "",
               isSkipped ? "skipped" : "",
               linkedSource ? "leftover-linked" : "",
               draggedDay === recipe.day ? "dragging" : "",
@@ -152,6 +162,12 @@ export function WeeklyMenuGrid({
               <div className="day-top">
                 <div className="day-top-left">
                   <span className="day-name">{recipe.day}</span>
+                  {isCooked && (
+                    <span className="status-pill cooked">
+                      <CheckCircle2 size={11} />
+                      Cooked
+                    </span>
+                  )}
                   {isLocked && (
                     <span className="status-pill locked">
                       <Lock size={11} />
@@ -168,6 +184,12 @@ export function WeeklyMenuGrid({
                     <span className="status-pill skipped">
                       <CalendarOff size={11} />
                       {linkedSource ? `Leftovers (${linkedSource.day.slice(0, 3)})` : skipMeta.label}
+                    </span>
+                  )}
+                  {cardRating > 0 && (
+                    <span className="status-pill rating-pill" title={`Family rating: ${cardRating} out of 5 stars`}>
+                      <Star size={11} fill="currentColor" />
+                      {cardRating}
                     </span>
                   )}
                 </div>
@@ -456,6 +478,18 @@ export function WeeklyMenuGrid({
                       <ArrowLeftRight size={14} />
                       Pick
                     </button>
+                    {onToggleCooked && (
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${isCooked ? "btn-cooked-active" : ""}`}
+                        aria-pressed={isCooked}
+                        onClick={() => onToggleCooked(recipe.day)}
+                        title={isCooked ? "Unmark as cooked" : "Mark this dinner as cooked"}
+                      >
+                        <CheckCircle2 size={14} />
+                        {isCooked ? "Cooked ✓" : "Cooked"}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="btn btn-sm btn-subtle"

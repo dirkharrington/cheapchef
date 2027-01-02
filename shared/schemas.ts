@@ -125,6 +125,10 @@ export const MealPlanPreferencesSchema = z.object({
   weeklyBudget: z.number().positive().max(1000).optional(),
   favoriteRecipeIds: z.array(z.string().min(1)).optional().default([]),
   hiddenRecipeIds: z.array(z.string().min(1)).optional().default([]),
+  recipeRatings: z
+    .record(z.string().min(1), z.number().int().min(1).max(5))
+    .refine((r) => Object.keys(r).length <= 200, "Maximum 200 recipe ratings")
+    .optional(),
   bogoRule: PublixBogoRuleSchema.optional(),
   customRecipes: z.array(CustomRecipeSchema).max(50).optional().default([])
 });
@@ -181,6 +185,7 @@ export const DayRecipeSchema = z.object({
   chefTip: z.string().optional(),
   costBreakdown: MealCostBreakdownSchema.optional(),
   locked: z.boolean().optional(),
+  cooked: z.boolean().optional(),
   skipped: z.boolean().optional(),
   skipReason: SkipReasonSchema.optional(),
   isCustom: z.boolean().optional()
@@ -261,6 +266,11 @@ export const ProfileBackupSchema = z.object({
     activeMenu: WeeklyMenuSchema.nullable().optional(),
     themeOverride: z.enum(["light", "dark"]).nullable().optional(),
     recipeNotes: z.record(z.string(), z.string().max(500)).optional(),
+    recipeRatings: z
+      .record(z.string().min(1), z.number().int().min(1).max(5))
+      .refine((r) => Object.keys(r).length <= 200, "Maximum 200 recipe ratings")
+      .optional(),
+    cookedRecipeIds: z.array(z.string().min(1)).max(200).optional(),
     savedPresets: z.array(WeeklyPresetSchema).max(5).optional()
   })
 });

@@ -200,8 +200,8 @@ test.describe("CheapChef Wave 4 E2E smoke", () => {
 
     // Open Cookbook modal, search a Wave 6 beef dinner, and assign it to Sunday
     await page.getByRole("button", { name: /^Cookbook$/i }).click();
-    await expect(page.getByRole("heading", { name: /Cookbook \(75 of 75\)/i })).toBeVisible();
-    await page.getByLabel("Search Cookbook recipes").fill("Beef & Broccoli");
+    await expect(page.getByRole("heading", { name: /Cookbook \(90 of 90\)/i })).toBeVisible();
+    await page.getByLabel("Search Cookbook recipes").fill("Slow-Cooker Beef & Broccoli");
     await expect(page.locator(".cookbook-card")).toHaveCount(1);
     await page.locator(".cookbook-card").first().locator('select[name="assignDay"]').selectOption("Sunday");
     await page.locator(".cookbook-card").first().getByRole("button", { name: /Put on Sun/i }).click();
@@ -229,5 +229,71 @@ test.describe("CheapChef Wave 4 E2E smoke", () => {
     await page.getByRole("button", { name: /History/i }).click();
     await expect(page.getByText(/Avg Actual Receipt/i)).toBeVisible();
     await expect(page.getByText("Actual $52.00")).toBeVisible();
+  });
+
+  test("Wave 7: Cooked toggle, star ratings, Guided Cook Mode + Sub swap, Two-Trip split + quick staple, and Command Palette", async ({
+    page
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /Try Sample Publix BOGOs/i }).click();
+    await page.getByRole("button", { name: /Build 7-Day Menu/i }).click();
+    await expect(page.locator(".day-card")).toHaveCount(7);
+
+    // Mark Monday Cooked & verify header progress pill
+    const mondayCard = page.locator(".day-card").first();
+    await mondayCard.getByRole("button", { name: /^Cooked$/i }).click();
+    await expect(page.getByText("1/7 cooked")).toBeVisible();
+    await expect(mondayCard).toHaveClass(/\bcooked\b/);
+
+    // Open Monday recipe modal, rate 5 stars, enter Guided Cook Mode, peek ingredients & swap
+    await mondayCard.locator(".btn-primary").first().click();
+    const dialog = page.locator("dialog.recipe-dialog");
+    await expect(dialog).toBeVisible();
+
+    const ratingInput = dialog.locator('input[name="familyRating"]');
+    await ratingInput.fill("5");
+    await expect(dialog.getByText("5 / 5")).toBeVisible();
+
+    await dialog.getByRole("button", { name: /Cook Mode/i }).click();
+    await expect(dialog.getByText(/Step 1 of/i)).toBeVisible();
+
+    await dialog.locator(".cook-ing-peek-summary").click();
+    const subBtn = dialog.getByRole("button", { name: /^Sub$/i }).first();
+    if ((await subBtn.count()) > 0) {
+      await subBtn.click();
+      await dialog.getByRole("button", { name: /Use tonight/i }).first().click();
+      await expect(dialog.locator(".swapped-ing-name").first()).toBeVisible();
+    }
+
+    await dialog.getByRole("button", { name: /Next Step/i }).click();
+    await expect(dialog.getByText(/Step 2 of/i)).toBeVisible();
+    await dialog.getByRole("button", { name: /Close recipe/i }).click();
+    await expect(mondayCard.locator(".rating-pill")).toContainText("5");
+
+    // Verify Cookbook Top Rated (4★+) & Never Tried filters
+    await page.getByRole("button", { name: /^Cookbook$/i }).click();
+    const cookbook = page.locator("dialog.cookbook-dialog");
+    await cookbook.getByRole("button", { name: /Top Rated \(4★\+\)/i }).click();
+    await expect(cookbook.locator(".cookbook-card")).toHaveCount(1);
+    await cookbook.getByRole("button", { name: /Close cookbook/i }).click();
+
+    // Two-Trip Shopping Split & Quick Staples
+    await page.getByRole("tab", { name: /Shopping List/i }).click();
+    await page.getByRole("button", { name: /Trip 1: Mon–Wed/i }).click();
+    await expect(page.getByText(/Covers Mon–Wed dinners/i)).toBeVisible();
+    await page.getByRole("button", { name: /Trip 2: Thu–Sun/i }).click();
+    await expect(page.getByText(/Includes fresh items needed Thu–Sun/i)).toBeVisible();
+    await page.getByRole("button", { name: /^All Week/i }).click();
+
+    await page.getByRole("button", { name: /Milk/i }).first().click();
+    await expect(page.locator(".extras-list")).toContainText(/Milk/i);
+
+    // Command Palette via Ctrl+K
+    await page.keyboard.press("Control+k");
+    const palette = page.locator("dialog.cmd-palette-dialog");
+    await expect(palette).toBeVisible();
+    await palette.locator('input[name="commandPaletteSearch"]').fill("Prep Guide");
+    await palette.locator('input[name="commandPaletteSearch"]').press("Enter");
+    await expect(page.getByRole("tab", { name: /Prep Guide/i })).toHaveAttribute("aria-selected", "true");
   });
 });
