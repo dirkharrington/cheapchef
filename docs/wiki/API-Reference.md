@@ -144,6 +144,7 @@ Generates a 7-day dinner menu (`Monday`–`Sunday`) and categorized shopping lis
     "weeklyBudget": 75,
     "favoriteRecipeIds": [],
     "hiddenRecipeIds": [],
+    "recipeRatings": {},
     "mustUseBogoIds": [],
     "avoidLastWeekRepeats": false,
     "bogoRule": "true-bogo",
@@ -159,6 +160,7 @@ Generates a 7-day dinner menu (`Monday`–`Sunday`) and categorized shopping lis
 }
 ```
 - `mode`: `"auto"` (default — uses Gemini if `GEMINI_API_KEY` is set, else local matcher), `"gemini"`, or `"local"`.
+- `preferences.recipeRatings` (optional): map of recipe IDs to integer ratings `1..5` (max 200 keys), applied as `+16` (`5★`), `+8` (`4★`), `-18` (`2★`), and `-45` (`1★`) in the Local Matcher and resolved to titled preferences/avoidance notes for Gemini AI.
 - `preferences.mustUseBogoIds` (optional): BOGO item IDs starred by the user for `+45` anchor priority in the Local Matcher and a prompt mandate in Gemini AI mode.
 - `preferences.avoidLastWeekRepeats` (optional): boolean flag tracked on preferences/presets so the client automatically passes the previous archived week's titles in `excludeTitles` on fresh generations.
 - `preferences.cookNights` (optional): `7` (default), `5`, or `4` — on fresh menus (`preservedDays` empty), auto-pairs `2× Batch` dinners with next-day linked `Leftovers` nights (`5`: `Mon→Tue`, `Thu→Fri`; `4`: `Mon→Tue`, `Wed→Thu`, `Fri→Sat`).
@@ -170,7 +172,7 @@ Generates a 7-day dinner menu (`Monday`–`Sunday`) and categorized shopping lis
 - `preservedDays` (optional): locked or skipped `DayRecipe` objects that stay pinned to their calendar slots while remaining open nights regenerate around them.
 - `excludeRecipeIds` / `excludeTitles` (optional): previously shown unlocked meals (or last week's dinners when `avoidLastWeekRepeats` is enabled) to avoid when regenerating.
 - `variationSeed` (optional integer): deterministic tie-breaking seed so repeated **Reroll Unlocked** clicks rotate smoothly.
-- Returned `days[]` items also include optional `cookingMethods`, `nutrition` (`{ calories, proteinG, carbsG, fatG }`), `fridgeItemsUsed`, `batchMultiplier`, and `leftoversFromDay`. Returned `menu` objects also accept optional `couponSavings` and `actualReceiptTotal` client-side checkout fields validated by `WeeklyMenuSchema`.
+- Returned `days[]` items also include optional `cooked`, `cookingMethods`, `nutrition` (`{ calories, proteinG, carbsG, fatG }`), `fridgeItemsUsed`, `batchMultiplier`, and `leftoversFromDay`. Returned `menu` objects also accept optional `couponSavings` and `actualReceiptTotal` client-side checkout fields validated by `WeeklyMenuSchema`.
 - At least one item in `bogoItems` must have `selected: true` (unless all 7 days are preserved); otherwise returns `400 Bad Request`.
 
 ### Response `200 OK`

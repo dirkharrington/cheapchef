@@ -4,6 +4,7 @@ import {
   BookOpen,
   History,
   Moon,
+  Search,
   Sparkles,
   Sun,
   Utensils,
@@ -21,6 +22,7 @@ interface AppHeaderProps {
   savedMenusCount: number;
   effectiveTheme: ResolvedTheme;
   themeOverride: ThemeOverride;
+  onOpenPalette: () => void;
   onOpenCookbook: () => void;
   onOpenMyRecipes: () => void;
   onOpenHistory: () => void;
@@ -37,6 +39,7 @@ export function AppHeader({
   savedMenusCount,
   effectiveTheme,
   themeOverride,
+  onOpenPalette,
   onOpenCookbook,
   onOpenMyRecipes,
   onOpenHistory,
@@ -72,6 +75,16 @@ export function AppHeader({
             {menu.generator === "gemini" ? `Gemini (${menu.modelUsed})` : "Local Matcher"}
           </span>
         )}
+        <button
+          type="button"
+          className="btn btn-sm quick-jump-btn"
+          onClick={onOpenPalette}
+          title="Quick Jump (⌘K / Ctrl+K)"
+        >
+          <Search size={14} />
+          <span className="quick-jump-label">Jump</span>
+          <kbd className="kbd-hint" aria-hidden="true">⌘K</kbd>
+        </button>
         <button type="button" className="btn btn-sm" onClick={onOpenCookbook}>
           <BookMarked size={14} />
           Cookbook

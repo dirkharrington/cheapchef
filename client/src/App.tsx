@@ -7,20 +7,15 @@ import {
   type KeyboardEvent as ReactKeyboardEvent
 } from "react";
 import {
-  CalendarDays,
   CalendarPlus,
   Check,
   Download,
-  Flame,
   Link2,
   Loader2,
-  Lock,
-  PackageCheck,
   Printer,
   RefreshCw,
   RotateCcw,
   Share2,
-  ShoppingCart,
   Sparkles,
   Undo2,
   Unlock,
@@ -49,8 +44,10 @@ import { fetchBogosByZip, fetchSampleBogos, getHealth, parsePastedBogos } from "
 import { AppHeader } from "./components/AppHeader";
 import { BogoList } from "./components/BogoList";
 import { BogoLoader } from "./components/BogoLoader";
+import type { PaletteItem } from "./components/CommandPaletteModal";
 import { FridgeMenuPrintSheet } from "./components/FridgeMenuPrintSheet";
 import { MenuControls } from "./components/MenuControls";
+import { MenuResultsHeader, type ActiveView } from "./components/MenuResultsHeader";
 import { WeeklyMenuGrid } from "./components/WeeklyMenuGrid";
 import { useMenuEditing } from "./hooks/useMenuEditing";
 import {
@@ -93,8 +90,10 @@ const CookbookModal = lazy(() =>
 const ProfileBackupModal = lazy(() =>
   import("./components/ProfileBackupModal").then((m) => ({ default: m.ProfileBackupModal }))
 );
+const CommandPaletteModal = lazy(() =>
+  import("./components/CommandPaletteModal").then((m) => ({ default: m.CommandPaletteModal }))
+);
 
-type ActiveView = "menu" | "shopping" | "prep";
 const VIEW_ORDER: ActiveView[] = ["menu", "shopping", "prep"];
 
 export function App() {
@@ -115,6 +114,10 @@ export function App() {
     setCustomRecipes,
     recipeNotes,
     setRecipeNotes,
+    recipeRatings,
+    setRecipeRatings,
+    cookedRecipeIds,
+    setCookedRecipeIds,
     savedPresets,
     setSavedPresets,
     menu,
@@ -133,6 +136,7 @@ export function App() {
   const [cookbookOpen, setCookbookOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [myRecipesOpen, setMyRecipesOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [forkDraft, setForkDraft] = useState<Omit<CustomRecipe, "id"> | null>(null);
   const [backupOpen, setBackupOpen] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
@@ -163,8 +167,8 @@ export function App() {
   } = usePwaAndTheme(announce);
 
   const effectivePreferences = useMemo<MealPlanPreferences>(
-    () => ({ ...preferences, customRecipes }),
-    [preferences, customRecipes]
+    () => ({ ...preferences, customRecipes, recipeRatings }),
+    [preferences, customRecipes, recipeRatings]
   );
 
   const editing = useMenuEditing({
@@ -176,6 +180,7 @@ export function App() {
     setPrepChecks,
     setPreferences,
     setBogoRulePinned,
+    setCookedRecipeIds,
     bogoItems,
     effectivePreferences,
     zipCode,
@@ -215,6 +220,18 @@ export function App() {
     };
     window.addEventListener("afterprint", cleanupPrintMode);
     return () => window.removeEventListener("afterprint", cleanupPrintMode);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
   const triggerPrintMode = (printMode: "recipe" | "fridge-menu") => {
@@ -263,6 +280,7 @@ export function App() {
       return {
         activeCount: 0,
         lockedCount: 0,
+        cookedCount: 0,
         skippedCount: 0,
         linkedLeftoverCount: 0,
         unlockedActiveCount: 0
@@ -271,6 +289,7 @@ export function App() {
     const activeNames = new Set(menu.days.filter((d) => !d.skipped).map((d) => d.day));
     let activeCount = 0;
     let lockedCount = 0;
+    let cookedCount = 0;
     let skippedCount = 0;
     let linkedLeftoverCount = 0;
     let unlockedActiveCount = 0;
@@ -282,11 +301,19 @@ export function App() {
         }
       } else {
         activeCount += 1;
+        if (day.cooked) cookedCount += 1;
         if (day.locked) lockedCount += 1;
         else unlockedActiveCount += 1;
       }
     }
-    return { activeCount, lockedCount, skippedCount, linkedLeftoverCount, unlockedActiveCount };
+    return {
+      activeCount,
+      lockedCount,
+      cookedCount,
+      skippedCount,
+      linkedLeftoverCount,
+      unlockedActiveCount
+    };
   }, [menu]);
 
   const hasMenuEdits = menuStats.lockedCount > 0 || menuStats.skippedCount > 0;
@@ -327,8 +354,11 @@ export function App() {
   }, [menu]);
 
   const cookbookEntries = useMemo(
-    () => (cookbookOpen ? getCatalogExplorerEntries(bogoItems, effectivePreferences) : []),
-    [cookbookOpen, bogoItems, effectivePreferences]
+    () =>
+      cookbookOpen || paletteOpen
+        ? getCatalogExplorerEntries(bogoItems, effectivePreferences)
+        : [],
+    [cookbookOpen, paletteOpen, bogoItems, effectivePreferences]
   );
 
   const currentProfile = useMemo<CheapChefProfileData>(
@@ -342,6 +372,8 @@ export function App() {
       activeMenu: menu,
       themeOverride,
       recipeNotes,
+      recipeRatings,
+      cookedRecipeIds,
       savedPresets
     }),
     [
@@ -354,6 +386,8 @@ export function App() {
       menu,
       themeOverride,
       recipeNotes,
+      recipeRatings,
+      cookedRecipeIds,
       savedPresets
     ]
   );
@@ -452,6 +486,20 @@ export function App() {
     });
   };
 
+  const handleRateRecipe = (recipeKey: string, nextRating: number) => {
+    const rounded = Math.round(nextRating);
+    setRecipeRatings((prev) => {
+      if (rounded <= 0) {
+        if (!(recipeKey in prev)) return prev;
+        const next = { ...prev };
+        delete next[recipeKey];
+        return next;
+      }
+      return { ...prev, [recipeKey]: Math.min(5, Math.max(1, rounded)) };
+    });
+    announce(rounded > 0 ? `Rated recipe ${rounded} out of 5 stars.` : "Cleared recipe rating.");
+  };
+
   const handleForkRecipeToMyRecipes = (recipe: DayRecipe) => {
     const draft = dayRecipeToCustomDraft(recipe);
     setSelectedRecipe(null);
@@ -491,6 +539,8 @@ export function App() {
     setAisleOrder(normalizeAisleOrder(merged.aisleOrder));
     setCustomRecipes(merged.customRecipes);
     setRecipeNotes(merged.recipeNotes ?? {});
+    setRecipeRatings(merged.recipeRatings ?? {});
+    setCookedRecipeIds(merged.cookedRecipeIds ?? []);
     setSavedPresets((merged.savedPresets ?? []).slice(0, MAX_CUSTOM_PRESETS));
     setSavedMenus(merged.savedMenus);
     setMenu(merged.activeMenu);
@@ -669,6 +719,133 @@ export function App() {
       ? preferences.weeklyBudget - menu.costSummary.totalEstimatedCost
       : undefined;
 
+  const paletteItems = useMemo<PaletteItem[]>(() => {
+    const items: PaletteItem[] = [
+      {
+        id: "action-sample",
+        group: "Quick Actions",
+        title: "Load Sample Publix BOGOs",
+        subtitle: "Preview weekly deals",
+        keywords: "deals flyer publix",
+        onSelect: () => {
+          handleLoadSample();
+        }
+      },
+      {
+        id: "action-cookbook",
+        group: "Quick Actions",
+        title: "Browse 90-Dinner Cookbook",
+        subtitle: "Filter & search all recipes",
+        keywords: "catalog recipes explore",
+        onSelect: () => setCookbookOpen(true)
+      },
+      {
+        id: "action-my-recipes",
+        group: "Quick Actions",
+        title: "Open My Recipes",
+        subtitle: `${customRecipes.length} custom`,
+        keywords: "custom fork create",
+        onSelect: () => {
+          setForkDraft(null);
+          setMyRecipesOpen(true);
+        }
+      },
+      {
+        id: "action-history",
+        group: "Quick Actions",
+        title: "Open Past Menus & History",
+        subtitle: `${savedMenus.length} saved`,
+        keywords: "receipts spending insights",
+        onSelect: () => setHistoryOpen(true)
+      },
+      {
+        id: "action-backup",
+        group: "Quick Actions",
+        title: "Backup & Restore Profile",
+        subtitle: "JSON export/import",
+        keywords: "export import ratings",
+        onSelect: () => setBackupOpen(true)
+      },
+      {
+        id: "action-theme",
+        group: "Quick Actions",
+        title: `Switch Theme (${effectiveTheme === "dark" ? "Light" : "Dark"} mode)`,
+        keywords: "dark light appearance",
+        onSelect: handleToggleTheme
+      }
+    ];
+
+    if (menu) {
+      items.unshift(
+        {
+          id: "action-view-menu",
+          group: "Quick Actions",
+          title: "Go to Weekly Menu",
+          subtitle: `${menuStats.activeCount} dinners`,
+          onSelect: () => setActiveView("menu")
+        },
+        {
+          id: "action-view-shopping",
+          group: "Quick Actions",
+          title: "Go to Shopping List",
+          subtitle: `${totalShoppingCount} items`,
+          keywords: "trip shop mode bogo cart",
+          onSelect: () => setActiveView("shopping")
+        },
+        {
+          id: "action-view-prep",
+          group: "Quick Actions",
+          title: "Go to Prep Guide",
+          keywords: "cook ahead sunday batch",
+          onSelect: () => setActiveView("prep")
+        }
+      );
+
+      for (const day of menu.days) {
+        if (day.skipped) continue;
+        items.push({
+          id: `dinner-${day.day}`,
+          group: "This Week's Dinners",
+          title: `${day.day}: ${day.title}`,
+          subtitle: `${day.cooked ? "Cooked ✓ · " : ""}${day.prepMinutes + day.cookMinutes}m`,
+          keywords: `${(day.cookingMethods ?? []).join(" ")} ${day.bogoItemsUsed.join(" ")}`,
+          onSelect: () => {
+            setActiveView("menu");
+            setSelectedRecipe(day);
+          }
+        });
+      }
+    }
+
+    if (paletteOpen) {
+      for (const entry of cookbookEntries) {
+        const rating = recipeRatings[entry.id] ?? 0;
+        items.push({
+          id: `catalog-${entry.id}`,
+          group: "Cookbook",
+          title: entry.title,
+          subtitle: `${entry.totalMinutes}m${rating > 0 ? ` · ${rating}★` : ""}${entry.matchedBogoIds.length > 0 ? ` · ${entry.matchedBogoIds.length} BOGO` : ""}`,
+          keywords: `${entry.cuisine} ${entry.primaryProtein} ${entry.dietaryTags.join(" ")} ${entry.cookingMethods.join(" ")}`,
+          onSelect: () => {
+            setSelectedRecipe(entry.preview);
+          }
+        });
+      }
+    }
+
+    return items;
+  }, [
+    menu,
+    menuStats.activeCount,
+    totalShoppingCount,
+    customRecipes.length,
+    savedMenus.length,
+    effectiveTheme,
+    paletteOpen,
+    cookbookEntries,
+    recipeRatings
+  ]);
+
   return (
     <>
       <div className="app-shell">
@@ -685,6 +862,7 @@ export function App() {
           savedMenusCount={savedMenus.length}
           effectiveTheme={effectiveTheme}
           themeOverride={themeOverride}
+          onOpenPalette={() => setPaletteOpen(true)}
           onOpenCookbook={() => setCookbookOpen(true)}
           onOpenMyRecipes={() => {
             setForkDraft(null);
@@ -788,129 +966,17 @@ export function App() {
 
           {menu ? (
             <section className="stack" aria-live="polite">
-              <div className="results-header no-print">
-                <div>
-                  <h2 style={{ fontSize: "1.45rem" }}>
-                    {menuStats.skippedCount > 0
-                      ? menuStats.linkedLeftoverCount > 0
-                        ? `Your ${menuStats.activeCount}-Cook + ${menuStats.linkedLeftoverCount}-Leftover Menu`
-                        : `Your ${menuStats.activeCount}-Dinner Publix BOGO Menu`
-                      : "Your 7-Day Publix BOGO Menu"}
-                  </h2>
-                  <p style={{ margin: "4px 0 0", color: "var(--text-muted)", fontSize: "0.94rem" }}>
-                    {menu.summary}
-                  </p>
-                  {menu.costSummary && (
-                    <div className="weekly-cost-pills">
-                      <span className="badge">
-                        Est. Week Total: <strong>${menu.costSummary.totalEstimatedCost.toFixed(2)}</strong>
-                      </span>
-                      {menu.costSummary.totalBogoSavings > 0 && (
-                        <span className="badge badge-green">
-                          BOGO Savings: <strong>${menu.costSummary.totalBogoSavings.toFixed(2)}</strong>
-                        </span>
-                      )}
-                      <span className="badge">
-                        Avg: <strong>${menu.costSummary.averageCostPerServing.toFixed(2)}/serving</strong>
-                      </span>
-                      {weeklyAvgMacros && (
-                        <span className="badge avg-macro-badge">
-                          <Flame size={12} />
-                          Avg: <strong>{weeklyAvgMacros.calories} kcal · {weeklyAvgMacros.proteinG}g P</strong>{" "}
-                          <span className="macro-sub">
-                            ({weeklyAvgMacros.carbsG}g C / {weeklyAvgMacros.fatG}g F)
-                          </span>
-                        </span>
-                      )}
-                      {menuStats.lockedCount > 0 && (
-                        <span className="badge badge-green">
-                          <Lock size={12} />
-                          {menuStats.lockedCount} locked
-                        </span>
-                      )}
-                      {menuStats.linkedLeftoverCount > 0 && (
-                        <span className="badge badge-green">
-                          {menuStats.linkedLeftoverCount} leftovers
-                        </span>
-                      )}
-                      {menuStats.skippedCount - menuStats.linkedLeftoverCount > 0 && (
-                        <span className="badge">
-                          {menuStats.skippedCount - menuStats.linkedLeftoverCount} skipped
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  {typeof preferences.weeklyBudget === "number" && budgetDiff !== undefined && (
-                    <div className="budget-meter-wrap">
-                      <div className="budget-meter-labels">
-                        <span>
-                          Budget: <strong>${menu.costSummary.totalEstimatedCost.toFixed(2)}</strong> / ${preferences.weeklyBudget.toFixed(2)}
-                        </span>
-                        <span className={budgetDiff >= 0 ? "budget-under" : "budget-over"}>
-                          {budgetDiff >= 0
-                            ? `$${budgetDiff.toFixed(2)} under budget`
-                            : `$${Math.abs(budgetDiff).toFixed(2)} over budget`}
-                        </span>
-                      </div>
-                      <meter
-                        className="budget-meter"
-                        min={0}
-                        max={Math.max(preferences.weeklyBudget * 1.25, menu.costSummary.totalEstimatedCost)}
-                        low={preferences.weeklyBudget * 0.85}
-                        high={preferences.weeklyBudget}
-                        optimum={preferences.weeklyBudget * 0.65}
-                        value={menu.costSummary.totalEstimatedCost}
-                        aria-label="Weekly budget progress"
-                      />
-                    </div>
-                  )}
-                </div>
-
-                <div
-                  className="view-tabs"
-                  role="tablist"
-                  aria-label="Plan views"
-                  onKeyDown={handleViewTabKeyDown}
-                >
-                  <button
-                    id="tab-menu"
-                    type="button"
-                    role="tab"
-                    tabIndex={activeView === "menu" ? 0 : -1}
-                    aria-selected={activeView === "menu"}
-                    className={`view-tab ${activeView === "menu" ? "active" : ""}`}
-                    onClick={() => setActiveView("menu")}
-                  >
-                    <CalendarDays size={16} />
-                    Weekly Menu ({menuStats.activeCount})
-                  </button>
-                  <button
-                    id="tab-shopping"
-                    type="button"
-                    role="tab"
-                    tabIndex={activeView === "shopping" ? 0 : -1}
-                    aria-selected={activeView === "shopping"}
-                    className={`view-tab ${activeView === "shopping" ? "active" : ""}`}
-                    onClick={() => setActiveView("shopping")}
-                  >
-                    <ShoppingCart size={16} />
-                    Shopping List ({totalShoppingCount})
-                  </button>
-                  <button
-                    id="tab-prep"
-                    type="button"
-                    role="tab"
-                    tabIndex={activeView === "prep" ? 0 : -1}
-                    aria-selected={activeView === "prep"}
-                    className={`view-tab ${activeView === "prep" ? "active" : ""}`}
-                    onClick={() => setActiveView("prep")}
-                  >
-                    <PackageCheck size={16} />
-                    Prep Guide
-                  </button>
-                </div>
-              </div>
+              <MenuResultsHeader
+                menu={menu}
+                activeView={activeView}
+                menuStats={menuStats}
+                totalShoppingCount={totalShoppingCount}
+                weeklyAvgMacros={weeklyAvgMacros}
+                weeklyBudget={preferences.weeklyBudget}
+                budgetDiff={budgetDiff}
+                onSelectView={setActiveView}
+                onViewTabKeyDown={handleViewTabKeyDown}
+              />
 
               {activeView === "menu" && (
                 <div className="menu-edit-toolbar no-print" role="toolbar" aria-label="Menu editing actions">
@@ -1033,8 +1099,10 @@ export function App() {
                       swappingDay={editing.swappingDay}
                       favoriteRecipeIds={favoriteRecipeIds}
                       recipeNotes={recipeNotes}
+                      recipeRatings={recipeRatings}
                       onSelectRecipe={(recipe) => setSelectedRecipe(recipe)}
                       onToggleLock={editing.handleToggleLock}
+                      onToggleCooked={editing.handleToggleCooked}
                       onToggleFavorite={handleToggleFavorite}
                       onToggleSkip={editing.handleToggleSkip}
                       onChangeSkipReason={editing.handleChangeSkipReason}
@@ -1140,9 +1208,12 @@ export function App() {
             isHidden={Boolean(
               selectedRecipe.recipeId && hiddenRecipeIds.includes(selectedRecipe.recipeId)
             )}
+            rating={recipeRatings[getRecipeNoteKey(selectedRecipe)] ?? 0}
             note={recipeNotes[getRecipeNoteKey(selectedRecipe)] ?? ""}
             onClose={() => setSelectedRecipe(null)}
             onToggleLock={editing.handleToggleLock}
+            onToggleCooked={editing.handleToggleCooked}
+            onRateRecipe={handleRateRecipe}
             onChangeServings={editing.handleSetDayServings}
             onQuickSwap={editing.handleQuickSwap}
             onOpenSwapPicker={(day) => {
@@ -1189,6 +1260,8 @@ export function App() {
             favoriteRecipeIds={favoriteRecipeIds}
             hiddenRecipeIds={hiddenRecipeIds}
             recipeNotes={recipeNotes}
+            recipeRatings={recipeRatings}
+            cookedRecipeIds={cookedRecipeIds}
             onToggleFavorite={handleToggleFavorite}
             onToggleHidden={handleToggleHidden}
             onViewRecipe={(preview) => {
@@ -1252,6 +1325,14 @@ export function App() {
             currentProfile={currentProfile}
             onRestore={handleRestoreProfileBackup}
             onClose={() => setBackupOpen(false)}
+          />
+        )}
+
+        {paletteOpen && (
+          <CommandPaletteModal
+            open={paletteOpen}
+            items={paletteItems}
+            onClose={() => setPaletteOpen(false)}
           />
         )}
       </Suspense>

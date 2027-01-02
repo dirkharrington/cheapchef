@@ -30,11 +30,13 @@ import {
   setLeftoversSource,
   setSkipReason,
   swapDaySlots,
+  toggleCookedDay,
   toggleLockDay,
   toggleSkipDay,
   unlockAllDays
 } from "../../../server/services/menuEditorService";
 import { generateMenu, swapMenuDay } from "../api";
+import { getRecipeNoteKey } from "../utils/recipeFork";
 
 export const MAX_UNDO_HISTORY = 15;
 export const MAX_SAVED_MENUS = 20;
@@ -48,6 +50,7 @@ interface UseMenuEditingParams {
   setPrepChecks: Dispatch<SetStateAction<Record<string, boolean>>>;
   setPreferences: Dispatch<SetStateAction<MealPlanPreferences>>;
   setBogoRulePinned: Dispatch<SetStateAction<boolean>>;
+  setCookedRecipeIds?: Dispatch<SetStateAction<string[]>>;
   bogoItems: BogoItem[];
   effectivePreferences: MealPlanPreferences;
   zipCode: string;
@@ -68,6 +71,7 @@ export function useMenuEditing({
   setPrepChecks,
   setPreferences,
   setBogoRulePinned,
+  setCookedRecipeIds,
   bogoItems,
   effectivePreferences,
   zipCode,
@@ -444,6 +448,26 @@ export function useMenuEditing({
     commitMenuEdit(unlockAllDays(menu), "Unlocked all dinners.");
   };
 
+  const handleToggleCooked = (day: DayOfWeek) => {
+    if (!menu) return;
+    const target = menu.days.find((d) => d.day === day);
+    if (!target || target.skipped) return;
+    const nextMenu = toggleCookedDay(menu, day);
+    const updated = nextMenu.days.find((d) => d.day === day);
+    setMenu(nextMenu);
+    archiveMenu(nextMenu);
+    setSelectedRecipe((prev) => (prev && prev.day === day && updated ? updated : prev));
+    if (updated?.cooked && setCookedRecipeIds) {
+      const key = getRecipeNoteKey(updated);
+      setCookedRecipeIds((prev) => (prev.includes(key) ? prev : [key, ...prev].slice(0, 200)));
+    }
+    announce(
+      updated?.cooked
+        ? `Marked ${day}'s dinner (${updated.title}) as cooked.`
+        : `Unmarked ${day}'s dinner as cooked.`
+    );
+  };
+
   const handleRestoreSkipped = (skippedCount: number) => {
     if (!menu || skippedCount === 0) return;
     commitMenuEdit(
@@ -481,6 +505,7 @@ export function useMenuEditing({
     handleGenerateMenu,
     handleRerollUnlocked,
     handleToggleLock,
+    handleToggleCooked,
     handleToggleSkip,
     handleChangeSkipReason,
     handleSetDayServings,

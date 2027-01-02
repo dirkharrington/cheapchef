@@ -23,14 +23,15 @@ npm run test:e2e
 
 ## Test Suite Overview (`tests/` & `e2e/`)
 
-There are **15 Vitest + Supertest suites (`82` tests)** and **14 Playwright E2E tests** (`7` specs run across `desktop-chromium` and `mobile-chromium`).
+There are **16 Vitest + Supertest suites (`89` tests)** and **16 Playwright E2E tests** (`8` specs run across `desktop-chromium` and `mobile-chromium`).
 
 | File | Coverage |
 | :--- | :--- |
 | `tests/bogoParser.test.ts` | Positive/negative BOGO regex detection, cooking vs. household classification, boilerplate-stripping paste parser |
 | `tests/bogoFetcher.test.ts` | Mocked Flipp `flyers` + `flyers/{id}` responses, multi-flyer discovery, skipping Spanish circulars, `BOGO*` cleanup, 30-min cache hits |
-| `tests/localMenuService.test.ts` | 7-day generation, 75-recipe catalog integrity (including `beef >= 6`, `pork >= 6`, `cookingMethods`, `nutritionGoals`, & macro bounds), `cookNights` auto-leftovers, broth/`oz`-prefix parsing, Fridge Clearance `$0` boosting, custom recipe matching, `vegetarian` / dislikes / budget / favorites / hidden rules, FL vs. Half-Off `bogoRule`, lock-aware reroll & swap ranking |
-| `tests/wave6Features.test.ts` | `mustUseBogoIds` anchor boost, `avoidLastWeekRepeats` exclusion, `countCatalogMatchesByBogo()`, `getCatalogExplorerEntries()`, `buildDayRecipeFromCatalogId()`, deterministic `WeeklyPrepTimelineItem.id`, `extractFridgeNameFromBogo()`, built-in/custom `weeklyPresets`, coupon/receipt History KPIs & CSV columns |
+| `tests/localMenuService.test.ts` | 7-day generation, 90-recipe catalog integrity (including `beef >= 6`, `pork >= 6`, `fish >= 5`, `no-cook >= 8`, high-protein veg `>= 6`, `cookingMethods`, `nutritionGoals`, & macro bounds), `cookNights` auto-leftovers, broth/`oz`-prefix parsing, Fridge Clearance `$0` boosting, custom recipe matching, `vegetarian` / dislikes / budget / favorites / hidden rules, FL vs. Half-Off `bogoRule`, lock-aware reroll & swap ranking |
+| `tests/wave7Features.test.ts` | `getIngredientSubstitutions()` (+ false-positive guards for `Butterball`, `avocado`, `peanut butter`, `chicken broth`, `pasta sauce`), `toggleCookedDay()`, `recipeRatings` scoring deltas (`+16/+8/-18`) and `1★` avoidance, Two-Trip Shopping Split & trip-filtered exports, profile backup `recipeRatings`/`cookedRecipeIds` round-trip/merge/replace, and Wave 7 fish/tofu/lentil/cottage-cheese macro rules |
+| `tests/wave6Features.test.ts` | `mustUseBogoIds` anchor boost, `avoidLastWeekRepeats` exclusion, `countCatalogMatchesByBogo()`, `getCatalogExplorerEntries()` (`90`), `buildDayRecipeFromCatalogId()`, deterministic `WeeklyPrepTimelineItem.id`, `extractFridgeNameFromBogo()`, built-in/custom `weeklyPresets`, coupon/receipt History KPIs & CSV columns |
 | `tests/menuEditorService.test.ts` | Lock/skip/reorder/swap/replace/undo helpers, `getAutoLeftoverPairs`, `applyAutoLeftoverPlan`, `setDayServings`, `setLeftoversSource`, drift-free base-snapshot scaling, `applyBogoRuleToMenu`, `markIngredientAsPantry`, `repriceMenuWithBogos`, custom extras, `pruneCheckedKeys` |
 | `tests/historyInsightsAndNotes.test.ts` | 20-week History Insights KPIs, chart geometry, Top 6 BOGO winners, formula-safe RFC 4180 CSV export, recipe note keys, single-batch fork draft conversion, and profile backup `recipeNotes` merge/replace |
 | `tests/pricingService.test.ts` | 50% BOGO circular pricing, estimated filler prices, pantry `$0`, serving scaling, `inferPublixBogoRuleFromZip` |
@@ -41,8 +42,8 @@ There are **15 Vitest + Supertest suites (`82` tests)** and **14 Playwright E2E 
 | `tests/menuShareAndCalendar.test.ts` | Compressed `#plan=` URL sharing round-trip and RFC 5545 `.ics` calendar export |
 | `tests/shoppingExport.test.ts` | Google Keep, Apple Notes HTML/text, Markdown checklists, custom extras, and custom `aisleOrder` |
 | `tests/appleNotesService.test.ts` | AppleScript quoting/escaping and macOS support checks |
-| `tests/api.test.ts` | Supertest integration tests against `createApp()` for all `/api/*` routes including `mustUseBogoIds`, `avoidLastWeekRepeats`, `cookNights`, `nutritionGoals`, `bogoRule`, `fridgeItems`, `cookingMethods`, `customRecipes`, swaps, and locks |
-| `e2e/smoke.spec.ts` | Playwright desktop (`1280×800`) + mobile (`390×844`) tests: sample load, Must-Use BOGO star, Weekly Preset, Cookbook assign (`75 of 75`), fridge/method filters, servings stepper, `Cook 5` auto-leftovers, weekly avg macros, Kitchen Notes + `Customize Copy` fork, History Insights SVG chart/CSV, Prep Guide checklist + `Save 2nd Pack`, Checkout Coupons & Actual Receipt tracking, Undo, Paste-to-Import, Profile Backup modal, Dark Mode overflow check, and delayed-font + `beforeinstallprompt` CLS `< 0.05` |
+| `tests/api.test.ts` | Supertest integration tests against `createApp()` for all `/api/*` routes including `recipeRatings`, `mustUseBogoIds`, `avoidLastWeekRepeats`, `cookNights`, `nutritionGoals`, `bogoRule`, `fridgeItems`, `cookingMethods`, `customRecipes`, swaps, and locks |
+| `e2e/smoke.spec.ts` | Playwright desktop (`1280×800`) + mobile (`390×844`) tests: sample load, Must-Use BOGO star, Weekly Preset, Cookbook assign (`90 of 90`), `Cooked` toggle, star ratings, Guided Cook Mode + `Sub` swap, Two-Trip split + Quick Staple, `Ctrl+K` Command Palette, fridge/method filters, servings stepper, `Cook 5` auto-leftovers, weekly avg macros, Kitchen Notes + `Customize Copy` fork, History Insights SVG chart/CSV, Prep Guide checklist + `Save 2nd Pack`, Checkout Coupons & Actual Receipt tracking, Undo, Paste-to-Import, Profile Backup modal, Dark Mode overflow check, and delayed-font + `beforeinstallprompt` CLS `< 0.05` |
 
 ---
 

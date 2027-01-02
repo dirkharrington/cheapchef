@@ -81,6 +81,8 @@ export function ProfileBackupModal({
     fridge: currentProfile.preferences.fridgeItems?.length ?? 0,
     favorites: currentProfile.preferences.favoriteRecipeIds?.length ?? 0,
     notes: Object.keys(currentProfile.recipeNotes ?? {}).length,
+    ratings: Object.keys(currentProfile.recipeRatings ?? {}).length,
+    cooked: currentProfile.cookedRecipeIds?.length ?? 0,
     presets: currentProfile.savedPresets?.length ?? 0
   };
 
@@ -127,7 +129,7 @@ export function ProfileBackupModal({
               Backup &amp; Restore Profile
             </h1>
             <p className="swap-current-subtitle">
-              Export or restore your recipes, notes, presets, pantry, fridge items, favorites, aisle order, and saved menus.
+              Export or restore your recipes, notes, ratings, presets, pantry, fridge items, favorites, aisle order, and saved menus.
             </p>
           </div>
           <button
@@ -164,6 +166,10 @@ export function ProfileBackupModal({
           <div className="backup-stat">
             <span className="modal-cost-label">Recipe Notes</span>
             <strong>{currentStats.notes}</strong>
+          </div>
+          <div className="backup-stat">
+            <span className="modal-cost-label">Ratings</span>
+            <strong>{currentStats.ratings}</strong>
           </div>
           <div className="backup-stat">
             <span className="modal-cost-label">Saved Presets</span>
@@ -226,7 +232,8 @@ export function ProfileBackupModal({
             <p className="check-detail" style={{ margin: "4px 0 12px" }}>
               {pendingSummary.customRecipesCount} recipes · {pendingSummary.savedMenusCount} saved menus ·{" "}
               {pendingSummary.pantryCount} pantry staples · {pendingSummary.fridgeCount} fridge items ·{" "}
-              {pendingSummary.favoritesCount} favorites · {pendingSummary.notesCount} notes
+              {pendingSummary.favoritesCount} favorites · {pendingSummary.notesCount} notes ·{" "}
+              {pendingSummary.ratingsCount} ratings · {pendingSummary.cookedCount} cooked
               {pendingSummary.zipCode ? ` · ZIP ${pendingSummary.zipCode}` : ""}
               {pendingSummary.hasActiveMenu ? " · includes active menu" : ""}
             </p>

@@ -77,7 +77,7 @@ describe("Wave 6 features", () => {
     expect(overlap.length).toBeLessThanOrEqual(1);
   });
 
-  it("returns all 75+ Cookbook entries sorted by BOGO match and builds a day recipe by ID", () => {
+  it("returns all 90+ Cookbook entries sorted by BOGO match and builds a day recipe by ID", () => {
     const bogos = getSampleBogos();
     const prefs: MealPlanPreferences = {
       servings: 4,
@@ -85,7 +85,7 @@ describe("Wave 6 features", () => {
       pantryStaples: ["olive oil"]
     };
     const entries = getCatalogExplorerEntries(bogos, prefs);
-    expect(entries.length).toBe(75);
+    expect(entries.length).toBe(90);
     expect(entries[0].matchScore).toBeGreaterThanOrEqual(entries[entries.length - 1].matchScore);
 
     const built = buildDayRecipeFromCatalogId("Sunday", "slow-cooker-beef-broccoli", bogos, prefs);

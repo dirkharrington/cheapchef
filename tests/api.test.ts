@@ -290,4 +290,28 @@ describe("CheapChef API", () => {
     );
     expect(usedSalmon).toBe(true);
   });
+
+  it("POST /api/menu/generate accepts recipeRatings and favors 5-star dinners", async () => {
+    const sampleRes = await request(app).get("/api/bogos/sample");
+    const res = await request(app)
+      .post("/api/menu/generate")
+      .send({
+        bogoItems: sampleRes.body.items,
+        preferences: {
+          servings: 4,
+          dietaryTags: [],
+          pantryStaples: ["olive oil"],
+          recipeRatings: {
+            "sheet-pan-lemon-garlic-cod-green-beans": 5,
+            "meatball-marinara-baked-pasta": 1
+          }
+        },
+        mode: "local"
+      });
+    expect(res.status).toBe(200);
+    expect(res.body.menu.days).toHaveLength(7);
+    expect(
+      res.body.menu.days.some((d: { recipeId?: string }) => d.recipeId === "meatball-marinara-baked-pasta")
+    ).toBe(false);
+  });
 });

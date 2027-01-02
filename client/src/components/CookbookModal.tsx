@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   BookMarked,
+  CheckCircle2,
   Clock,
   Eye,
   EyeOff,
@@ -10,6 +11,7 @@ import {
   Plus,
   Search,
   Sparkles,
+  Star,
   X
 } from "lucide-react";
 import {
@@ -21,6 +23,7 @@ import {
 } from "../../../shared/types";
 import type { CatalogExplorerEntry } from "../../../server/services/localMenuService";
 import { matchesNutritionGoals } from "../../../server/services/nutritionService";
+import { StarRatingMeter } from "./StarRating";
 
 interface CookbookModalProps {
   open: boolean;
@@ -29,6 +32,8 @@ interface CookbookModalProps {
   favoriteRecipeIds: string[];
   hiddenRecipeIds: string[];
   recipeNotes: Record<string, string>;
+  recipeRatings?: Record<string, number>;
+  cookedRecipeIds?: string[];
   onToggleFavorite: (recipeId: string, title: string) => void;
   onToggleHidden: (recipeId: string, title: string) => void;
   onViewRecipe: (preview: DayRecipe) => void;
@@ -37,7 +42,7 @@ interface CookbookModalProps {
   onClose: () => void;
 }
 
-type SortKey = "match" | "fastest" | "protein" | "lightest" | "az";
+type SortKey = "match" | "rated" | "fastest" | "protein" | "lightest" | "az";
 
 const DIETARY_CHIPS = [
   { id: "vegetarian", label: "Vegetarian" },
@@ -53,6 +58,8 @@ export function CookbookModal({
   favoriteRecipeIds,
   hiddenRecipeIds,
   recipeNotes,
+  recipeRatings = {},
+  cookedRecipeIds = [],
   onToggleFavorite,
   onToggleHidden,
   onViewRecipe,
@@ -68,6 +75,8 @@ export function CookbookModal({
   const [cuisineFilter, setCuisineFilter] = useState("all");
   const [bogoOnly, setBogoOnly] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [topRatedOnly, setTopRatedOnly] = useState(false);
+  const [neverTriedOnly, setNeverTriedOnly] = useState(false);
   const [customOnly, setCustomOnly] = useState(false);
   const [highProteinOnly, setHighProteinOnly] = useState(false);
   const [lightOnly, setLightOnly] = useState(false);
@@ -127,13 +136,18 @@ export function CookbookModal({
     return ["all", ...Array.from(set).sort((a, b) => a.localeCompare(b))];
   }, [entries]);
 
+  const cookedSet = useMemo(() => new Set(cookedRecipeIds), [cookedRecipeIds]);
+
   const filteredEntries = useMemo(() => {
     const q = query.trim().toLowerCase();
     const favSet = new Set(favoriteRecipeIds);
 
     const list = entries.filter((entry) => {
+      const rating = recipeRatings[entry.id] ?? 0;
       if (bogoOnly && entry.matchedBogoIds.length === 0) return false;
       if (favoritesOnly && !favSet.has(entry.id)) return false;
+      if (topRatedOnly && rating < 4) return false;
+      if (neverTriedOnly && (cookedSet.has(entry.id) || rating > 0)) return false;
       if (customOnly && !entry.isCustom) return false;
       if (highProteinOnly && !matchesNutritionGoals(entry.nutrition, ["high-protein"])) return false;
       if (lightOnly && !matchesNutritionGoals(entry.nutrition, ["light"])) return false;
@@ -163,6 +177,11 @@ export function CookbookModal({
 
     return [...list].sort((a, b) => {
       switch (sortBy) {
+        case "rated":
+          return (
+            (recipeRatings[b.id] ?? 0) - (recipeRatings[a.id] ?? 0) ||
+            b.matchScore - a.matchScore
+          );
         case "fastest":
           return a.totalMinutes - b.totalMinutes || b.matchScore - a.matchScore;
         case "protein":
@@ -182,12 +201,16 @@ export function CookbookModal({
     cuisineFilter,
     bogoOnly,
     favoritesOnly,
+    topRatedOnly,
+    neverTriedOnly,
     customOnly,
     highProteinOnly,
     lightOnly,
     dietFilter,
     methodFilter,
-    favoriteRecipeIds
+    favoriteRecipeIds,
+    recipeRatings,
+    cookedSet
   ]);
 
   const toggleDiet = (tag: string) => {
@@ -208,6 +231,8 @@ export function CookbookModal({
     setCuisineFilter("all");
     setBogoOnly(false);
     setFavoritesOnly(false);
+    setTopRatedOnly(false);
+    setNeverTriedOnly(false);
     setCustomOnly(false);
     setHighProteinOnly(false);
     setLightOnly(false);
@@ -294,6 +319,7 @@ export function CookbookModal({
             aria-label="Sort Cookbook recipes"
           >
             <option value="match">Best BOGO Match</option>
+            <option value="rated">Top Rated</option>
             <option value="fastest">Fastest First</option>
             <option value="protein">Highest Protein</option>
             <option value="lightest">Lowest Calories</option>
@@ -319,6 +345,23 @@ export function CookbookModal({
           >
             <Heart size={12} />
             Favorites
+          </button>
+          <button
+            type="button"
+            className={`chip-btn ${topRatedOnly ? "active" : ""}`}
+            aria-pressed={topRatedOnly}
+            onClick={() => setTopRatedOnly((p) => !p)}
+          >
+            <Star size={12} />
+            Top Rated (4★+)
+          </button>
+          <button
+            type="button"
+            className={`chip-btn ${neverTriedOnly ? "active" : ""}`}
+            aria-pressed={neverTriedOnly}
+            onClick={() => setNeverTriedOnly((p) => !p)}
+          >
+            Never Tried
           </button>
           <button
             type="button"
@@ -381,6 +424,8 @@ export function CookbookModal({
               const isFav = favoriteRecipeIds.includes(entry.id);
               const isHidden = hiddenRecipeIds.includes(entry.id);
               const hasNote = Boolean(recipeNotes[entry.id]?.trim());
+              const rating = recipeRatings[entry.id] ?? 0;
+              const isTried = cookedSet.has(entry.id);
               const targetDay = assignDayById[entry.id] ?? "Monday";
 
               return (
@@ -401,6 +446,13 @@ export function CookbookModal({
                           <Flame size={11} />
                           {entry.nutrition.calories} cal · {entry.nutrition.proteinG}g P
                         </span>
+                        {rating > 0 && <StarRatingMeter value={rating} label={entry.title} />}
+                        {isTried && (
+                          <span className="status-pill cooked">
+                            <CheckCircle2 size={10} />
+                            Cooked
+                          </span>
+                        )}
                         {entry.isCustom && <span className="badge badge-accent">My Recipe</span>}
                         {hasNote && (
                           <span className="note-indicator-pill">

@@ -17,6 +17,7 @@ import {
   rebuildWeeklyMenuDerivedState,
   resolveBogoItemForIngredient
 } from "./menuEditorService.js";
+import { RECIPE_CATALOG } from "../data/recipeCatalog.js";
 import { estimateRecipeNutrition } from "./nutritionService.js";
 import {
   estimateFallbackRegularUnitPrice,
@@ -330,6 +331,16 @@ function formatConstraints(preferences: MealPlanPreferences, bogoItems: BogoItem
   const cookingMethods = preferences.cookingMethods ?? [];
   const nutritionGoals = preferences.nutritionGoals ?? [];
   const customTitles = (preferences.customRecipes ?? []).map((r) => r.title);
+  const titleById = new Map<string, string>();
+  for (const r of RECIPE_CATALOG) titleById.set(r.id, r.title);
+  for (const r of preferences.customRecipes ?? []) titleById.set(r.id, r.title);
+  const ratingEntries = Object.entries(preferences.recipeRatings ?? {});
+  const lovedTitles = ratingEntries
+    .filter(([, stars]) => stars >= 4)
+    .map(([id]) => titleById.get(id) ?? id.replace(/^title:/, "").replace(/-/g, " "));
+  const dislikedTitles = ratingEntries
+    .filter(([, stars]) => stars <= 2)
+    .map(([id]) => titleById.get(id) ?? id.replace(/^title:/, "").replace(/-/g, " "));
   const mustUseSet = new Set(preferences.mustUseBogoIds ?? []);
   const mustUseNames = bogoItems
     .filter((item) => item.selected && mustUseSet.has(item.id))
@@ -362,6 +373,12 @@ function formatConstraints(preferences: MealPlanPreferences, bogoItems: BogoItem
     excluded.length > 0
       ? `Ingredients to strictly avoid / exclude: ${excluded.join(", ")}`
       : "Ingredients to avoid: None",
+    lovedTitles.length > 0
+      ? `Family top-rated favorites (4–5 stars, draw inspiration from): ${lovedTitles.slice(0, 12).join(", ")}`
+      : "",
+    dislikedTitles.length > 0
+      ? `Low-rated meals to avoid repeating (1–2 stars): ${dislikedTitles.slice(0, 12).join(", ")}`
+      : "",
     preferences.weeklyBudget
       ? `Target weekly grocery budget (total for active meals): under $${preferences.weeklyBudget.toFixed(2)}`
       : "Weekly budget target: Optimize for high BOGO value",

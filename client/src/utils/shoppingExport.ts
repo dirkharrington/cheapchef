@@ -1,11 +1,16 @@
 import type { CustomShoppingItem, ShoppingListItem, WeeklyMenu } from "../../../shared/types";
+import { getTripLabel, itemMatchesTrip, type ShoppingTripFilter } from "./shoppingTrip";
 
 export function makeShoppingItemKey(kind: string, name: string): string {
   return `${kind}:${name.toLowerCase()}`;
 }
 
-export function buildShoppingExportTitle(menu: WeeklyMenu): string {
-  return `CheapChef Publix Shopping List (${menu.validRange || "This Week"})`;
+export function buildShoppingExportTitle(
+  menu: WeeklyMenu,
+  tripFilter: ShoppingTripFilter = "all"
+): string {
+  const tripSuffix = tripFilter === "all" ? "" : ` · ${getTripLabel(tripFilter)}`;
+  return `CheapChef Publix Shopping List (${menu.validRange || "This Week"}${tripSuffix})`;
 }
 
 export function filterShoppingItems(
@@ -76,10 +81,12 @@ export function formatForMarkdown(
   menu: WeeklyMenu,
   checkedKeys: Record<string, boolean>,
   uncheckedOnly = false,
-  aisleOrder?: string[]
+  aisleOrder?: string[],
+  tripFilter: ShoppingTripFilter = "all"
 ): string {
   const formatSection = (title: string, items: ShoppingListItem[]) => {
-    const filtered = filterShoppingItems(items, checkedKeys, uncheckedOnly);
+    const tripScoped = items.filter((item) => itemMatchesTrip(item.usedInDays, tripFilter));
+    const filtered = filterShoppingItems(tripScoped, checkedKeys, uncheckedOnly);
     if (filtered.length === 0) return "";
     const lines = filtered.map((item) => {
       const checked = Boolean(checkedKeys[makeShoppingItemKey(item.kind, item.name)]);
@@ -94,11 +101,10 @@ export function formatForMarkdown(
       ? groupShoppingByAisle(menu.shoppingList.filler, aisleOrder).flatMap(([, items]) => items)
       : menu.shoppingList.filler;
 
-  const customFiltered = filterCustomShoppingItems(
-    menu.shoppingList.custom ?? [],
-    checkedKeys,
-    uncheckedOnly
-  );
+  const customFiltered =
+    tripFilter === "late"
+      ? []
+      : filterCustomShoppingItems(menu.shoppingList.custom ?? [], checkedKeys, uncheckedOnly);
   const customSection =
     customFiltered.length > 0
       ? `EXTRAS & HOUSEHOLD\n${customFiltered
@@ -112,7 +118,7 @@ export function formatForMarkdown(
       : "";
 
   return [
-    buildShoppingExportTitle(menu),
+    buildShoppingExportTitle(menu, tripFilter),
     formatCostLine(menu),
     formatSection("PUBLIX BOGO DEALS", menu.shoppingList.bogo),
     formatSection("FILLER ITEMS (NON-BOGO)", orderedFiller),
@@ -151,18 +157,33 @@ export function formatForGoogleKeep(
   menu: WeeklyMenu,
   checkedKeys: Record<string, boolean>,
   uncheckedOnly = false,
-  aisleOrder?: string[]
+  aisleOrder?: string[],
+  tripFilter: ShoppingTripFilter = "all"
 ): string {
-  const bogo = filterShoppingItems(menu.shoppingList.bogo, checkedKeys, uncheckedOnly);
-  const filler = filterShoppingItems(menu.shoppingList.filler, checkedKeys, uncheckedOnly);
-  const pantry = filterShoppingItems(menu.shoppingList.pantry, checkedKeys, uncheckedOnly);
-  const custom = filterCustomShoppingItems(
-    menu.shoppingList.custom ?? [],
+  const bogo = filterShoppingItems(
+    menu.shoppingList.bogo.filter((i) => itemMatchesTrip(i.usedInDays, tripFilter)),
     checkedKeys,
     uncheckedOnly
   );
+  const filler = filterShoppingItems(
+    menu.shoppingList.filler.filter((i) => itemMatchesTrip(i.usedInDays, tripFilter)),
+    checkedKeys,
+    uncheckedOnly
+  );
+  const pantry = filterShoppingItems(
+    menu.shoppingList.pantry.filter((i) => itemMatchesTrip(i.usedInDays, tripFilter)),
+    checkedKeys,
+    uncheckedOnly
+  );
+  const custom =
+    tripFilter === "late"
+      ? []
+      : filterCustomShoppingItems(menu.shoppingList.custom ?? [], checkedKeys, uncheckedOnly);
 
   const lines: string[] = [];
+  if (tripFilter !== "all") {
+    lines.push(toUnicodeBold(`Trip: ${getTripLabel(tripFilter)}`));
+  }
   const costLine = formatCostLine(menu);
   if (costLine) {
     lines.push(costLine);
@@ -210,16 +231,28 @@ export function formatForAppleNotesText(
   menu: WeeklyMenu,
   checkedKeys: Record<string, boolean>,
   uncheckedOnly = false,
-  aisleOrder?: string[]
+  aisleOrder?: string[],
+  tripFilter: ShoppingTripFilter = "all"
 ): string {
-  const bogo = filterShoppingItems(menu.shoppingList.bogo, checkedKeys, uncheckedOnly);
-  const filler = filterShoppingItems(menu.shoppingList.filler, checkedKeys, uncheckedOnly);
-  const pantry = filterShoppingItems(menu.shoppingList.pantry, checkedKeys, uncheckedOnly);
-  const custom = filterCustomShoppingItems(
-    menu.shoppingList.custom ?? [],
+  const bogo = filterShoppingItems(
+    menu.shoppingList.bogo.filter((i) => itemMatchesTrip(i.usedInDays, tripFilter)),
     checkedKeys,
     uncheckedOnly
   );
+  const filler = filterShoppingItems(
+    menu.shoppingList.filler.filter((i) => itemMatchesTrip(i.usedInDays, tripFilter)),
+    checkedKeys,
+    uncheckedOnly
+  );
+  const pantry = filterShoppingItems(
+    menu.shoppingList.pantry.filter((i) => itemMatchesTrip(i.usedInDays, tripFilter)),
+    checkedKeys,
+    uncheckedOnly
+  );
+  const custom =
+    tripFilter === "late"
+      ? []
+      : filterCustomShoppingItems(menu.shoppingList.custom ?? [], checkedKeys, uncheckedOnly);
 
   const renderLine = (item: ShoppingListItem) => {
     const checked = Boolean(checkedKeys[makeShoppingItemKey(item.kind, item.name)]);
@@ -233,7 +266,7 @@ export function formatForAppleNotesText(
     return `${box} ${item.name} — ${formatCustomDetail(item)}`;
   };
 
-  const blocks: string[] = [buildShoppingExportTitle(menu)];
+  const blocks: string[] = [buildShoppingExportTitle(menu, tripFilter)];
   const costLine = formatCostLine(menu);
   if (costLine) blocks.push(costLine);
 
@@ -267,16 +300,28 @@ export function formatForAppleNotesHtml(
   menu: WeeklyMenu,
   checkedKeys: Record<string, boolean>,
   uncheckedOnly = false,
-  aisleOrder?: string[]
+  aisleOrder?: string[],
+  tripFilter: ShoppingTripFilter = "all"
 ): string {
-  const bogo = filterShoppingItems(menu.shoppingList.bogo, checkedKeys, uncheckedOnly);
-  const filler = filterShoppingItems(menu.shoppingList.filler, checkedKeys, uncheckedOnly);
-  const pantry = filterShoppingItems(menu.shoppingList.pantry, checkedKeys, uncheckedOnly);
-  const custom = filterCustomShoppingItems(
-    menu.shoppingList.custom ?? [],
+  const bogo = filterShoppingItems(
+    menu.shoppingList.bogo.filter((i) => itemMatchesTrip(i.usedInDays, tripFilter)),
     checkedKeys,
     uncheckedOnly
   );
+  const filler = filterShoppingItems(
+    menu.shoppingList.filler.filter((i) => itemMatchesTrip(i.usedInDays, tripFilter)),
+    checkedKeys,
+    uncheckedOnly
+  );
+  const pantry = filterShoppingItems(
+    menu.shoppingList.pantry.filter((i) => itemMatchesTrip(i.usedInDays, tripFilter)),
+    checkedKeys,
+    uncheckedOnly
+  );
+  const custom =
+    tripFilter === "late"
+      ? []
+      : filterCustomShoppingItems(menu.shoppingList.custom ?? [], checkedKeys, uncheckedOnly);
 
   const renderLi = (item: ShoppingListItem) => {
     const checked = Boolean(checkedKeys[makeShoppingItemKey(item.kind, item.name)]);
@@ -296,7 +341,7 @@ export function formatForAppleNotesHtml(
     return `<li>${mark} ${nameHtml} — ${escapeHtml(formatCustomDetail(item))}</li>`;
   };
 
-  const parts: string[] = [`<h1>${escapeHtml(buildShoppingExportTitle(menu))}</h1>`];
+  const parts: string[] = [`<h1>${escapeHtml(buildShoppingExportTitle(menu, tripFilter))}</h1>`];
 
   const costLine = formatCostLine(menu);
   if (costLine) {

@@ -23,7 +23,9 @@ export const STORAGE_KEYS = {
   aisleOrder: "cheapchef:aisle-order",
   customRecipes: "cheapchef:custom-recipes",
   bogoRulePinned: "cheapchef:bogo-rule-pinned",
-  recipeNotes: "cheapchef:recipe-notes"
+  recipeNotes: "cheapchef:recipe-notes",
+  recipeRatings: "cheapchef:recipe-ratings",
+  cookedRecipes: "cheapchef:cooked-recipes"
 };
 
 export const DEFAULT_PANTRY_STAPLES = ["olive oil", "salt", "pepper", "garlic", "butter"];
@@ -42,6 +44,7 @@ export const DEFAULT_PREFS: MealPlanPreferences = {
   excludedIngredients: [],
   favoriteRecipeIds: [],
   hiddenRecipeIds: [],
+  recipeRatings: {},
   bogoRule: "true-bogo"
 };
 
@@ -99,6 +102,12 @@ export function usePersistentState() {
   const [recipeNotes, setRecipeNotes] = useState<Record<string, string>>(() =>
     readStorage(STORAGE_KEYS.recipeNotes, {})
   );
+  const [recipeRatings, setRecipeRatings] = useState<Record<string, number>>(() =>
+    readStorage(STORAGE_KEYS.recipeRatings, {})
+  );
+  const [cookedRecipeIds, setCookedRecipeIds] = useState<string[]>(() =>
+    readStorage<string[]>(STORAGE_KEYS.cookedRecipes, []).slice(0, 200)
+  );
   const [savedPresets, setSavedPresets] = useState<WeeklyPreset[]>(() =>
     readStorage<WeeklyPreset[]>(STORAGE_KEYS.presets, []).slice(0, 5)
   );
@@ -138,6 +147,12 @@ export function usePersistentState() {
     localStorage.setItem(STORAGE_KEYS.recipeNotes, JSON.stringify(recipeNotes));
   }, [recipeNotes]);
   useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.recipeRatings, JSON.stringify(recipeRatings));
+  }, [recipeRatings]);
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.cookedRecipes, JSON.stringify(cookedRecipeIds.slice(0, 200)));
+  }, [cookedRecipeIds]);
+  useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.presets, JSON.stringify(savedPresets.slice(0, 5)));
   }, [savedPresets]);
   useEffect(() => {
@@ -170,6 +185,10 @@ export function usePersistentState() {
     setCustomRecipes,
     recipeNotes,
     setRecipeNotes,
+    recipeRatings,
+    setRecipeRatings,
+    cookedRecipeIds,
+    setCookedRecipeIds,
     savedPresets,
     setSavedPresets,
     menu,
